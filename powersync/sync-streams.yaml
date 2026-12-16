@@ -1,0 +1,91 @@
+# Which rows reach each device. RLS does not filter these downloads, so every query repeats a read rule
+# from supabase/migrations/*_access_rules.sql. Change them together: tests/parity.test.ts compares them.
+config:
+  edition: 3
+
+with:
+  my_farms: >
+    SELECT farm_id FROM farm_members WHERE user_id = auth.user_id() AND status = 'active'
+  # Owner, manager and viewer see every house.
+  all_farms: >
+    SELECT farm_id FROM farm_members
+    WHERE user_id = auth.user_id() AND status = 'active' AND sees_all_houses = true
+  # Owner and manager.
+  managed_farms: >
+    SELECT farm_id FROM farm_members
+    WHERE user_id = auth.user_id() AND status = 'active' AND manages_houses = true
+  # Ends with the assignment or the membership: the server keeps is_active.
+  my_house_ids: >
+    SELECT house_id FROM house_assignments WHERE user_id = auth.user_id() AND is_active = true
+
+streams:
+  system:
+    auto_subscribe: true
+    queries:
+      - SELECT code AS id, code, name FROM roles
+      - SELECT role_code || ':' || permission_code AS id, role_code, permission_code FROM role_permissions
+
+  farm_basics:
+    auto_subscribe: true
+    queries:
+      - SELECT id, name, location, time_zone, settings FROM farms WHERE id IN my_farms
+      - SELECT * FROM farm_members WHERE farm_id IN my_farms
+      - SELECT * FROM breeds WHERE farm_id IN my_farms
+
+  # Names only. Phone numbers stay on the server.
+  colleagues:
+    auto_subscribe: true
+    query: >
+      SELECT id, full_name, language FROM profiles WHERE id IN
+        (SELECT user_id FROM farm_members WHERE farm_id IN
+          (SELECT farm_id FROM farm_members WHERE user_id = auth.user_id() AND status = 'active'))
+
+  mine:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM house_assignments WHERE user_id = auth.user_id() AND farm_id IN my_farms
+      - SELECT * FROM sync_rejections WHERE user_id = auth.user_id() AND farm_id IN my_farms
+
+  farm_wide:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM houses WHERE farm_id IN all_farms
+      - SELECT * FROM batches WHERE farm_id IN all_farms
+      - SELECT * FROM batch_placements WHERE farm_id IN all_farms
+
+  farm_wide_open_batches:
+    auto_subscribe: true
+    query: >
+      SELECT * FROM bird_movements WHERE batch_id IN
+        (SELECT id FROM batches WHERE closed_date IS NULL AND farm_id IN
+          (SELECT farm_id FROM farm_members
+           WHERE user_id = auth.user_id() AND status = 'active' AND sees_all_houses = true))
+
+  # The page of a closed batch subscribes with { batch_id }.
+  batch_history:
+    query: >
+      SELECT * FROM bird_movements
+      WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
+
+  management:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM house_assignments WHERE farm_id IN managed_farms
+      - SELECT * FROM approvals WHERE farm_id IN managed_farms
+      - SELECT * FROM sync_rejections WHERE farm_id IN managed_farms
+
+  # Workers: assigned houses only.
+  my_houses:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM houses WHERE id IN my_house_ids
+      - SELECT * FROM batch_placements WHERE house_id IN my_house_ids AND end_date IS NULL
+      - SELECT * FROM bird_movements WHERE house_id IN my_house_ids AND is_recent = true
+      - SELECT * FROM bird_movements WHERE to_house_id IN my_house_ids AND is_recent = true
+
+  my_batches:
+    auto_subscribe: true
+    query: >
+      SELECT * FROM batches WHERE id IN
+        (SELECT batch_id FROM batch_placements WHERE end_date IS NULL AND house_id IN
+          (SELECT house_id FROM house_assignments WHERE user_id = auth.user_id() AND is_active = true))

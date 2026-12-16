@@ -1,0 +1,120 @@
+import { useStatus } from '@powersync/react';
+import { LoaderCircle } from 'lucide-react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { toast, Toaster } from 'sonner';
+import { useRegisterSW } from 'virtual:pwa-register/react';
+import { Shell } from './components/shell';
+import { FarmProvider, useFarm, type Permission } from './data/farm';
+import { SessionProvider } from './data/session';
+import { Approvals } from './features/approvals';
+import { ChoosePerson, NewPassword, SignIn } from './features/auth';
+import { OpenBatch } from './features/batch-form';
+import { BatchPage, Batches } from './features/batches';
+import { Home } from './features/home';
+import { HousePage, Houses } from './features/houses';
+import { People } from './features/people';
+import { ChooseHouse, Record } from './features/record';
+import { Settings } from './features/settings';
+import { SyncPage } from './features/sync';
+import { Welcome } from './features/welcome';
+import { activeAccount, adoptGuestSession, guest, listAccounts, lock, type Account } from './lib/accounts';
+
+type Screen = { at: 'start' } | { at: 'choose'; notice?: string } | { at: 'sign-in'; email?: string; notice?: string } | { at: 'new-password' } | { at: 'app'; account: Account };
+
+function firstScreen(): Screen {
+  if (/access_token=|error_description=/.test(location.hash)) return { at: 'start' }; // a link from an email
+  const account = activeAccount();
+  if (account) return { at: 'app', account };
+  return listAccounts().length ? { at: 'choose' } : { at: 'sign-in' };
+}
+
+export function App() {
+  const { t } = useTranslation();
+  const [screen, setScreen] = useState<Screen>(firstScreen);
+  const enter = useCallback((account: Account) => setScreen({ at: 'app', account }), []);
+
+  useEffect(() => {
+    if (screen.at !== 'start') return;
+    const recovery = location.hash.includes('type=recovery');
+    void guest.auth.getSession().then(async ({ data }) => {
+      history.replaceState(null, '', '/');
+      if (!data.session) setScreen({ at: 'sign-in' });
+      else if (recovery) setScreen({ at: 'new-password' });
+      else enter(await adoptGuestSession());
+    });
+  }, [screen.at, enter]);
+
+  const onGone = useCallback((reason: 'removed' | 'signed-out') => {
+    history.replaceState(null, '', '/');
+    const notice = reason === 'removed' ? t('auth.removed') : undefined;
+    setScreen(listAccounts().length ? { at: 'choose', notice } : { at: 'sign-in', notice });
+  }, [t]);
+
+  return (
+    <>
+      <UpdatePrompt />
+      <Toaster position="top-center" toastOptions={{ className: '!rounded-2xl !border-line !bg-card !text-ink !font-sans !text-base' }} />
+      {screen.at === 'start' && <Loading />}
+      {screen.at === 'new-password' && <NewPassword onDone={enter} />}
+      {screen.at === 'choose' && <ChoosePerson notice={screen.notice} onDone={enter} onOther={(email) => setScreen({ at: 'sign-in', email })} />}
+      {screen.at === 'sign-in' && (
+        <SignIn key={screen.email} email={screen.email} notice={screen.notice} onDone={enter} onBack={listAccounts().length ? () => setScreen({ at: 'choose' }) : undefined} />
+      )}
+      {screen.at === 'app' && (
+        <SessionProvider key={screen.account.userId} account={screen.account} onGone={onGone}>
+          <FarmProvider loading={<Loading />} fallback={<NoFarm />}>
+            <BrowserRouter>
+              <Routes>
+                <Route element={<Shell />}>
+                  <Route index element={<Home />} />
+                  <Route path="houses" element={<Houses />} />
+                  <Route path="houses/:id" element={<HousePage />} />
+                  <Route path="batches" element={<Batches />} />
+                  <Route path="batches/new" element={<Allowed to="batch.open"><OpenBatch /></Allowed>} />
+                  <Route path="batches/:id" element={<BatchPage />} />
+                  <Route path="record" element={<Allowed to="record.enter"><ChooseHouse /></Allowed>} />
+                  <Route path="record/:houseId" element={<Allowed to="record.enter"><Record /></Allowed>} />
+                  <Route path="people" element={<Allowed to="house.manage"><People /></Allowed>} />
+                  <Route path="approvals" element={<Allowed to="batch.close.request"><Approvals /></Allowed>} />
+                  <Route path="sync" element={<SyncPage onSignIn={() => setScreen({ at: 'sign-in', email: screen.account.email })} />} />
+                  <Route path="settings" element={<Settings onSwitch={() => { lock(); history.replaceState(null, '', '/'); setScreen({ at: 'choose' }); }} />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Route>
+              </Routes>
+            </BrowserRouter>
+          </FarmProvider>
+        </SessionProvider>
+      )}
+    </>
+  );
+}
+
+function Allowed({ to, children }: { to: Permission; children: ReactNode }) {
+  return useFarm().can(to) ? children : <Navigate to="/" replace />;
+}
+
+/** No farm on the device: either it has not arrived yet, or this person has none. */
+function NoFarm() {
+  return useStatus().hasSynced ? <Welcome /> : <Loading />;
+}
+
+function Loading() {
+  const { t } = useTranslation();
+  return (
+    <div className="grid min-h-dvh place-content-center justify-items-center gap-4 bg-shell text-shell-ink" role="status">
+      <img src="/icon.svg" alt="" className="size-20 rounded-3xl ring-1 ring-white/15" />
+      <p className="flex items-center gap-2"><LoaderCircle className="size-5 animate-spin" aria-hidden />{t('common.loading')}</p>
+    </div>
+  );
+}
+
+function UpdatePrompt() {
+  const { t } = useTranslation();
+  const { needRefresh: [ready], updateServiceWorker } = useRegisterSW();
+  useEffect(() => {
+    if (ready) toast(t('settings.update'), { duration: Infinity, action: { label: t('settings.updateButton'), onClick: () => void updateServiceWorker(true) } });
+  }, [ready, t, updateServiceWorker]);
+  return null;
+}

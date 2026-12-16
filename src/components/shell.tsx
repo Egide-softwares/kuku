@@ -1,0 +1,130 @@
+import { useQuery } from '@powersync/react';
+import { CircleCheck, CloudOff, CloudUpload, Egg, House, LayoutGrid, Layers, ListChecks, Settings, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useMatch, Link, NavLink, Outlet } from 'react-router';
+import { useFarm } from '@/data/farm';
+import { useSync, type SyncState } from '@/data/queries';
+import { cn } from '@/lib/utils';
+
+const SYNC_ICON: Record<SyncState, LucideIcon> = { ok: CircleCheck, waiting: CloudUpload, offline: CloudOff, attention: TriangleAlert };
+
+export function SyncPill({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  const { state, waiting } = useSync();
+  const Icon = SYNC_ICON[state];
+  return (
+    <Link
+      to="/sync"
+      data-testid="sync-status"
+      data-state={state}
+      className={cn(
+        'inline-flex min-h-11 items-center gap-2 shrink-0 rounded-full px-3.5 text-sm font-semibold transition max-md:whitespace-nowrap hover:brightness-110',
+        state === 'attention' ? 'bg-danger-tint text-danger' : state === 'ok' ? 'bg-white/10 text-shell-ink' : 'bg-yolk text-yolk-ink',
+        className,
+      )}
+    >
+      <Icon className="size-4 shrink-0" aria-hidden />
+      <span role="status">{state === 'waiting' ? t('sync.waiting', { count: waiting }) : t(`sync.${state}`)}</span>
+    </Link>
+  );
+}
+
+export function Logo({ className }: { className?: string }) {
+  return (
+    <span className={cn('inline-flex items-center gap-2.5 font-display text-xl font-bold', className)}>
+      <img src="/icon.svg" alt="" className="size-9 rounded-xl ring-1 ring-white/15" />
+      Kuku
+    </span>
+  );
+}
+
+export function Shell() {
+  const { t } = useTranslation();
+  const farm = useFarm();
+  const { data } = useQuery<{ n: number }>(`SELECT COUNT(*) AS n FROM approvals WHERE status = 'pending' AND farm_id = ?`, [farm.id]);
+  const pending = farm.can('approval.decide') ? (data[0]?.n ?? 0) : 0;
+  const items = [
+    { to: '/', icon: LayoutGrid, label: t('nav.home'), show: true },
+    { to: '/houses', icon: House, label: t('nav.houses'), show: true },
+    { to: '/record', icon: Egg, label: t('nav.record'), show: farm.can('record.enter'), main: true },
+    { to: '/batches', icon: Layers, label: t('nav.batches'), show: true },
+    { to: '/people', icon: Users, label: t('nav.people'), show: farm.can('house.manage'), wide: true },
+    { to: '/approvals', icon: ListChecks, label: t('nav.approvals'), show: farm.can('batch.close.request'), wide: true, count: pending },
+    { to: '/settings', icon: Settings, label: t('nav.settings'), show: true },
+  ].filter((i) => i.show);
+  // While entering a number the keypad and Save button need the whole phone screen.
+  const entering = useMatch('/record/:houseId') !== null;
+
+  return (
+    <div className="min-h-dvh md:grid md:grid-cols-[5.5rem_1fr] lg:grid-cols-[16rem_1fr]">
+      {/* Tablets and desktops: side menu */}
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 bg-shell p-3 text-shell-ink md:flex lg:p-5">
+        <Link to="/" className="mx-auto mt-2 lg:mx-0" aria-label={t('nav.home')}>
+          <Logo className="max-lg:text-[length:0] max-lg:gap-0" />
+        </Link>
+        <nav aria-label={t('nav.main')} className="grid gap-1">
+          {items.map((i) => (
+            <NavLink
+              key={i.to}
+              to={i.to}
+              end={i.to === '/'}
+              className="relative flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold text-shell-soft transition hover:bg-white/5 hover:text-shell-ink aria-[current=page]:bg-white/10 aria-[current=page]:text-shell-ink max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:px-1 max-lg:py-2 max-lg:text-[.7rem]"
+            >
+              <i.icon className="size-5 shrink-0" aria-hidden />
+              {i.label}
+              {!!i.count && <Count n={i.count} className="max-lg:absolute max-lg:top-1 max-lg:right-2 lg:ml-auto" />}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="mt-auto grid gap-3">
+          <SyncPill className="max-lg:flex-col max-lg:rounded-xl max-lg:px-1 max-lg:py-2 max-lg:text-center max-lg:text-[.7rem] max-lg:leading-tight" />
+          <div className="hidden px-1 lg:block">
+            <p className="truncate font-semibold">{farm.name}</p>
+            <p className="text-sm text-shell-soft">{t(`roles.${farm.role_code}`)}</p>
+          </div>
+        </div>
+      </aside>
+
+      <div className="flex min-h-dvh min-w-0 flex-col">
+        {/* Phones: slim top bar and bottom menu */}
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-shell px-4 pt-[max(.5rem,env(safe-area-inset-top))] pb-2 text-shell-ink md:hidden">
+          <Link to="/" className="flex min-w-0 items-center gap-2.5">
+            <img src="/icon.svg" alt="" className="size-8 rounded-lg ring-1 ring-white/15" />
+            <span className="truncate font-display font-bold">{farm.name}</span>
+          </Link>
+          <SyncPill />
+        </header>
+        <main className={cn('flex-1 md:pb-10', !entering && 'pb-28')}>
+          <Outlet />
+        </main>
+        <nav
+          aria-label={t('nav.main')}
+          className={cn('fixed inset-x-0 bottom-0 z-30 flex border-t bg-card/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden', entering && 'hidden')}
+        >
+          {items.filter((i) => !i.wide).map((i) => (
+            <NavLink
+              key={i.to}
+              to={i.to}
+              end={i.to === '/'}
+              className="group flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold text-soft aria-[current=page]:text-brand"
+            >
+              <span
+                className={cn(
+                  'relative grid h-8 w-14 place-items-center rounded-full transition group-aria-[current=page]:bg-brand-tint',
+                  i.main && '-mt-5 size-14 bg-yolk text-yolk-ink shadow-lg ring-4 ring-bg group-aria-[current=page]:bg-yolk',
+                )}
+              >
+                <i.icon className={i.main ? 'size-7' : 'size-5'} aria-hidden />
+              </span>
+              {i.label}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+    </div>
+  );
+}
+
+export const Count = ({ n, className }: { n: number; className?: string }) => (
+  <span className={cn('num grid h-5 min-w-5 place-items-center rounded-full bg-yolk px-1.5 text-xs font-bold text-yolk-ink', className)}>{n}</span>
+);

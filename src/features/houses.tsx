@@ -1,0 +1,153 @@
+import { ArrowLeft, House as HouseIcon, Pencil, Plus, Skull } from 'lucide-react';
+import { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams, useSearchParams } from 'react-router';
+import { toast } from 'sonner';
+import { DeathsChart } from '@/components/deaths-chart';
+import { CapacityBar, HouseCard } from '@/components/house-card';
+import { MovementList } from '@/components/movement-list';
+import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Select, Sheet } from '@/components/ui';
+import { addHouse, editHouse, type HouseInput } from '@/data/actions';
+import { useFarm } from '@/data/farm';
+import { useAssignments, useHouses, useMovements, usePeople, type HouseView } from '@/data/queries';
+import { useSession } from '@/data/session';
+import { useFormat } from '@/lib/format';
+
+export function Houses() {
+  const { t } = useTranslation();
+  const farm = useFarm();
+  const { data: houses, isLoading } = useHouses();
+  const [params, setParams] = useSearchParams();
+  const manage = farm.can('house.manage');
+  const adding = manage && params.has('add');
+  const add = <Button onClick={() => setParams({ add: '1' })}><Plus aria-hidden />{t('houses.add')}</Button>;
+  return (
+    <Page title={t('houses.title')} action={manage && houses.length > 0 && add}>
+      {!isLoading && !houses.length ? (
+        <Empty icon={<HouseIcon />} title={t(manage ? 'home.noHouses' : 'home.noAssigned')} action={manage && add}>
+          {t(manage ? 'home.noHousesText' : 'home.noAssignedText')}
+        </Empty>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-3">{houses.map((h) => <HouseCard key={h.id} house={h} />)}</div>
+      )}
+      {adding && <HouseSheet houses={houses} onClose={() => setParams({})} />}
+    </Page>
+  );
+}
+
+function HouseSheet({ house, houses, onClose }: { house?: HouseView; houses: HouseView[]; onClose: () => void }) {
+  const { t } = useTranslation();
+  const farm = useFarm();
+  const { db } = useSession();
+  const { register, handleSubmit, control, setValue, formState } = useForm<HouseInput>({
+    defaultValues: house
+      ? { name: house.name!, type: house.type!, capacity: house.capacity!, status: house.status! }
+      : { name: '', type: 'laying', status: 'empty' },
+  });
+  const type = useWatch({ control, name: 'type' });
+  return (
+    <Sheet open onOpenChange={onClose} title={t(house ? 'houses.editTitle' : 'houses.add')}>
+      <form className="grid gap-4" onSubmit={handleSubmit(async (input) => {
+        const who = { farmId: farm.id, userId: farm.userId, today: farm.today };
+        const values = { ...input, name: input.name.trim() };
+        await (house ? editHouse(db, house.id, house.batch_id ? { ...values, status: undefined } : values) : addHouse(db, who, values));
+        toast.success(t('common.saved'));
+        onClose();
+      })}>
+        <Field label={t('houses.name')} error={formState.errors.name && t('errors.23505')}>
+          {(p) => <Input {...p} autoFocus {...register('name', {
+            required: true,
+            validate: (v) => !houses.some((h) => h.id !== house?.id && h.name?.toLowerCase() === v.trim().toLowerCase()),
+          })} />}
+        </Field>
+        <div className="grid gap-1.5">
+          <span className="text-sm font-semibold">{t('houses.type')}</span>
+          <Segmented label={t('houses.type')} value={type} onChange={(v) => setValue('type', v)}
+            options={['brooding', 'rearing', 'laying'].map((v) => ({ value: v, label: t(`houses.types.${v}`) }))} />
+        </div>
+        <Field label={t('houses.capacity')} hint={t('houses.capacityHint')}>
+          {(p) => <Input {...p} type="number" inputMode="numeric" min={1} max={1000000} step={1} required {...register('capacity', { valueAsNumber: true, min: 1 })} />}
+        </Field>
+        {!house?.batch_id && (
+          <Field label={t('houses.status')}>
+            {(p) => (
+              <Select {...p} {...register('status')}>
+                {['empty', 'cleaning', 'ready', 'out_of_use'].map((s) => <option key={s} value={s}>{t(`houses.statuses.${s}`)}</option>)}
+              </Select>
+            )}
+          </Field>
+        )}
+        <Button type="submit" size="lg">{t('common.save')}</Button>
+      </form>
+    </Sheet>
+  );
+}
+
+export function HousePage() {
+  const { t } = useTranslation();
+  const { id = '' } = useParams();
+  const format = useFormat();
+  const farm = useFarm();
+  const { data: houses, isLoading } = useHouses();
+  const house = houses.find((h) => h.id === id);
+  const { data: movements } = useMovements({ houseId: id, limit: 100 });
+  const { data: assignments } = useAssignments();
+  const { data: people } = usePeople();
+  const [editing, setEditing] = useState(false);
+  if (!house) return isLoading ? null : <Page title={t('houses.title')} back={<Back to="/houses" />}>{t('home.noAssignedText')}</Page>;
+  const workers = assignments.filter((a) => a.house_id === id).map((a) => people.find((p) => p.user_id === a.user_id)?.full_name).filter(Boolean);
+
+  return (
+    <Page
+      back={<Back to="/houses" />}
+      title={house.name}
+      subtitle={house.batch_id ? <Link className="font-semibold text-brand" to={`/batches/${house.batch_id}`}>{house.batch_code}</Link> : t('houses.noBatch')}
+      action={
+        <>
+          {farm.can('house.manage') && <Button variant="outline" onClick={() => setEditing(true)}><Pencil aria-hidden />{t('common.edit')}</Button>}
+          {house.batch_id && farm.can('record.enter') && <Button asChild><Link to={`/record/${id}`}><Skull aria-hidden />{t('houses.record')}</Link></Button>}
+          {!house.batch_id && farm.can('batch.open') && <Button asChild><Link to={`/batches/new?house=${id}`}><Plus aria-hidden />{t('houses.placeBatch')}</Link></Button>}
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_22rem] lg:gap-6">
+        <div className="grid gap-5 lg:order-2">
+          <Card className="grid gap-3">
+            <p className="flex items-baseline gap-2">
+              <span className="num font-display text-5xl font-bold tracking-tight" data-testid="live-count">{format.number(house.live)}</span>
+              <span className="num text-soft">{t('houses.of', { capacity: format.number(house.capacity!) })}</span>
+            </p>
+            <CapacityBar live={house.live} capacity={house.capacity!} />
+            {house.live < 0 && <p className="text-sm text-danger">{t('houses.negative')}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Badge tone="brand">{t(`houses.types.${house.type}`)}</Badge>
+              <Badge>{t(`houses.statuses.${house.batch_id ? 'occupied' : house.status === 'occupied' ? 'cleaning' : house.status}`)}</Badge>
+            </div>
+            {farm.can('house.manage') && (
+              <p className="border-t pt-3 text-sm"><span className="text-soft">{t('houses.workers')}: </span>{workers.join(', ') || t('houses.noWorkers')}</p>
+            )}
+          </Card>
+          <Card>
+            <h2 className="mb-1 text-lg font-bold">{t('home.deathsChart')}</h2>
+            <DeathsChart houseId={id} />
+          </Card>
+        </div>
+        <Card>
+          <h2 className="mb-4 text-lg font-bold">{t('houses.history')}</h2>
+          <MovementList movements={movements} showHouse={false} />
+        </Card>
+      </div>
+      {editing && <HouseSheet house={house} houses={houses} onClose={() => setEditing(false)} />}
+    </Page>
+  );
+}
+
+export function Back({ to }: { to: string }) {
+  const { t } = useTranslation();
+  return (
+    <Link to={to} className="-ml-2 inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-soft hover:bg-sunken">
+      <ArrowLeft className="size-4" aria-hidden />{t('common.back')}
+    </Link>
+  );
+}

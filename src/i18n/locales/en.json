@@ -1,0 +1,92 @@
+{
+  "app": { "name": "Kuku", "tagline": "Your layer farm, day to day" },
+  "common": {
+    "close": "Close", "cancel": "Cancel", "save": "Save", "edit": "Edit", "back": "Back", "today": "Today", "yesterday": "Yesterday",
+    "optional": "optional", "birds_one": "{{count}} bird", "birds_other": "{{count}} birds", "needsInternet": "Needs internet", "seeAll": "See all", "loading": "Opening your farm…", "saved": "Saved", "done": "Done"
+  },
+  "nav": { "home": "Home", "houses": "Houses", "batches": "Batches", "people": "People", "approvals": "Approvals", "record": "Record", "sync": "Sync", "settings": "Settings", "more": "More", "main": "Main menu" },
+  "roles": { "owner": "Owner", "manager": "Manager", "worker": "Worker", "viewer": "Viewer" },
+  "auth": {
+    "signIn": "Sign in", "signUp": "Create account", "email": "Email", "password": "Password", "name": "Full name", "newPassword": "New password",
+    "welcome": "Welcome back", "signInText": "The first sign-in on a phone needs internet. After that the app opens without it.",
+    "createTitle": "Create your account", "createText": "Use the email address your farm invited. Starting a new farm? Any address works.",
+    "noAccount": "New here?", "haveAccount": "Already have an account?", "forgot": "Forgot your password?",
+    "resetTitle": "Reset your password", "resetText": "We will send a link to your email.", "sendLink": "Send link",
+    "checkEmail": "Check your email", "checkEmailText": "We sent a link to {{email}}. Open it on this device to continue.",
+    "setPassword": "Set password", "wrong": "Email or password is not right.", "notConfirmed": "Open the link in your email first.",
+    "passwordHint": "At least 8 characters", "backToSignIn": "Back to sign in",
+    "who": "Who is using this phone?", "whoText": "Choose your name. Your records stay separate.", "another": "Someone else",
+    "pinFor": "PIN for {{name}}", "wrongPin_one": "Wrong PIN. {{count}} try left.", "wrongPin_other": "Wrong PIN. {{count}} tries left.", "pinBlocked": "Too many wrong tries. Sign in with your password.",
+    "removed": "You are no longer in this farm, so its data was removed from this device."
+  },
+  "welcome": {
+    "title": "Hello, {{name}}", "text": "You are not in a farm yet.", "invites": "Invitations for you", "invitedAs": "Join as {{role}}", "join": "Join",
+    "create": "Start a new farm", "createText": "You will be its owner and can invite your team.", "farmName": "Farm name", "location": "Location",
+    "createButton": "Create farm", "waiting": "Waiting for an invitation? Ask the owner to invite {{email}}.", "signOut": "Sign out", "check": "Check again"
+  },
+  "home": {
+    "morning": "Good morning, {{name}}", "afternoon": "Good afternoon, {{name}}", "evening": "Good evening, {{name}}",
+    "live": "Live birds", "inHouses_one": "in {{count}} house", "inHouses_other": "in {{count}} houses", "deathsToday": "Deaths today", "deaths7": "Deaths, last 7 days", "openBatches": "Open batches",
+    "review": "Needs a look", "reviewEmpty": "Nothing unusual in the last 7 days.", "deathsChart": "Deaths per day", "last14": "Last 14 days",
+    "noHouses": "Add your first house", "noHousesText": "Houses come first. Then open a batch and place the birds.", "noAssigned": "No house assigned yet", "noAssignedText": "Ask your manager to assign you a house. It appears here once this phone syncs.",
+    "pendingApprovals_one": "{{count}} request waits for your decision", "pendingApprovals_other": "{{count}} requests wait for your decision"
+  },
+  "houses": {
+    "title": "Houses", "add": "Add house", "editTitle": "Edit house", "name": "Name", "type": "Type", "capacity": "Capacity", "capacityHint": "The most birds this house should hold", "status": "Status",
+    "types": { "brooding": "Brooding", "rearing": "Rearing", "laying": "Laying" },
+    "statuses": { "empty": "Empty", "cleaning": "Cleaning", "ready": "Ready", "occupied": "Occupied", "out_of_use": "Out of use" },
+    "of": "of {{capacity}}", "full": "{{percent}}% full", "noBatch": "No batch inside", "record": "Record deaths", "placeBatch": "Open a batch here", "history": "History", "workers": "Workers", "noWorkers": "No worker assigned",
+    "overCapacity": "Over capacity", "negative": "Below zero: a record may still be on another phone"
+  },
+  "batches": {
+    "title": "Batches", "open": "Open a batch", "openText": "Breed, arrival type and hatch date stay fixed once the batch opens.", "none": "No batches yet", "noneText": "Open a batch when chicks arrive. The count starts from there.",
+    "code": "Batch code", "breed": "Breed", "source": "Chick supplier", "arrivalType": "Arrived as", "day_old": "Day-old chicks", "month_old": "Month-old chicks",
+    "hatchDate": "Hatch date", "estimated": "This date is an estimate", "ageEstimated": "Age estimated", "arrivalDate": "Arrival date", "weight": "Average weight on arrival (g)", "count": "Birds received",
+    "vaccineRecord": "Vaccination record from the supplier", "recordComplete": "Written and complete", "recordMissing": "Missing or incomplete", "healthWarning": "Vaccination record missing or incomplete. Ask the vet which doses to give.",
+    "house": "House", "placeLater": "Place later", "reasonOver": "Why go over capacity?", "overBy": "This puts {{after}} birds in a house for {{capacity}}.", "overNeedsReason": "Give a reason to go over capacity.",
+    "age": "Age", "weeks_one": "{{count}} week", "weeks_other": "{{count}} weeks", "daysOld_one": "{{count}} day old", "daysOld_other": "{{count}} days old", "mortality": "Mortality", "placed": "Placed", "hatched": "Hatched", "arrived": "Arrived",
+    "statuses": { "open": "Open", "close_requested": "Closing requested", "closed": "Closed" },
+    "where": "Where they are", "notPlaced": "Not in a house yet", "place": "Place in a house", "transfer": "Move birds", "adjust": "Adjust count", "close": "Ask to close", "fixDates": "Correct hatch date",
+    "transferTitle": "Move birds to another house", "from": "From", "to": "To", "howMany": "How many birds", "moveAll": "All {{count}}", "tooMany": "Only {{count}} birds are counted there.", "move": "Move birds", "noFreeHouse": "No other house is free. Each house holds one batch at a time.",
+    "closeTitle": "Ask to close {{code}}", "closeText": "The owner approves. Closing ends its house placements.", "closeLive_one": "{{count}} bird is still counted in this batch.", "closeLive_other": "{{count}} birds are still counted in this batch.", "reason": "Reason", "send": "Send request", "requested": "Request sent to the owner",
+    "datesTitle": "Correct the hatch date", "opened": "Batch {{code}} is open", "details": "Details", "duplicateCode": "This code is already used.", "dateOrder": "Arrival cannot be before hatching.", "future": "This date is in the future."
+  },
+  "record": {
+    "title": "Record", "choose": "Which house?", "type": "What happened?", "died": "Died", "culled": "Culled", "removed": "Left the farm", "adjusted_up": "Count up", "adjusted_down": "Count down", "placed": "Placed", "transfer": "Moved",
+    "birds": "Birds", "cause": "Suspected cause", "destination": "Where did they go?", "reason": "Reason for the adjustment", "save_one": "Save {{count}} bird", "save_other": "Save {{count}} birds", "enter": "Enter a number",
+    "causes": { "unknown": "Unknown", "weak": "Weak bird", "illness": "Illness", "injury": "Injury", "heat": "Heat", "predator": "Predator" },
+    "destinations": { "sold": "Sold", "given": "Given away", "own": "Own use" },
+    "nowAlive": "{{count}} alive", "after": "{{count}} alive after this", "savedHere": "Saved on this device", "savedText": "{{what}} in {{house}}. {{live}} birds alive.", "another": "Record more", "backHome": "Done",
+    "exceeds": "That is more than the {{count}} birds counted here. It will be saved and flagged.",
+    "highTitle": "Unusually many deaths today", "highText": "{{count}} deaths in {{house}} today. Isolate sick birds, check water and ventilation, and tell your manager now.", "call": "Call the manager",
+    "noBatch": "No batch is in this house.", "delete": "Delete last digit"
+  },
+  "movement": {
+    "corrected": "Corrected", "correction": "Correction", "waiting": "Waiting to sync", "correct": "Correct this record", "correctText": "The original stays in the history. Enter 0 to cancel it.", "right": "Right number", "why": "Why?", "none": "No records yet", "by": "{{name}}", "toHouse": "to {{house}}",
+    "flags": { "high_deaths": "Many deaths", "exceeds_live_count": "More than the live count", "possible_duplicate": "Possible duplicate", "over_capacity": "Over capacity", "batch_closed": "Batch was closed" }
+  },
+  "people": {
+    "title": "People", "invite": "Invite", "inviteTitle": "Invite someone", "inviteText": "They create an account with this email, then join from their own phone.", "role": "Role", "sendInvite": "Create invitation", "invited": "Invitation created. Ask them to sign up with {{email}}.",
+    "pending": "Invitations", "cancelInvite": "Cancel invitation", "you": "You", "houses": "Houses", "assign": "Assign a house", "allHouses": "Sees every house", "stop": "Stop access to {{house}}", "changeRole": "Change role", "remove": "Remove from farm",
+    "removeTitle": "Remove {{name}}?", "removeText": "Their access stops at once and farm data is wiped from their phone when it next connects. Their records stay.", "removed": "{{name}} was removed", "call": "Call {{name}}", "offline": "Roles and invitations need internet."
+  },
+  "approvals": { "title": "Approvals", "none": "Nothing to decide", "noneText": "Requests to close a batch appear here.", "close": "Close batch {{code}}", "askedBy": "Asked by {{name}}", "approve": "Approve", "reject": "Reject", "decided": "Decided", "statuses": { "pending": "Waiting", "approved": "Approved", "rejected": "Rejected", "cancelled": "Cancelled" }, "waitingOwner": "Waiting for the owner" },
+  "sync": {
+    "title": "Sync", "ok": "Up to date", "waiting_one": "{{count}} record waiting", "waiting_other": "{{count}} records waiting", "offline": "Working offline", "attention": "Needs attention",
+    "okText": "Everything on this device is on the server too.", "waitingText": "Saved on this device. They upload by themselves when there is internet.", "offlineText": "Nothing is waiting. New records are saved here and sent later.", "attentionText": "The server did not accept some records. Nothing was lost.",
+    "last": "Last sync", "never": "Not yet", "expired": "Sign in again to keep syncing", "expiredText": "Your records are safe on this device and upload once you sign in.", "signIn": "Sign in",
+    "rejected": "Records to sort out", "rejectedText": "Enter the record again if it is still right, then mark it as sorted.", "resolve": "Mark as sorted", "resolveWhat": "What did you do?", "onlyHere": "Only on this device", "forManager": "Your manager can see this and will sort it out.", "from": "From {{name}}",
+    "debug": "On this device", "debugText": "Rows in the local database, for testing who receives what."
+  },
+  "settings": {
+    "title": "Settings", "profile": "You", "phone": "Phone number", "phoneHint": "Seen by the owner and managers only", "language": "Language", "theme": "Appearance", "themes": { "system": "Same as device", "light": "Light", "dark": "Dark" },
+    "pin": "PIN for a shared phone", "pinText": "Lets people who share this phone switch without signing in again. It keeps records apart, but it is not a replacement for a password.", "setPin": "Set PIN", "changePin": "Change PIN", "removePin": "Remove PIN", "newPin": "New PIN, 4 to 6 digits", "pinSaved": "PIN saved", "pinInvalid": "Use 4 to 6 digits.",
+    "switch": "Switch person", "signOut": "Sign out", "signOutText": "Removes this farm's data from this device.", "signOutBlocked_one": "{{count}} record is still waiting to sync. Connect to the internet first, so it is not lost.", "signOutBlocked_other": "{{count}} records are still waiting to sync. Connect to the internet first, so they are not lost.", "signOutRejected": "Some refused records exist only on this device. Sort them out under Sync first.",
+    "farm": "Farm", "farmName": "Farm name", "timeZone": "Time zone", "alertPhone": "Phone to call about high deaths", "highPct": "High deaths: % of birds in a day", "switchFarm": "Farm in use",
+    "install": "Install on this phone", "installText": "Opens from the home screen, full screen and without internet.", "installButton": "Install app", "installIos": "In Safari, tap Share, then “Add to Home Screen”.", "update": "A new version is ready", "updateButton": "Update"
+  },
+  "errors": {
+    "offline": "No internet. Try again when you are connected.", "unknown": "That did not work. Try again.", "42501": "You do not have permission to do this.", "23505": "This already exists.", "23503": "It refers to a record the server does not have.", "23514": "Some values are not allowed.",
+    "PF001": "Records cannot be changed or deleted. Add a correction instead.", "PF002": "A correction must keep the batch, house and type.", "PF003": "This batch is not placed in that house.", "PF004": "The house would be over capacity. A reason is needed.", "PF005": "This batch is not open.", "PF006": "This house is out of use.", "PF007": "Breed, arrival type and hatch date are fixed.", "PF008": "A farm needs at least one owner.", "PF009": "This person is already in the farm.", "PF010": "This invitation is no longer open.", "PF011": "This person is not in the farm.", "PF012": "This was already decided."
+  }
+}

@@ -1,0 +1,54 @@
+import { Check, ListChecks, X } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { toast } from 'sonner';
+import { Badge, Button, Card, Empty, Page } from '@/components/ui';
+import { useFarm } from '@/data/farm';
+import { useApprovals } from '@/data/queries';
+import { useSession } from '@/data/session';
+import { errorText, useFormat } from '@/lib/format';
+
+export function Approvals() {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const farm = useFarm();
+  const { client } = useSession();
+  const { data, isLoading } = useApprovals();
+  const [busy, setBusy] = useState('');
+  const decide = async (id: string, approve: boolean) => {
+    setBusy(id);
+    const { error } = await client.rpc('decide_approval', { p_approval: id, p_approve: approve });
+    setBusy('');
+    if (error) toast.error(errorText(t, error));
+    else toast.success(t(`approvals.statuses.${approve ? 'approved' : 'rejected'}`));
+  };
+  return (
+    <Page title={t('approvals.title')}>
+      {!isLoading && !data.length && <Empty icon={<ListChecks />} title={t('approvals.none')}>{t('approvals.noneText')}</Empty>}
+      <ul className="grid max-w-3xl gap-3">
+        {data.map((a) => (
+          <li key={a.id}>
+            <Card className="flex flex-wrap items-center gap-4">
+              <div className="min-w-0 flex-1 basis-60">
+                <Link to={`/batches/${a.target_id}`} className="text-lg font-bold hover:underline">{t('approvals.close', { code: a.batch_code })}</Link>
+                <p>{a.reason}</p>
+                <p className="text-sm text-soft">{t('approvals.askedBy', { name: a.person ?? '—' })} · {format.day(a.requested_at!)}</p>
+              </div>
+              {a.status === 'pending' && farm.can('approval.decide') ? (
+                <div className="flex w-full gap-2 sm:w-auto">
+                  <Button variant="outline" className="flex-1" disabled={!!busy} onClick={() => void decide(a.id, false)}><X aria-hidden />{t('approvals.reject')}</Button>
+                  <Button className="flex-1" busy={busy === a.id} onClick={() => void decide(a.id, true)}><Check aria-hidden />{t('approvals.approve')}</Button>
+                </div>
+              ) : (
+                <Badge tone={a.status === 'approved' ? 'brand' : a.status === 'pending' ? 'warn' : 'plain'}>
+                  {a.status === 'pending' ? t('approvals.waitingOwner') : t(`approvals.statuses.${a.status}`)}
+                </Badge>
+              )}
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </Page>
+  );
+}

@@ -1,0 +1,117 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Shell green and yolk, from the two things the farm is about: the house and the egg. */
+:root {
+  --bg: #f5f7f3;
+  --card: #ffffff;
+  --sunken: #ebefe8;
+  --ink: #16231c;
+  --soft: #56655c;
+  --line: #dbe2d8;
+  --brand: #1c5a43;
+  --brand-ink: #ffffff;
+  --brand-tint: #e1eee6;
+  --shell: #143d30;
+  --shell-ink: #eef5ef;
+  --shell-soft: #a9c6b6;
+  --yolk: #f4b62c;
+  --yolk-ink: #2d2104;
+  --danger: #b23a2b;
+  --danger-tint: #fbe9e5;
+  --warn: #8a5a00;
+  --warn-tint: #fdf1d3;
+  --ring: #2d8562;
+  color-scheme: light;
+}
+.dark {
+  --bg: #0e1612;
+  --card: #17211b;
+  --sunken: #202c25;
+  --ink: #e9f0ea;
+  --soft: #9db0a4;
+  --line: #2b3a31;
+  --brand: #66c29b;
+  --brand-ink: #08231a;
+  --brand-tint: #1c3a2d;
+  --shell: #11271f;
+  --shell-ink: #eef5ef;
+  --shell-soft: #97b7a6;
+  --danger: #f08c7c;
+  --danger-tint: #3b1f1a;
+  --warn: #f2c25a;
+  --warn-tint: #362a10;
+  --ring: #66c29b;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-tint: var(--brand-tint);
+  --color-shell: var(--shell);
+  --color-shell-ink: var(--shell-ink);
+  --color-shell-soft: var(--shell-soft);
+  --color-yolk: var(--yolk);
+  --color-yolk-ink: var(--yolk-ink);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-line outline-ring;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    min-height: 100dvh;
+    font-size: 1rem;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-balance;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+}
