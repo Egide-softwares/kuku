@@ -18,7 +18,7 @@ export function useFormat() {
     const d = farmDate(at, farm.time_zone);
     if (d === farm.today) return t('common.today');
     if (d === addDays(farm.today, -1)) return t('common.yesterday');
-    return date(d);
+    return d.slice(0, 4) === farm.today.slice(0, 4) ? shortDate(d) : date(d);
   };
   return { number, date, shortDate, time, day };
 }

@@ -98,6 +98,7 @@ const bird_movements = new Table(
     quantity: column.integer,
     cause: column.text,
     reason: column.text,
+    daily_check_id: column.text,
     review_flags: column.text,
     recorded_at: column.text,
     event_at: column.text,
@@ -110,6 +111,321 @@ const bird_movements = new Table(
   },
   { indexes: { batch: ['batch_id'], house: ['house_id'], to_house: ['to_house_id'], corrects: ['corrects_id'] } },
 );
+
+const daily_checks = new Table(
+  {
+    farm_id: column.text,
+    batch_id: column.text,
+    house_id: column.text,
+    check_date: column.text,
+    deaths_entered: column.integer,
+    feed_kg: column.real,
+    water_l: column.real,
+    temp_c: column.real,
+    remarks: column.text,
+    review_flags: column.text,
+    recorded_at: column.text,
+    received_at: column.text,
+    corrects_id: column.text,
+    correction_reason: column.text,
+    is_recent: column.integer,
+    created_by: column.text,
+    created_at: column.text,
+  },
+  { indexes: { house: ['house_id', 'check_date'], corrects: ['corrects_id'] } },
+);
+
+const egg_collections = new Table(
+  {
+    farm_id: column.text,
+    batch_id: column.text,
+    house_id: column.text,
+    collected_at: column.text,
+    good: column.integer,
+    broken: column.integer,
+    dirty: column.integer,
+    size_grades: column.text,
+    sample_weight_g: column.real,
+    review_flags: column.text,
+    recorded_at: column.text,
+    received_at: column.text,
+    corrects_id: column.text,
+    correction_reason: column.text,
+    is_recent: column.integer,
+    created_by: column.text,
+    created_at: column.text,
+  },
+  { indexes: { house: ['house_id', 'collected_at'], corrects: ['corrects_id'] } },
+);
+
+const egg_movements = new Table(
+  {
+    farm_id: column.text,
+    type: column.text,
+    quantity: column.integer,
+    batch_id: column.text,
+    destination: column.text,
+    hold_status: column.text,
+    reason: column.text,
+    review_flags: column.text,
+    recorded_at: column.text,
+    received_at: column.text,
+    corrects_id: column.text,
+    correction_reason: column.text,
+    created_by: column.text,
+    created_at: column.text,
+  },
+  { indexes: { corrects: ['corrects_id'] } },
+);
+
+const tasks = new Table({
+  farm_id: column.text,
+  batch_id: column.text,
+  house_id: column.text,
+  source_rule_id: column.text,
+  treatment_id: column.text,
+  medicine_id: column.text,
+  type: column.text,
+  title: column.text,
+  details: column.text,
+  window_end: column.text,
+  due_date: column.text,
+  assigned_to: column.text,
+  status: column.text,
+  done_at: column.text,
+  skip_reason: column.text,
+  is_recent: column.integer,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const attachments = new Table(
+  {
+    farm_id: column.text,
+    house_id: column.text,
+    linked_table: column.text,
+    linked_id: column.text,
+    file_path: column.text,
+    mime_type: column.text,
+    upload_status: column.text,
+    recorded_at: column.text,
+    received_at: column.text,
+    is_recent: column.integer,
+    created_by: column.text,
+    created_at: column.text,
+  },
+  { indexes: { linked: ['linked_id'] } },
+);
+
+const breed_targets = new Table({
+  farm_id: column.text,
+  breed_id: column.text,
+  age_week: column.integer,
+  feed_g_min: column.real,
+  feed_g_max: column.real,
+  water_ml: column.real,
+  weight_g_min: column.real,
+  weight_g_max: column.real,
+  laying_pct: column.real,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const medicines = new Table({
+  farm_id: column.text,
+  name: column.text,
+  category: column.text,
+  unit: column.text,
+  egg_withdrawal_days: column.integer,
+  meat_withdrawal_days: column.integer,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const medicine_lots = new Table({
+  farm_id: column.text,
+  medicine_id: column.text,
+  lot_number: column.text,
+  expiry_date: column.text,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const vet_contacts = new Table({
+  farm_id: column.text,
+  name: column.text,
+  phone: column.text,
+  licence_number: column.text,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const vet_consultations = new Table({
+  farm_id: column.text,
+  vet_id: column.text,
+  batch_id: column.text,
+  consulted_on: column.text,
+  channel: column.text,
+  advice: column.text,
+  medicine_id: column.text,
+  dose: column.text,
+  duration_days: column.integer,
+  egg_withdrawal_days: column.integer,
+  meat_withdrawal_days: column.integer,
+  document_status: column.text,
+  recorded_at: column.text,
+  received_at: column.text,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const plan_templates = new Table({
+  farm_id: column.text,
+  breed_id: column.text,
+  type: column.text,
+  name: column.text,
+  version: column.integer,
+  status: column.text,
+  consultation_id: column.text,
+  activated_by: column.text,
+  activated_at: column.text,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const plan_rules = new Table({
+  farm_id: column.text,
+  template_id: column.text,
+  action: column.text,
+  title: column.text,
+  instructions: column.text,
+  trigger: column.text,
+  value: column.real,
+  window_days: column.integer,
+  min_gap_days: column.integer,
+  medicine_id: column.text,
+  risk_level: column.text,
+  is_removed: column.integer,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const batch_plans = new Table({
+  farm_id: column.text,
+  batch_id: column.text,
+  template_id: column.text,
+  template_version: column.integer,
+  type: column.text,
+  started_on: column.text,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const batch_plan_rules = new Table({
+  farm_id: column.text,
+  batch_plan_id: column.text,
+  batch_id: column.text,
+  copied_rule: column.text,
+  medicine_id: column.text,
+  due_date: column.text,
+  status: column.text,
+  change_reason: column.text,
+  is_moved: column.integer,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const weight_samples = new Table({
+  farm_id: column.text,
+  batch_id: column.text,
+  house_id: column.text,
+  sample_date: column.text,
+  birds_weighed: column.integer,
+  average_g: column.real,
+  uniformity_pct: column.real,
+  review_flags: column.text,
+  recorded_at: column.text,
+  received_at: column.text,
+  corrects_id: column.text,
+  correction_reason: column.text,
+  is_recent: column.integer,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const treatments = new Table({
+  farm_id: column.text,
+  batch_id: column.text,
+  medicine_id: column.text,
+  consultation_id: column.text,
+  reason: column.text,
+  dose: column.text,
+  route: column.text,
+  start_date: column.text,
+  end_date: column.text,
+  egg_withdrawal_days: column.integer,
+  meat_withdrawal_days: column.integer,
+  egg_withdrawal_end: column.text,
+  meat_withdrawal_end: column.text,
+  withdrawal_consultation_id: column.text,
+  status: column.text,
+  change_reason: column.text,
+  recorded_at: column.text,
+  received_at: column.text,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const treatment_doses = new Table({
+  farm_id: column.text,
+  task_id: column.text,
+  treatment_id: column.text,
+  batch_id: column.text,
+  house_id: column.text,
+  medicine_id: column.text,
+  lot_id: column.text,
+  birds_treated: column.integer,
+  quantity: column.real,
+  given_by: column.text,
+  given_at: column.text,
+  egg_withdrawal_end: column.text,
+  meat_withdrawal_end: column.text,
+  review_flags: column.text,
+  recorded_at: column.text,
+  received_at: column.text,
+  corrects_id: column.text,
+  correction_reason: column.text,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const medicine_movements = new Table({
+  farm_id: column.text,
+  lot_id: column.text,
+  type: column.text,
+  quantity: column.real,
+  treatment_dose_id: column.text,
+  reason: column.text,
+  review_flags: column.text,
+  recorded_at: column.text,
+  received_at: column.text,
+  corrects_id: column.text,
+  correction_reason: column.text,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const prior_vaccinations = new Table({
+  farm_id: column.text,
+  batch_id: column.text,
+  medicine_id: column.text,
+  batch_plan_rule_id: column.text,
+  given_on: column.text,
+  recorded_at: column.text,
+  received_at: column.text,
+  created_by: column.text,
+  created_at: column.text,
+});
 
 const approvals = new Table({
   farm_id: column.text,
@@ -153,6 +469,25 @@ export const AppSchema = new Schema({
   batches,
   batch_placements,
   bird_movements,
+  daily_checks,
+  egg_collections,
+  egg_movements,
+  tasks,
+  attachments,
+  breed_targets,
+  medicines,
+  medicine_lots,
+  vet_contacts,
+  vet_consultations,
+  plan_templates,
+  plan_rules,
+  batch_plans,
+  batch_plan_rules,
+  weight_samples,
+  treatments,
+  treatment_doses,
+  medicine_movements,
+  prior_vaccinations,
   approvals,
   sync_rejections,
   local_rejections,
@@ -164,6 +499,22 @@ export type HouseRow = Database['houses'];
 export type BatchRow = Database['batches'];
 export type PlacementRow = Database['batch_placements'];
 export type MovementRow = Database['bird_movements'];
+export type CheckRow = Database['daily_checks'];
+export type CollectionRow = Database['egg_collections'];
+export type EggMovementRow = Database['egg_movements'];
+export type TaskRow = Database['tasks'];
+export type AttachmentRow = Database['attachments'];
+export type TargetRow = Database['breed_targets'];
+export type MedicineRow = Database['medicines'];
+export type LotRow = Database['medicine_lots'];
+export type VetRow = Database['vet_contacts'];
+export type ConsultationRow = Database['vet_consultations'];
+export type TemplateRow = Database['plan_templates'];
+export type RuleRow = Database['plan_rules'];
+export type PlanItemRow = Database['batch_plan_rules'];
+export type WeightRow = Database['weight_samples'];
+export type TreatmentRow = Database['treatments'];
+export type DoseRow = Database['treatment_doses'];
 export type MemberRow = Database['farm_members'];
 export type AssignmentRow = Database['house_assignments'];
 export type ApprovalRow = Database['approvals'];

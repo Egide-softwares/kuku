@@ -2,6 +2,7 @@ import { PowerSyncContext, useQuery, useStatus } from '@powersync/react';
 import { PowerSyncDatabase, WASQLiteVFS } from '@powersync/web';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { dropAllPhotos } from '@/lib/photos';
 import { clientFor, forgetAccount, updateAccount, type Account } from '@/lib/accounts';
 import { AppSchema } from './schema';
 import { uploadNext } from './upload';
@@ -91,6 +92,7 @@ export function SessionProvider({ account: initial, onGone, children }: {
       expired,
       wipe: async () => {
         await db.disconnectAndClear();
+        await dropAllPhotos(account.userId);
         await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
         forgetAccount(account.userId);
         onGone('signed-out');
@@ -138,6 +140,7 @@ function RemovedWatcher({ onGone }: { onGone: (reason: 'removed') => void }) {
     if (!account.hadFarm || !fresh || waiting > 0) return;
     void (async () => {
       await db.disconnectAndClear();
+      await dropAllPhotos(account.userId);
       await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
       forgetAccount(account.userId);
       onGone('removed');

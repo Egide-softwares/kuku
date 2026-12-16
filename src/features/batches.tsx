@@ -2,17 +2,18 @@ import { useSyncStream } from '@powersync/react';
 import { ArrowRightLeft, CalendarClock, ChevronRight, House, Layers, Lock, Plus, Scale, TriangleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { DeathsChart } from '@/components/deaths-chart';
+import { DeathsChart } from '@/components/day-charts';
 import { MovementList } from '@/components/movement-list';
-import { Badge, Button, Card, Empty, Field, Input, Page, Select, Sheet } from '@/components/ui';
+import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Select, Sheet } from '@/components/ui';
 import { placeBatch, transferBirds } from '@/data/actions';
-import { useFarm } from '@/data/farm';
+import { useFarm, useWho } from '@/data/farm';
 import { useBatches, useHouses, useMovements, useOpenPlacements, type BatchView } from '@/data/queries';
 import { useSession } from '@/data/session';
 import { ageOf } from '@/domain/dates';
 import { errorText, useFormat } from '@/lib/format';
+import { BatchHealth, BatchPlan } from './batch-health';
 
 const STATUS_TONE = { open: 'brand', close_requested: 'warn', closed: 'plain' } as const;
 const tone = (status: string | null) => STATUS_TONE[(status ?? 'open') as keyof typeof STATUS_TONE];
@@ -60,6 +61,8 @@ const Figure = ({ label, value, testId }: { label: string; value: ReactNode; tes
   </span>
 );
 
+const TABS = ['overview', 'plan', 'health'] as const;
+
 type Open = 'place' | 'transfer' | 'close' | 'dates' | null;
 
 export function BatchPage() {
@@ -72,6 +75,8 @@ export function BatchPage() {
   const { data: movements } = useMovements({ batchId: id });
   const { data: placements } = useOpenPlacements(id);
   const [sheet, setSheet] = useState<Open>(null);
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find((x) => x === params.get('tab')) ?? 'overview';
   if (!batch) return isLoading ? null : <Page title={t('batches.title')} back={<BackToBatches />}>{t('batches.none')}</Page>;
 
   const closed = batch.status === 'closed';
@@ -100,43 +105,51 @@ export function BatchPage() {
         <Figure label={t('batches.placed')} value={format.number(batch.placed)} />
         <Figure label={t('batches.mortality')} value={mortality(batch)} />
       </Card>
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_22rem] lg:gap-6">
-        <div className="grid gap-5 lg:order-2">
-          {!closed && (
-            <Card className="grid gap-3">
-              <h2 className="text-lg font-bold">{t('batches.where')}</h2>
-              {placements.length === 0 && <p className="text-soft">{t('batches.notPlaced')}</p>}
-              {placements.map((p) => (
-                <Link key={p.id} to={`/houses/${p.house_id}`} className="flex min-h-12 items-center gap-3 rounded-xl bg-sunken px-3 py-2">
-                  <House className="size-5 text-soft" aria-hidden /><span className="flex-1 font-semibold">{p.house}</span><span className="num">{format.number(p.live)}</span>
-                </Link>
-              ))}
-              {manage && unplaced > 0 && <Button onClick={() => setSheet('place')}>{t('batches.place')}</Button>}
+      {farm.can('house.all') && (
+        <Segmented label={batch.code!} value={tab} onChange={(v) => setParams(v === 'overview' ? {} : { tab: v }, { replace: true })}
+          options={TABS.map((v) => ({ value: v, label: t(`batches.tabs.${v}`) }))} />
+      )}
+      {tab === 'plan' && <BatchPlan batch={batch} />}
+      {tab === 'health' && <BatchHealth batch={batch} />}
+      {tab === 'overview' && (
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_22rem] lg:gap-6">
+          <div className="grid gap-5 lg:order-2">
+            {!closed && (
+              <Card className="grid gap-3">
+                <h2 className="text-lg font-bold">{t('batches.where')}</h2>
+                {placements.length === 0 && <p className="text-soft">{t('batches.notPlaced')}</p>}
+                {placements.map((p) => (
+                  <Link key={p.id} to={`/houses/${p.house_id}`} className="flex min-h-12 items-center gap-3 rounded-xl bg-sunken px-3 py-2">
+                    <House className="size-5 text-soft" aria-hidden /><span className="flex-1 font-semibold">{p.house}</span><span className="num">{format.number(p.live)}</span>
+                  </Link>
+                ))}
+                {manage && unplaced > 0 && <Button onClick={() => setSheet('place')}>{t('batches.place')}</Button>}
+              </Card>
+            )}
+            <Card>
+              <h2 className="mb-1 text-lg font-bold">{t('home.deathsChart')}</h2>
+              <DeathsChart batchId={id} />
             </Card>
-          )}
+            <Card>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-lg font-bold">{t('batches.details')}</h2>
+                {manage && <Button variant="ghost" size="sm" onClick={() => setSheet('dates')}><CalendarClock aria-hidden />{t('batches.fixDates')}</Button>}
+              </div>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                <dt className="text-soft">{t('batches.arrivalType')}</dt><dd>{t(`batches.${batch.arrival_type}`)}</dd>
+                <dt className="text-soft">{t('batches.hatched')}</dt>
+                <dd className="flex flex-wrap items-center gap-2">{format.date(batch.hatch_date)}{!!batch.hatch_date_estimated && <Badge tone="warn">{t('batches.ageEstimated')}</Badge>}</dd>
+                <dt className="text-soft">{t('batches.arrived')}</dt><dd>{format.date(batch.arrival_date)}</dd>
+                {batch.closed_date && <><dt className="text-soft">{t('batches.statuses.closed')}</dt><dd>{format.date(batch.closed_date)}</dd></>}
+              </dl>
+            </Card>
+          </div>
           <Card>
-            <h2 className="mb-1 text-lg font-bold">{t('home.deathsChart')}</h2>
-            <DeathsChart batchId={id} />
-          </Card>
-          <Card>
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-lg font-bold">{t('batches.details')}</h2>
-              {manage && <Button variant="ghost" size="sm" onClick={() => setSheet('dates')}><CalendarClock aria-hidden />{t('batches.fixDates')}</Button>}
-            </div>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-soft">{t('batches.arrivalType')}</dt><dd>{t(`batches.${batch.arrival_type}`)}</dd>
-              <dt className="text-soft">{t('batches.hatched')}</dt>
-              <dd className="flex flex-wrap items-center gap-2">{format.date(batch.hatch_date)}{!!batch.hatch_date_estimated && <Badge tone="warn">{t('batches.ageEstimated')}</Badge>}</dd>
-              <dt className="text-soft">{t('batches.arrived')}</dt><dd>{format.date(batch.arrival_date)}</dd>
-              {batch.closed_date && <><dt className="text-soft">{t('batches.statuses.closed')}</dt><dd>{format.date(batch.closed_date)}</dd></>}
-            </dl>
+            <h2 className="mb-4 text-lg font-bold">{t('houses.history')}</h2>
+            <MovementList movements={movements} />
           </Card>
         </div>
-        <Card>
-          <h2 className="mb-4 text-lg font-bold">{t('houses.history')}</h2>
-          <MovementList movements={movements} />
-        </Card>
-      </div>
+      )}
       {sheet === 'transfer' && <TransferSheet batch={batch} onClose={() => setSheet(null)} />}
       {sheet === 'place' && <PlaceSheet batch={batch} birds={unplaced} onClose={() => setSheet(null)} />}
       {sheet === 'close' && <CloseSheet batch={batch} onClose={() => setSheet(null)} />}
@@ -157,10 +170,6 @@ function ClosedHistory({ batchId }: { batchId: string }) {
 }
 
 type SheetProps = { batch: BatchView; onClose: () => void };
-const useWho = () => {
-  const farm = useFarm();
-  return { farmId: farm.id, userId: farm.userId, today: farm.today };
-};
 
 function TransferSheet({ batch, onClose }: SheetProps) {
   const { t } = useTranslation();

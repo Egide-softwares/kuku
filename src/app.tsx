@@ -7,14 +7,19 @@ import { toast, Toaster } from 'sonner';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Shell } from './components/shell';
 import { FarmProvider, useFarm, type Permission } from './data/farm';
+import { PhotoUploader } from './data/photos';
 import { SessionProvider } from './data/session';
 import { Approvals } from './features/approvals';
 import { ChoosePerson, NewPassword, SignIn } from './features/auth';
 import { OpenBatch } from './features/batch-form';
 import { BatchPage, Batches } from './features/batches';
+import { Health } from './features/health';
 import { Home } from './features/home';
 import { HousePage, Houses } from './features/houses';
 import { People } from './features/people';
+import { DailyRecord } from './features/daily';
+import { CollectEggs, Eggs } from './features/eggs';
+import { PlanPage, Plans } from './features/plans';
 import { ChooseHouse, Record } from './features/record';
 import { Settings } from './features/settings';
 import { SyncPage } from './features/sync';
@@ -64,6 +69,7 @@ export function App() {
       )}
       {screen.at === 'app' && (
         <SessionProvider key={screen.account.userId} account={screen.account} onGone={onGone}>
+          <PhotoUploader />
           <FarmProvider loading={<Loading />} fallback={<NoFarm />}>
             <BrowserRouter>
               <Routes>
@@ -76,6 +82,12 @@ export function App() {
                   <Route path="batches/:id" element={<BatchPage />} />
                   <Route path="record" element={<Allowed to="record.enter"><ChooseHouse /></Allowed>} />
                   <Route path="record/:houseId" element={<Allowed to="record.enter"><Record /></Allowed>} />
+                  <Route path="record/:houseId/day" element={<Allowed to="record.enter"><DailyRecord /></Allowed>} />
+                  <Route path="record/:houseId/eggs" element={<Allowed to="record.enter"><CollectEggs /></Allowed>} />
+                  <Route path="eggs" element={<Eggs />} />
+                  <Route path="health" element={<Allowed to="house.all"><Health /></Allowed>} />
+                  <Route path="plans" element={<Allowed to="house.all"><Plans /></Allowed>} />
+                  <Route path="plans/:id" element={<Allowed to="house.all"><PlanPage /></Allowed>} />
                   <Route path="people" element={<Allowed to="house.manage"><People /></Allowed>} />
                   <Route path="approvals" element={<Allowed to="batch.close.request"><Approvals /></Allowed>} />
                   <Route path="sync" element={<SyncPage onSignIn={() => setScreen({ at: 'sign-in', email: screen.account.email })} />} />

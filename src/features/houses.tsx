@@ -1,18 +1,25 @@
-import { ArrowLeft, House as HouseIcon, Pencil, Plus, Skull } from 'lucide-react';
+import { ClipboardList, Egg, House as HouseIcon, Pencil, Plus, Scale, Skull } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { DeathsChart } from '@/components/deaths-chart';
+import { Back } from '@/components/back';
+import { DeathsChart, EggsChart } from '@/components/day-charts';
+import { WeighSheet } from '@/components/health-sheets';
 import { CapacityBar, HouseCard } from '@/components/house-card';
 import { MovementList } from '@/components/movement-list';
 import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Select, Sheet } from '@/components/ui';
 import { addHouse, editHouse, type HouseInput } from '@/data/actions';
 import { useFarm } from '@/data/farm';
-import { useAssignments, useHouses, useMovements, usePeople, type HouseView } from '@/data/queries';
+import { useWithdrawals } from '@/data/health';
+import { useAssignments, useChecks, useCollections, useHouses, useMovements, usePeople, type HouseView } from '@/data/queries';
 import { useSession } from '@/data/session';
+import { addDays } from '@/domain/dates';
 import { useFormat } from '@/lib/format';
+
+import { CheckList } from './daily';
+import { CollectionList } from './eggs';
 
 export function Houses() {
   const { t } = useTranslation();
@@ -95,6 +102,12 @@ export function HousePage() {
   const { data: assignments } = useAssignments();
   const { data: people } = usePeople();
   const [editing, setEditing] = useState(false);
+  const [weighing, setWeighing] = useState(false);
+  const hold = useWithdrawals().get(house?.batch_id ?? '');
+  const [view, setView] = useState<'days' | 'eggs' | 'birds'>('days');
+  const from = addDays(farm.today, -13);
+  const { data: checks } = useChecks({ houseId: id, from });
+  const { data: collections } = useCollections({ houseId: id, from });
   if (!house) return isLoading ? null : <Page title={t('houses.title')} back={<Back to="/houses" />}>{t('home.noAssignedText')}</Page>;
   const workers = assignments.filter((a) => a.house_id === id).map((a) => people.find((p) => p.user_id === a.user_id)?.full_name).filter(Boolean);
 
@@ -106,7 +119,12 @@ export function HousePage() {
       action={
         <>
           {farm.can('house.manage') && <Button variant="outline" onClick={() => setEditing(true)}><Pencil aria-hidden />{t('common.edit')}</Button>}
-          {house.batch_id && farm.can('record.enter') && <Button asChild><Link to={`/record/${id}`}><Skull aria-hidden />{t('houses.record')}</Link></Button>}
+          {house.batch_id && farm.can('record.enter') && <>
+            <Button asChild variant="outline"><Link to={`/record/${id}`}><Skull aria-hidden />{t('houses.deaths')}</Link></Button>
+            <Button variant="outline" onClick={() => setWeighing(true)}><Scale aria-hidden />{t('weights.weigh')}</Button>
+            {house.type === 'laying' && <Button asChild variant="outline"><Link to={`/record/${id}/eggs`}><Egg aria-hidden />{t('eggs.collect')}</Link></Button>}
+            <Button asChild><Link to={`/record/${id}/day`}><ClipboardList aria-hidden />{t('daily.title')}</Link></Button>
+          </>}
           {!house.batch_id && farm.can('batch.open') && <Button asChild><Link to={`/batches/new?house=${id}`}><Plus aria-hidden />{t('houses.placeBatch')}</Link></Button>}
         </>
       }
@@ -123,6 +141,7 @@ export function HousePage() {
             <div className="flex flex-wrap gap-2">
               <Badge tone="brand">{t(`houses.types.${house.type}`)}</Badge>
               <Badge>{t(`houses.statuses.${house.batch_id ? 'occupied' : house.status === 'occupied' ? 'cleaning' : house.status}`)}</Badge>
+              {hold?.eggs && <Badge tone="warn">{t('eggs.heldBadge', { date: format.shortDate(hold.eggs) })}</Badge>}
             </div>
             {farm.can('house.manage') && (
               <p className="border-t pt-3 text-sm"><span className="text-soft">{t('houses.workers')}: </span>{workers.join(', ') || t('houses.noWorkers')}</p>
@@ -132,22 +151,26 @@ export function HousePage() {
             <h2 className="mb-1 text-lg font-bold">{t('home.deathsChart')}</h2>
             <DeathsChart houseId={id} />
           </Card>
+          {house.type === 'laying' && (
+            <Card>
+              <h2 className="mb-1 text-lg font-bold">{t('eggs.perDay')}</h2>
+              <EggsChart houseId={id} />
+            </Card>
+          )}
         </div>
         <Card>
-          <h2 className="mb-4 text-lg font-bold">{t('houses.history')}</h2>
-          <MovementList movements={movements} showHouse={false} />
+          <Segmented label={t('houses.history')} value={view} onChange={setView}
+            options={[{ value: 'days', label: t('daily.records') }, ...(house.type === 'laying' ? [{ value: 'eggs' as const, label: t('nav.eggs') }] : []), { value: 'birds', label: t('houses.birds') }]} />
+          <div className="mt-4">
+            {view === 'days' && (checks.length ? <CheckList checks={checks} showDay /> : <p className="py-6 text-center text-soft">{t('movement.none')}</p>)}
+            {view === 'eggs' && <CollectionList collections={collections} />}
+            {view === 'birds' &&
+          <MovementList movements={movements} showHouse={false} />}
+          </div>
         </Card>
       </div>
+      {weighing && house.batch_id && <WeighSheet batchId={house.batch_id} houseId={id} onClose={() => setWeighing(false)} />}
       {editing && <HouseSheet house={house} houses={houses} onClose={() => setEditing(false)} />}
     </Page>
-  );
-}
-
-export function Back({ to }: { to: string }) {
-  const { t } = useTranslation();
-  return (
-    <Link to={to} className="-ml-2 inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-soft hover:bg-sunken">
-      <ArrowLeft className="size-4" aria-hidden />{t('common.back')}
-    </Link>
   );
 }

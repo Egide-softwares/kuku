@@ -88,4 +88,72 @@ insert into public.approvals (id, farm_id, action_type, target_table, target_id,
 insert into public.sync_rejections (id, farm_id, user_id, table_name, record_id, payload, error) values
   ('{{R1}}', '{{F1}}', '{{W1}}', 'bird_movements', gen_random_uuid(), '{}', 'Fixture'),
   ('{{RX}}', '{{F1}}', '{{WX}}', 'bird_movements', gen_random_uuid(), '{}', 'Fixture');
+-- Daily work: one record too old for a worker's phone, yesterday in each house, and another farm.
+insert into public.daily_checks (id, farm_id, batch_id, house_id, check_date, deaths_entered, feed_kg, recorded_at, created_by) values
+  ('{{COLD}}', '{{F1}}', '{{BOLD}}', '{{H1}}', current_date, true, 90, now() - interval '60 days', '{{W1}}'),
+  ('{{C1}}',   '{{F1}}', '{{B1}}',   '{{H1}}', current_date, true, 110, now() - interval '1 day', '{{W1}}'),
+  ('{{C2}}',   '{{F1}}', '{{B2}}',   '{{H2}}', current_date, true, 80, now() - interval '1 day', '{{W2}}'),
+  ('{{C3}}',   '{{F1}}', '{{B3}}',   '{{H3}}', current_date, true, 30, now() - interval '1 day', '{{W2}}'),
+  ('{{C9}}',   '{{F2}}', '{{B9}}',   '{{H9}}', current_date, true, 50, now() - interval '1 day', '{{O2}}');
+insert into public.egg_collections (id, farm_id, batch_id, house_id, collected_at, good, broken, dirty, recorded_at, created_by) values
+  ('{{EOLD}}', '{{F1}}', '{{BOLD}}', '{{H1}}', now() - interval '60 days', 0, 10, 0, now() - interval '60 days', '{{W1}}'),
+  ('{{E1}}',   '{{F1}}', '{{B1}}',   '{{H1}}', now() - interval '1 day', 600, 5, 10, now() - interval '1 day', '{{W1}}'),
+  ('{{E2}}',   '{{F1}}', '{{B2}}',   '{{H2}}', now() - interval '1 day', 400, 2, 0, now() - interval '1 day', '{{W2}}'),
+  ('{{E9}}',   '{{F2}}', '{{B9}}',   '{{H9}}', now() - interval '1 day', 300, 0, 0, now() - interval '1 day', '{{O2}}');
+insert into public.egg_movements (id, farm_id, type, quantity, destination, recorded_at, created_by) values
+  ('{{S1}}', '{{F1}}', 'out', 300, 'sold', now() - interval '20 hours', '{{M}}');
+insert into public.tasks (id, farm_id, house_id, title, due_date, assigned_to, status, done_at, created_by) values
+  ('{{T1}}',   '{{F1}}', '{{H1}}', 'Clean the drinkers', current_date, '{{W1}}', 'open', null, '{{M}}'),
+  ('{{T2}}',   '{{F1}}', '{{H2}}', 'Weigh 20 birds', current_date - 1, '{{W2}}', 'open', null, '{{M}}'),
+  ('{{TOLD}}', '{{F1}}', '{{H1}}', 'Finished long ago', current_date - 60, '{{W1}}', 'done', now() - interval '60 days', '{{M}}'),
+  ('{{T9}}',   '{{F2}}', '{{H9}}', 'Other farm', current_date, '{{O2}}', 'open', null, '{{O2}}');
+insert into public.attachments (id, farm_id, house_id, linked_table, linked_id, file_path, recorded_at, created_by) values
+  ('{{AT1}}', '{{F1}}', '{{H1}}', 'daily_checks', '{{C1}}', '{{F1}}/{{H1}}/{{AT1}}.jpg', now() - interval '1 day', '{{W1}}'),
+  -- W2 no longer works in House 3, but a photo may still be waiting on their phone.
+  ('{{AT3}}', '{{F1}}', '{{H3}}', 'daily_checks', '{{C3}}', '{{F1}}/{{H3}}/{{AT3}}.jpg', now() - interval '1 day', '{{W2}}'),
+  ('{{AT9}}', '{{F2}}', '{{H9}}', 'daily_checks', '{{C9}}', '{{F2}}/{{H9}}/{{AT9}}.jpg', now() - interval '1 day', '{{O2}}');
+-- Plans and health, quiet enough to leave the Today list and the egg store as they are.
+insert into public.medicines (id, farm_id, name, category, unit, egg_withdrawal_days, meat_withdrawal_days, created_by) values
+  ('{{VAC}}',  '{{F1}}', 'Pox vaccine', 'vaccine', 'doses', 0, 21, '{{M}}'),
+  ('{{ANT}}',  '{{F1}}', 'Antibiotic A', 'antibiotic', 'g', 7, 10, '{{M}}'),
+  ('{{VIT}}',  '{{F1}}', 'Vitamin V', 'vitamin', 'g', 0, 0, '{{M}}'),
+  ('{{MED9}}', '{{F2}}', 'Other medicine', 'other', 'g', 0, 0, '{{O2}}');
+insert into public.medicine_lots (id, farm_id, medicine_id, lot_number, expiry_date, created_by) values
+  ('{{LV}}',  '{{F1}}', '{{VAC}}', 'POX-1', current_date + 100, '{{M}}'),
+  ('{{LVX}}', '{{F1}}', '{{VAC}}', 'POX-0', current_date - 2, '{{M}}'),
+  ('{{LA}}',  '{{F1}}', '{{ANT}}', 'ANT-1', current_date + 100, '{{M}}'),
+  ('{{L9}}',  '{{F2}}', '{{MED9}}', 'OTH-1', current_date + 100, '{{O2}}');
+insert into public.medicine_movements (id, farm_id, lot_id, type, quantity, recorded_at, created_by) values
+  ('{{MM1}}', '{{F1}}', '{{LV}}', 'received', 5000, now() - interval '5 days', '{{M}}'),
+  ('{{MM2}}', '{{F1}}', '{{LA}}', 'received', 1000, now() - interval '5 days', '{{M}}'),
+  ('{{MM9}}', '{{F2}}', '{{L9}}', 'received', 10, now() - interval '5 days', '{{O2}}');
+insert into public.vet_contacts (id, farm_id, name, phone, created_by) values
+  ('{{VET}}', '{{F1}}', 'Dr. Vet', '0700000000', '{{M}}'), ('{{VET9}}', '{{F2}}', 'Dr. Other', '0700000001', '{{O2}}');
+insert into public.vet_consultations (id, farm_id, vet_id, batch_id, consulted_on, channel, advice, recorded_at, created_by) values
+  ('{{CV}}', '{{F1}}', '{{VET}}', null, current_date - 5, 'visit', 'The programme is fine', now() - interval '5 days', '{{M}}'),
+  ('{{CV9}}', '{{F2}}', '{{VET9}}', '{{B9}}', current_date - 5, 'phone', 'Other farm', now() - interval '5 days', '{{O2}}');
+insert into public.breed_targets (id, farm_id, breed_id, age_week, weight_g_min, weight_g_max, created_by) values
+  ('{{BT1}}', '{{F1}}', '{{BREED1}}', 8, 671, 702, '{{M}}'), ('{{BT9}}', '{{F2}}', '{{BREED2}}', 8, 671, 702, '{{O2}}');
+insert into public.plan_templates (id, farm_id, breed_id, type, name, version, created_by) values
+  ('{{PT1}}', '{{F1}}', '{{BREED1}}', 'medication', 'Programme', 1, '{{M}}'), ('{{PT9}}', '{{F2}}', '{{BREED2}}', 'medication', 'Programme', 1, '{{O2}}');
+insert into public.plan_rules (id, farm_id, template_id, action, title, trigger, value, medicine_id, created_by) values
+  ('{{PR1}}', '{{F1}}', '{{PT1}}', 'vaccination', 'Late booster', 'age_day', 200, '{{VAC}}', '{{M}}'),
+  ('{{PR9}}', '{{F2}}', '{{PT9}}', 'vaccination', 'Late booster', 'age_day', 200, '{{MED9}}', '{{O2}}');
+select app.start_plan('{{B1}}', '{{PT1}}', current_date), app.start_plan('{{B9}}', '{{PT9}}', current_date);
+insert into public.prior_vaccinations (id, farm_id, batch_id, medicine_id, given_on, recorded_at, created_by) values
+  ('{{PV1}}', '{{F1}}', '{{B1}}', '{{VAC}}', current_date - 50, now() - interval '5 days', '{{M}}');
+insert into public.weight_samples (id, farm_id, batch_id, house_id, birds_weighed, average_g, recorded_at, created_by) values
+  ('{{WOLD}}', '{{F1}}', '{{BOLD}}', '{{H1}}', 20, 1900, now() - interval '60 days', '{{W1}}'),
+  ('{{WS1}}', '{{F1}}', '{{B1}}', '{{H1}}', 20, 700, now() - interval '2 days', '{{W1}}'),
+  ('{{WS2}}', '{{F1}}', '{{B2}}', '{{H2}}', 20, 1100, now() - interval '2 days', '{{W2}}'),
+  ('{{WS9}}', '{{F2}}', '{{B9}}', '{{H9}}', 20, 700, now() - interval '2 days', '{{O2}}');
+insert into public.treatments (id, farm_id, batch_id, medicine_id, reason, dose, route, start_date, end_date, recorded_at, created_by) values
+  ('{{TR1}}', '{{F1}}', '{{B1}}', '{{VIT}}', 'Heat', '1 g per litre', 'water', current_date - 10, current_date - 9, now() - interval '10 days', '{{M}}'),
+  ('{{TR2}}', '{{F1}}', '{{B2}}', '{{VIT}}', 'Heat', '1 g per litre', 'water', current_date - 10, current_date - 9, now() - interval '10 days', '{{M}}'),
+  ('{{TR9}}', '{{F2}}', '{{B9}}', '{{MED9}}', 'Heat', '1 g per litre', 'water', current_date - 10, current_date - 9, now() - interval '10 days', '{{O2}}');
+insert into public.treatment_doses (id, farm_id, treatment_id, batch_id, medicine_id, birds_treated, given_by, given_at, recorded_at, created_by) values
+  ('{{DS1}}', '{{F1}}', '{{TR1}}', '{{B1}}', '{{VIT}}', 1000, '{{M}}', now() - interval '10 days', now() - interval '10 days', '{{M}}'),
+  ('{{DS2}}', '{{F1}}', '{{TR2}}', '{{B2}}', '{{VIT}}', 800, '{{M}}', now() - interval '10 days', now() - interval '10 days', '{{M}}'),
+  ('{{DS9}}', '{{F2}}', '{{TR9}}', '{{B9}}', '{{MED9}}', 500, '{{O2}}', now() - interval '10 days', now() - interval '10 days', '{{O2}}');
+update public.treatments set status = 'stopped', change_reason = 'Finished' where id in ('{{TR1}}', '{{TR2}}', '{{TR9}}');
 select app.refresh_windows();

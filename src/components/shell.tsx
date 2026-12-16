@@ -1,5 +1,5 @@
 import { useQuery } from '@powersync/react';
-import { CircleCheck, CloudOff, CloudUpload, Egg, House, LayoutGrid, Layers, ListChecks, Settings, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, CircleCheck, ClipboardPen, CloudOff, CloudUpload, Egg, HeartPulse, House, LayoutGrid, Layers, ListChecks, Settings, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useMatch, Link, NavLink, Outlet } from 'react-router';
 import { useFarm } from '@/data/farm';
@@ -46,14 +46,17 @@ export function Shell() {
   const items = [
     { to: '/', icon: LayoutGrid, label: t('nav.home'), show: true },
     { to: '/houses', icon: House, label: t('nav.houses'), show: true },
-    { to: '/record', icon: Egg, label: t('nav.record'), show: farm.can('record.enter'), main: true },
-    { to: '/batches', icon: Layers, label: t('nav.batches'), show: true },
+    { to: '/record', icon: ClipboardPen, label: t('nav.record'), show: farm.can('record.enter'), main: true },
+    { to: '/eggs', icon: Egg, label: t('nav.eggs'), show: true },
+    { to: '/batches', icon: Layers, label: t('nav.batches'), show: true, wide: true },
+    { to: '/health', icon: HeartPulse, label: t('nav.health'), show: farm.can('house.all'), wide: true },
+    { to: '/plans', icon: CalendarCheck, label: t('nav.plans'), show: farm.can('house.all'), wide: true },
     { to: '/people', icon: Users, label: t('nav.people'), show: farm.can('house.manage'), wide: true },
     { to: '/approvals', icon: ListChecks, label: t('nav.approvals'), show: farm.can('batch.close.request'), wide: true, count: pending },
     { to: '/settings', icon: Settings, label: t('nav.settings'), show: true },
   ].filter((i) => i.show);
   // While entering a number the keypad and Save button need the whole phone screen.
-  const entering = useMatch('/record/:houseId') !== null;
+  const entering = useMatch('/record/:houseId/*') !== null;
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[5.5rem_1fr] lg:grid-cols-[16rem_1fr]">

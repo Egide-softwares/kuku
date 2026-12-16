@@ -15,7 +15,7 @@
   },
   "scripts": {
     "setup": "node scripts/setup-env.mjs",
-    "backend:up": "node scripts/setup-env.mjs && docker compose up -d --wait db auth gateway mail && docker compose up migrate && docker compose up -d",
+    "backend:up": "node scripts/setup-env.mjs && docker compose up -d --wait db auth storage mail && docker compose up migrate && docker compose up -d",
     "backend:down": "docker compose down",
     "backend:reset": "docker compose down -v && pnpm backend:up && pnpm seed",
     "backend:logs": "docker compose logs -f --tail=100",
@@ -28,7 +28,8 @@
     "test": "vitest run --project unit",
     "test:db": "node scripts/test-db.mjs",
     "test:sync": "vitest run --project sync",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:show": "RECORD=1 playwright test; playwright show-report"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",

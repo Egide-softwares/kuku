@@ -6,7 +6,9 @@ import { useSession } from './session';
 
 export type Permission =
   | 'users.manage' | 'house.manage' | 'house.all' | 'batch.open' | 'batch.close.request'
-  | 'approval.decide' | 'record.enter' | 'record.correct.any' | 'record.correct.own_same_day';
+  | 'approval.decide' | 'record.enter' | 'record.correct.any' | 'record.correct.own_same_day' | 'stock.adjust'
+  | 'feedplan.edit' | 'feedplan.activate' | 'medplan.draft' | 'medplan.activate' | 'vet.record' | 'treatment.start'
+  | 'medication.give' | 'withdrawal.shorten';
 
 interface MyFarm {
   id: string;
@@ -76,8 +78,24 @@ export function FarmProvider({ fallback, loading, children }: { fallback: ReactN
   return <FarmContext.Provider value={value}>{children}</FarmContext.Provider>;
 }
 
+/** Managers correct anything. Others correct only what they recorded themselves, on the same day. */
+export function useCanCorrect() {
+  const farm = useFarm();
+  return (record: { created_by: string | null; recorded_at: string | null; is_corrected?: number }) =>
+    !record.is_corrected &&
+    (farm.can('record.correct.any') ||
+      (farm.can('record.correct.own_same_day') && record.created_by === farm.userId &&
+        farmDate(record.recorded_at!, farm.time_zone) === farm.today));
+}
+
 export function useFarm() {
   const farm = useContext(FarmContext);
   if (!farm) throw new Error('useFarm needs a FarmProvider');
   return farm;
+}
+
+/** Who is writing, for the functions in actions.ts. */
+export function useWho() {
+  const farm = useFarm();
+  return { farmId: farm.id, userId: farm.userId, today: farm.today };
 }

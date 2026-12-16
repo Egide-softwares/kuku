@@ -11,7 +11,7 @@ Nothing is deployed yet, and these steps have not been run. They need a Supabase
    create role powersync_role with replication bypassrls login password '<password>';
    ```
 
-3. Apply the migrations: `supabase link`, then `supabase db push`. They use the Supabase CLI's own history table. Check that the `pg_cron` job `refresh-windows` exists afterwards.
+3. Apply the migrations: `supabase link`, then `supabase db push`. They use the Supabase CLI's own history table. Check that the `pg_cron` job `refresh-windows` and the private storage bucket `photos` exist afterwards.
 4. Under Authentication: keep email confirmation on, set the minimum password length to 8, set the site URL and the redirect URLs to the app's address, and connect an SMTP provider. The built-in mail service is only meant for trying things out.
 5. Turn on daily backups and try one restore before real data goes in.
 

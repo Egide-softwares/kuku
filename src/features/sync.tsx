@@ -17,7 +17,7 @@ const LOOK = {
   offline: { icon: CloudOff, className: 'bg-sunken text-ink' },
   attention: { icon: TriangleAlert, className: 'bg-danger-tint text-danger' },
 };
-const TABLES = ['houses', 'batches', 'batch_placements', 'bird_movements', 'house_assignments', 'farm_members', 'approvals', 'sync_rejections'];
+const TABLES = ['houses', 'batches', 'batch_placements', 'bird_movements', 'daily_checks', 'egg_collections', 'egg_movements', 'tasks', 'attachments', 'house_assignments', 'farm_members', 'approvals', 'sync_rejections'];
 
 export function SyncPage({ onSignIn }: { onSignIn: () => void }) {
   const { t } = useTranslation();
@@ -34,8 +34,14 @@ export function SyncPage({ onSignIn }: { onSignIn: () => void }) {
   function describe(table: string | null, payload: string | null) {
     const p = JSON.parse(payload || '{}') as Record<string, string | number>;
     if (table === 'bird_movements') return `${t(`record.${p.type}`)} ${p.quantity} · ${houses.find((h) => h.id === p.house_id)?.name ?? ''}`;
-    const known: Record<string, string> = { houses: 'nav.houses', batches: 'nav.batches', batch_placements: 'batches.place', house_assignments: 'people.assign' };
-    return [t(known[table ?? ''] ?? 'nav.record'), p.name ?? p.code].filter(Boolean).join(' · ');
+    if (table === 'egg_collections') return `${t('eggs.good')} ${p.good}, ${t('eggs.broken')} ${p.broken}, ${t('eggs.dirty')} ${p.dirty} · ${houses.find((h) => h.id === p.house_id)?.name ?? ''}`;
+    if (table === 'egg_movements') return `${t(`eggs.moves.${p.type}`)} ${p.quantity}`;
+    if (table === 'daily_checks') {
+      const amounts = [p.feed_kg && `${p.feed_kg} kg`, p.water_l && `${p.water_l} L`, p.temp_c && `${p.temp_c} °C`].filter(Boolean).join(', ');
+      return [t('daily.title'), houses.find((h) => h.id === p.house_id)?.name, amounts].filter(Boolean).join(' · ');
+    }
+    const known: Record<string, string> = { houses: 'nav.houses', batches: 'nav.batches', batch_placements: 'batches.place', house_assignments: 'people.assign', tasks: 'tasks.one', attachments: 'recording.photo' };
+    return [t(known[table ?? ''] ?? 'nav.record'), p.name ?? p.code ?? p.title].filter(Boolean).join(' · ');
   }
 
   return (
@@ -51,6 +57,7 @@ export function SyncPage({ onSignIn }: { onSignIn: () => void }) {
             <p className="num mt-2 text-sm">
               {t('sync.last')}: {sync.lastSyncedAt ? `${format.day(sync.lastSyncedAt)}, ${format.time(sync.lastSyncedAt)}` : t('sync.never')}
             </p>
+            {sync.photos > 0 && <p className="mt-1 text-sm">{t('sync.photos', { count: sync.photos })}</p>}
             {sync.state === 'attention' && sync.waiting > 0 && <p className="mt-1 text-sm">{t('sync.waiting', { count: sync.waiting })}</p>}
             {sync.expired && <Button className="mt-3" onClick={onSignIn}>{t('sync.signIn')}</Button>}
           </div>

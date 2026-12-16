@@ -1,18 +1,9 @@
 // Stage 1 in a real browser: the two acceptance tests, and what a phone must survive.
 import { expect, test } from '@playwright/test';
-import { createFarm as createFixture, psql, rows } from '../tests/fixture.mjs';
-import { fillSignIn, fits, goHome, liveIn, offline, online, phone, record, signIn, state } from './phone';
+import { psql, rows } from '../tests/fixture.mjs';
+import { closePhones, createFarm, fillSignIn, fits, goHome, liveIn, offline, online, phone, record, signIn, state } from './phone';
 
-test.afterEach(async ({ browser }) => {
-  await Promise.all(browser.contexts().map((c) => c.close()));
-});
-
-/** The shared fixture has open rejections, which managers rightly see as "Needs attention". */
-function createFarm() {
-  const run = createFixture();
-  psql(`update sync_rejections set resolved_at = now(), resolved_by = '${run.id('O')}', resolution = 'Fixture' where farm_id = '${run.id('F1')}'`);
-  return run;
-}
+test.afterEach(closePhones);
 
 test('acceptance 1: two offline phones converge on the right live count', async ({ browser }) => {
   const run = createFarm();
@@ -80,7 +71,8 @@ test('a batch opened offline can be recorded against at once', async ({ browser 
   const manager = await phone(browser);
   await signIn(manager, run, 'M');
   await offline(manager);
-  await manager.getByRole('navigation').getByRole('link', { name: 'Batches' }).click();
+  await manager.getByRole('navigation').getByRole('link', { name: 'Settings' }).click();
+  await manager.getByRole('main').getByRole('link', { name: 'Batches' }).click();
   await manager.getByRole('link', { name: 'Open a batch' }).click();
   await manager.getByLabel('Batch code').fill('NEW-1');
   await manager.getByLabel('Chick supplier').fill('Hatchery');
@@ -193,10 +185,11 @@ test('no page is wider than a small phone', async ({ browser }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await signIn(page, run, 'O');
   for (const path of ['', 'houses', `houses/${run.id('H1')}`, 'batches', 'batches/new', `batches/${run.id('B1')}`,
-    'record', `record/${run.id('H1')}`, 'people', 'approvals', 'sync', 'settings']) {
+    'record', `record/${run.id('H1')}`, `record/${run.id('H1')}/day`, `record/${run.id('H1')}/eggs`, 'eggs', 'health', 'health?tab=medicines', 'health?tab=vet', 'plans', `plans/${run.id('PT1')}`, `batches/${run.id('B1')}?tab=plan`,
+    `batches/${run.id('B1')}?tab=health`, 'people', 'approvals', 'sync', 'settings']) {
     await page.goto(`/${path}`);
     await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe(`/${path}`); // the page survives a reload
+    expect(page.url().replace(/^.*?:\d+/, '')).toBe(`/${path}`); // the page survives a reload
     await fits(page);
   }
 });

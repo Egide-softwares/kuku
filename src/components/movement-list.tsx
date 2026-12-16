@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { correctMovement } from '@/data/actions';
-import { useFarm } from '@/data/farm';
+import { useCanCorrect, useFarm } from '@/data/farm';
 import type { MovementView } from '@/data/queries';
 import { useSession } from '@/data/session';
-import { farmDate } from '@/domain/dates';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Badge, Button, Field, Input, Sheet } from './ui';
@@ -15,7 +14,7 @@ const ICONS: Record<string, LucideIcon> = {
   placed: CirclePlus, transfer: ArrowRightLeft, died: Skull, culled: Scissors, removed: LogOut, adjusted_up: Scale, adjusted_down: Scale,
 };
 
-function readFlags(json: string | null): string[] {
+export function readFlags(json: string | null): string[] {
   try {
     const flags: unknown = JSON.parse(json || '[]');
     return Array.isArray(flags) ? (flags as string[]) : [];
@@ -28,18 +27,13 @@ export function MovementList({ movements, showHouse = true }: { movements: Movem
   const { t } = useTranslation();
   const format = useFormat();
   const farm = useFarm();
+  const correctable = useCanCorrect();
   const [editing, setEditing] = useState<MovementView | null>(null);
   if (!movements.length) return <p className="py-6 text-center text-soft">{t('movement.none')}</p>;
 
-  const canCorrect = (m: MovementView) => {
-    if (m.is_corrected) return false;
-    const ownType = m.type === 'died' || m.type === 'culled';
-    if (farm.can('record.correct.any')) return true;
-    return (
-      ownType && farm.can('record.correct.own_same_day') && m.created_by === farm.userId &&
-      farmDate(m.event_at!, farm.time_zone) === farm.today
-    );
-  };
+  // Placing, moving and adjusting birds is the manager's to correct.
+  const canCorrect = (m: MovementView) =>
+    correctable(m) && (farm.can('record.correct.any') || m.type === 'died' || m.type === 'culled');
 
   return (
     <>

@@ -78,3 +78,132 @@ begin
     end loop;
   end loop;
 end $$;
+
+-- Two weeks of daily work. House 3 has no record for yesterday, so the missing-record notice shows.
+do $$
+declare
+  v_farm uuid := (select id from public.farms where name = 'Inkoko Demo Farm' order by created_at limit 1);
+  v_manager uuid := (select id from auth.users where email = 'manager@farm.test');
+  h record;
+  v_at timestamptz;
+  v_lay int;
+  v_day int;
+begin
+  for h in
+    select x.id, x.name, p.batch_id, a.user_id, row_number() over (order by x.name)::int as n,
+           (select live_birds from public.house_live_counts l where l.house_id = x.id and l.batch_id = p.batch_id)::int as live
+    from public.houses x
+    join public.batch_placements p on p.house_id = x.id and p.end_date is null
+    join public.house_assignments a on a.house_id = x.id and a.end_date is null
+    where x.farm_id = v_farm and x.name in ('House 1', 'House 2', 'House 3')
+  loop
+    for v_day in reverse 14..1 loop
+      continue when h.n = 3 and v_day = 1;
+      v_at := date_trunc('day', now()) - make_interval(days => v_day) + interval '5 hours';
+      insert into public.daily_checks (id, farm_id, batch_id, house_id, check_date, deaths_entered, feed_kg, water_l, temp_c, remarks,
+                                       recorded_at, received_at, created_by)
+      values (gen_random_uuid(), v_farm, h.batch_id, h.id, v_at::date, true,
+              round(h.live * (array[0.115, 0.095, 0.06])[h.n]), round(h.live * (array[0.23, 0.19, 0.12])[h.n]), 22 + (v_day * 3 + h.n) % 5,
+              case when h.n = 1 and v_day = 4 then 'One drinker line leaked. Fixed before noon.' end, v_at, v_at + interval '10 minutes', h.user_id);
+      continue when h.n <> 1;
+      v_lay := round(h.live * (0.86 + ((v_day * 7) % 6) * 0.01));
+      insert into public.egg_collections (id, farm_id, batch_id, house_id, collected_at, good, broken, dirty, recorded_at, received_at, created_by)
+      values
+        (gen_random_uuid(), v_farm, h.batch_id, h.id, v_at + interval '3 hours', round(v_lay * 0.65), 3 + v_day % 4, 5 + v_day % 3,
+         v_at + interval '3 hours', v_at + interval '4 hours', h.user_id),
+        (gen_random_uuid(), v_farm, h.batch_id, h.id, v_at + interval '9 hours', round(v_lay * 0.32), 1 + v_day % 3, 2 + v_day % 4,
+         v_at + interval '9 hours', v_at + interval '10 hours', h.user_id);
+      if v_day % 3 = 1 then
+        insert into public.egg_movements (id, farm_id, type, quantity, destination, reason, recorded_at, received_at, created_by)
+        values (gen_random_uuid(), v_farm, 'out', case when v_day = 13 then 1500 else 2400 end, 'sold', 'Market day',
+                v_at + interval '10 hours', v_at + interval '10 hours', v_manager);
+      end if;
+    end loop;
+  end loop;
+
+  insert into public.tasks (id, farm_id, house_id, title, due_date, assigned_to, created_by)
+  select gen_random_uuid(), v_farm, (select id from public.houses where farm_id = v_farm and name = t.house), t.title, current_date + t.due,
+         (select id from auth.users where email = t.person || '@farm.test'), v_manager
+  from (values ('House 1', 'Clean the drinkers', 0, 'aline'), ('House 1', 'Change the footbath', -1, 'aline'),
+               ('House 2', 'Weigh 20 birds', 0, 'eric'), ('House 3', 'Check the brooder temperature at night', 0, 'grace'),
+               (null, 'Order egg trays', 2, 'manager')) t (house, title, due, person);
+end $$;
+
+-- Plans and health. The vaccination programme is made up for trying the app: its dates follow the timing windows
+-- in the specification, but a real one must come from the farm's vet. Medicine names and withdrawal days are examples.
+do $$
+declare
+  v_farm uuid := (select id from public.farms where name = 'Inkoko Demo Farm' order by created_at limit 1);
+  v_owner uuid := (select id from auth.users where email = 'owner@farm.test');
+  v_manager uuid := (select id from auth.users where email = 'manager@farm.test');
+  v_breed uuid := (select id from public.breeds where farm_id = v_farm);
+  v_vet uuid := gen_random_uuid();
+  v_advice uuid := gen_random_uuid();
+  v_plan uuid := gen_random_uuid();
+  v_feeding uuid;
+  b record;
+  r record;
+begin
+  if not exists (select 1 from public.plan_templates where breed_id = v_breed) then
+    perform app.seed_isa_brown(v_farm, v_breed, v_owner);
+  end if;
+  v_feeding := (select id from public.plan_templates where breed_id = v_breed and type = 'feeding' and version = 1);
+
+  create temp table demo_medicine on commit drop as
+  select gen_random_uuid() as id, gen_random_uuid() as lot, * from (values
+    ('Marek vaccine', 'vaccine', 'doses', 0, 0), ('Gumboro vaccine', 'vaccine', 'doses', 0, 0),
+    ('Newcastle and bronchitis vaccine', 'vaccine', 'doses', 0, 0), ('Newcastle vaccine, injected', 'vaccine', 'doses', 0, 21),
+    ('Fowl pox vaccine', 'vaccine', 'doses', 0, 21), ('Example antibiotic', 'antibiotic', 'g', 7, 10),
+    ('Multivitamin', 'vitamin', 'g', 0, 0)) m (name, category, unit, egg, meat);
+  insert into public.medicines (id, farm_id, name, category, unit, egg_withdrawal_days, meat_withdrawal_days, created_by)
+  select id, v_farm, name, category, unit, egg, meat, v_manager from demo_medicine;
+  insert into public.medicine_lots (id, farm_id, medicine_id, lot_number, expiry_date, created_by)
+  select lot, v_farm, id, upper(left(name, 3)) || '-2611', current_date + case name when 'Fowl pox vaccine' then 20 else 200 end, v_manager from demo_medicine;
+  insert into public.medicine_lots (id, farm_id, medicine_id, lot_number, expiry_date, created_by)
+  select gen_random_uuid(), v_farm, id, 'GUM-2505', current_date - 12, v_manager from demo_medicine where name = 'Gumboro vaccine';
+  insert into public.medicine_movements (id, farm_id, lot_id, type, quantity, recorded_at, created_by)
+  select gen_random_uuid(), v_farm, lot, 'received', case unit when 'doses' then 2000 else 1000 end, now() - interval '5 days', v_manager from demo_medicine;
+
+  insert into public.vet_contacts (id, farm_id, name, phone, licence_number, created_by)
+  values (v_vet, v_farm, 'Dr. Claire Example', '+250 700 000 000', 'DEMO-001', v_manager);
+  insert into public.vet_consultations (id, farm_id, vet_id, consulted_on, channel, advice, recorded_at, created_by)
+  values (v_advice, v_farm, v_vet, current_date - 60, 'visit', 'Demo text: agreed the vaccination programme for this farm.', now() - interval '60 days', v_manager);
+
+  insert into public.plan_templates (id, farm_id, breed_id, type, name, version, created_by)
+  values (v_plan, v_farm, v_breed, 'medication', 'Demo vaccination programme', 1, v_manager);
+  insert into public.plan_rules (id, farm_id, template_id, action, title, instructions, trigger, value, window_days, min_gap_days, medicine_id, created_by)
+  select gen_random_uuid(), v_farm, v_plan, 'vaccination', x.title, x.how, 'age_day', x.day, x.win, x.gap, m.id, v_manager
+  from (values ('Marek, at the hatchery', null, 0, 0, null, 'Marek vaccine'), ('Newcastle and bronchitis 1', 'Eye drop', 10, 3, null, 'Newcastle and bronchitis vaccine'),
+               ('Gumboro 1', 'In drinking water', 16, 2, null, 'Gumboro vaccine'), ('Gumboro 2', 'In drinking water', 23, 2, 5, 'Gumboro vaccine'),
+               ('Gumboro 3', 'In drinking water', 30, 2, 5, 'Gumboro vaccine'), ('Newcastle and bronchitis 2', 'In drinking water', 47, 5, 21, 'Newcastle and bronchitis vaccine'),
+               ('Fowl pox', 'Wing web', 56, 40, null, 'Fowl pox vaccine'), ('Newcastle, injected', 'Injection', 84, 14, 28, 'Newcastle vaccine, injected')) x (title, how, day, win, gap, medicine)
+  join demo_medicine m on m.name = x.medicine;
+
+  perform set_config('app.server_write', 'on', true);
+  update public.plan_templates set status = 'active', activated_by = v_owner, activated_at = now() - interval '50 days' where id in (v_feeding, v_plan);
+  update public.plan_templates set consultation_id = v_advice where id = v_plan;
+  perform set_config('app.server_write', '', true);
+
+  -- The batches were here first, so earlier doses come from their records. One is missing in House 2.
+  for b in select x.id, x.hatch_date, h.name as house, h.id as house_id from public.batches x
+           join public.batch_placements p on p.batch_id = x.id and p.end_date is null join public.houses h on h.id = p.house_id
+           where x.farm_id = v_farm and h.name in ('House 1', 'House 2', 'House 3') loop
+    perform app.start_plan(b.id, v_plan, current_date);
+    perform app.start_plan(b.id, v_feeding, current_date);
+    for r in select * from public.batch_plan_rules where batch_id = b.id and status = 'supplier_to_confirm' order by due_date loop
+      continue when b.house = 'House 2' and r.copied_rule ->> 'title' = 'Fowl pox';
+      insert into public.prior_vaccinations (id, farm_id, batch_id, medicine_id, batch_plan_rule_id, given_on, recorded_at, created_by)
+      values (gen_random_uuid(), v_farm, b.id, r.medicine_id, r.id, r.due_date, now(), v_manager);
+    end loop;
+    -- The older batches are past these feeds already.
+    if b.house <> 'House 3' then
+      update public.batch_plan_rules set status = 'skipped', change_reason = 'Already on a later feed'
+      where batch_id = b.id and status = 'scheduled' and (b.house = 'House 1' or copied_rule ->> 'trigger' = 'weight_g');
+    end if;
+    if b.house = 'House 3' then
+      insert into public.weight_samples (id, farm_id, batch_id, house_id, birds_weighed, average_g, uniformity_pct, recorded_at, created_by)
+      select gen_random_uuid(), v_farm, b.id, b.house_id, 20, g, u, now() - make_interval(days => d), v_manager
+      from (values (25, 190, 78), (18, 262, 80), (4, 455, 82)) w (d, g, u);
+    end if;
+  end loop;
+end $$;

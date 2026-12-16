@@ -23,6 +23,25 @@ const FILTER: Record<string, { wide: string; worker: string }> = {
     wide: 'batch_id in (select id from batches where closed_date is null)',
     worker: 'is_recent',
   },
+  daily_checks: { wide: 'batch_id in (select id from batches where closed_date is null)', worker: 'is_recent' },
+  egg_collections: { wide: 'batch_id in (select id from batches where closed_date is null)', worker: 'is_recent' },
+  egg_movements: { wide: 'true', worker: 'true' },
+  tasks: { wide: 'is_recent', worker: 'is_recent' },
+  attachments: { wide: 'is_recent', worker: 'is_recent' },
+  breed_targets: { wide: 'true', worker: 'true' },
+  medicines: { wide: 'true', worker: 'true' },
+  medicine_lots: { wide: 'true', worker: 'true' },
+  vet_contacts: { wide: 'true', worker: 'true' },
+  vet_consultations: { wide: 'true', worker: 'true' },
+  plan_templates: { wide: 'true', worker: 'true' },
+  plan_rules: { wide: 'true', worker: 'true' },
+  batch_plans: { wide: 'true', worker: 'true' },
+  batch_plan_rules: { wide: 'true', worker: 'true' },
+  treatments: { wide: 'true', worker: 'true' },
+  treatment_doses: { wide: 'true', worker: 'true' },
+  medicine_movements: { wide: 'true', worker: 'true' },
+  prior_vaccinations: { wide: 'true', worker: 'true' },
+  weight_samples: { wide: 'batch_id in (select id from batches where closed_date is null)', worker: 'is_recent' },
   approvals: { wide: 'true', worker: 'true' },
   sync_rejections: { wide: 'true', worker: 'true' },
 };
@@ -56,7 +75,7 @@ describe('what must not be on a phone', () => {
   it('gives a worker only the assigned house', async () => {
     const device = await Device.signIn(run, 'W1');
     const other = `'${run.id('H1')}'`;
-    for (const table of ['houses', 'batch_placements', 'bird_movements']) {
+    for (const table of ['houses', 'batch_placements', 'bird_movements', 'daily_checks', 'egg_collections', 'attachments', 'weight_samples']) {
       const col = table === 'houses' ? 'id' : 'house_id';
       const extra = table === 'bird_movements' ? `AND IFNULL(to_house_id, '') <> ${other}` : '';
       expect(await device.ids(`SELECT id FROM ${table} WHERE ${col} <> ${other} ${extra}`), table).toEqual([]);

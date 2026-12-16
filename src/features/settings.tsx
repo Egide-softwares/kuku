@@ -1,4 +1,4 @@
-import { ChevronRight, Download, ListChecks, LogOut, RefreshCw, Users } from 'lucide-react';
+import { CalendarCheck, ChevronRight, Download, HeartPulse, Layers, ListChecks, LogOut, RefreshCw, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button, Card, Field, Input, Page, Segmented, Select, Sheet } from '@/components/ui';
 import { editFarm } from '@/data/actions';
 import { useFarm } from '@/data/farm';
+import { usePhotosOnlyHere } from '@/data/photos';
 import { useSync } from '@/data/queries';
 import { useSession } from '@/data/session';
 import { languages } from '@/i18n';
@@ -25,6 +26,7 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
   const [hasPin, setHasPin] = useState(!!account.pin);
   const [sheet, setSheet] = useState<'pin' | 'out' | null>(null);
   const install = useInstall();
+  const photos = usePhotosOnlyHere();
   const onlyHere = rejected.some((r) => r.only_here);
 
   useEffect(() => {
@@ -39,6 +41,9 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
       {/* The bottom menu on phones has no room for these. */}
       <nav aria-label={t('nav.more')} className="divide-y overflow-hidden rounded-2xl border bg-card md:hidden">
         {[
+          { to: '/batches', icon: Layers, label: t('nav.batches'), show: true },
+          { to: '/health', icon: HeartPulse, label: t('nav.health'), show: farm.can('house.all') },
+          { to: '/plans', icon: CalendarCheck, label: t('nav.plans'), show: farm.can('house.all') },
           { to: '/people', icon: Users, label: t('nav.people'), show: farm.can('house.manage') },
           { to: '/approvals', icon: ListChecks, label: t('nav.approvals'), show: farm.can('batch.close.request') },
           { to: '/sync', icon: RefreshCw, label: t('sync.title'), show: true },
@@ -119,10 +124,10 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
         toast.success(t('settings.pinSaved'));
       }} />}
       <Sheet open={sheet === 'out'} onOpenChange={() => setSheet(null)} title={t('settings.signOut')}
-        description={waiting ? t('settings.signOutBlocked', { count: waiting }) : onlyHere ? t('settings.signOutRejected') : t('settings.signOutText')}>
+        description={waiting ? t('settings.signOutBlocked', { count: waiting }) : photos ? t('settings.signOutPhotos', { count: photos }) : onlyHere ? t('settings.signOutRejected') : t('settings.signOutText')}>
         <div className="grid grid-cols-2 gap-3">
           <Button variant="outline" size="lg" onClick={() => setSheet(null)}>{t('common.cancel')}</Button>
-          <Button variant="danger" size="lg" disabled={waiting > 0 || onlyHere} onClick={() => void wipe()}>{t('settings.signOut')}</Button>
+          <Button variant="danger" size="lg" disabled={waiting > 0 || photos > 0 || onlyHere} onClick={() => void wipe()}>{t('settings.signOut')}</Button>
         </div>
       </Sheet>
     </Page>

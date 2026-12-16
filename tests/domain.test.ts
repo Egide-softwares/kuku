@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, ageOf, farmDate } from '@/domain/dates';
+import { addDays, ageOf, farmDate, minutesSince, utcShift } from '@/domain/dates';
+import { belowTarget, targetAt, withdrawalEnd } from '@/domain/health';
+import { brokenPercent, layingPercent, toTrays } from '@/domain/eggs';
 import { effective, liveCount, type Movement } from '@/domain/live-count';
 import { DEFAULT_SETTINGS, isHighDeaths, readSettings } from '@/domain/settings';
 
@@ -73,5 +75,47 @@ describe('farm dates', () => {
   it('counts age from the hatch date', () => {
     expect(ageOf('2026-12-01', '2026-12-16')).toEqual({ days: 15, weeks: 2 });
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+  });
+});
+
+describe('eggs', () => {
+  it('counts in trays of 30', () => {
+    expect(toTrays(799)).toEqual({ trays: 26, single: 19 });
+    expect(toTrays(29)).toEqual({ trays: 0, single: 29 });
+  });
+  it('gives laying and broken shares, and nothing when there is nothing to divide by', () => {
+    expect(layingPercent(789, 962)).toBeCloseTo(82.02, 2);
+    expect(layingPercent(10, 0)).toBeNull();
+    expect(brokenPercent(3, 300)).toBe(1);
+    expect(brokenPercent(0, 0)).toBeNull();
+  });
+  it('reads a clock time by the farm, not the phone', () => {
+    const now = new Date('2026-12-16T15:29:00Z'); // 17:29 in Kigali
+    expect(minutesSince('09:30', 'Africa/Kigali', now)).toBe(479);
+    expect(minutesSince('23:59', 'Africa/Kigali', now)).toBeLessThan(0);
+  });
+});
+
+describe('health', () => {
+  const week = (age_week: number, weight_g_min: number | null, laying_pct: number | null = null) =>
+    ({ age_week, weight_g_min, weight_g_max: weight_g_min && weight_g_min + 20, laying_pct, feed_g_min: null, feed_g_max: null });
+  const targets = [week(8, 671), week(4, 268), week(20, null, 37.8)];
+  it('draws a straight line between two weeks of the guide, and nothing outside it', () => {
+    expect(targetAt(targets, 'weight_g_min', 28)).toBe(268);
+    expect(targetAt(targets, 'weight_g_min', 42)).toBeCloseTo(469.5);
+    expect(targetAt(targets, 'weight_g_min', 27)).toBeNull();
+    expect(targetAt(targets, 'weight_g_min', 57)).toBeNull();
+    expect(targetAt(targets, 'feed_g_min', 42)).toBeNull();
+  });
+  it('tells how far birds are below target', () => {
+    expect(belowTarget(603.9, targets, '2026-01-01', '2026-02-26')).toBeCloseTo(10);
+    expect(belowTarget(800, targets, '2026-01-01', '2026-02-26')).toBe(0);
+    expect(belowTarget(800, targets, '2026-01-01', '2026-01-02')).toBeNull();
+  });
+  it('holds eggs through the last withdrawal day', () => expect(withdrawalEnd('2026-12-30', 7)).toBe('2027-01-06'));
+  it('gives SQLite the distance from UTC', () => {
+    const now = new Date('2026-12-16T23:30:45Z');
+    expect(utcShift('Africa/Kigali', now)).toBe('+120 minutes');
+    expect(utcShift('America/New_York', now)).toBe('-300 minutes');
   });
 });

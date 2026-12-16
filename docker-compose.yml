@@ -71,12 +71,39 @@ services:
       timeout: 5s
       retries: 40
 
+  # Photos. Files stay in a Docker volume. It creates its own tables, which the migrations then build on.
+  storage:
+    image: supabase/storage-api:v1.111.2
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ANON_KEY: ${ANON_KEY}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      FILE_SIZE_LIMIT: 5242880
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      GLOBAL_S3_BUCKET: local
+      TENANT_ID: local
+      REGION: local
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - photos:/var/lib/storage
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:5000/status"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
   # Applies supabase/migrations once each, then exits.
   migrate:
     image: supabase/postgres:17.6.1.136
     depends_on:
       db: { condition: service_healthy }
       auth: { condition: service_healthy }
+      storage: { condition: service_healthy }
     environment:
       PGHOST: db
       PGUSER: postgres
@@ -104,7 +131,7 @@ services:
   gateway:
     image: nginx:1.30.9-alpine
     restart: unless-stopped
-    depends_on: [auth, rest]
+    depends_on: [auth, rest, storage]
     ports:
       - "127.0.0.1:${API_PORT}:8000"
     volumes:
@@ -137,3 +164,4 @@ services:
 volumes:
   db-data:
   db-config:
+  photos:

@@ -31,6 +31,9 @@ streams:
       - SELECT id, name, location, time_zone, settings FROM farms WHERE id IN my_farms
       - SELECT * FROM farm_members WHERE farm_id IN my_farms
       - SELECT * FROM breeds WHERE farm_id IN my_farms
+      - SELECT * FROM breed_targets WHERE farm_id IN my_farms
+      - SELECT * FROM medicines WHERE farm_id IN my_farms
+      - SELECT * FROM medicine_lots WHERE farm_id IN my_farms
 
   # Names only. Phone numbers stay on the server.
   colleagues:
@@ -45,6 +48,8 @@ streams:
     queries:
       - SELECT * FROM house_assignments WHERE user_id = auth.user_id() AND farm_id IN my_farms
       - SELECT * FROM sync_rejections WHERE user_id = auth.user_id() AND farm_id IN my_farms
+      - SELECT * FROM tasks WHERE assigned_to = auth.user_id() AND farm_id IN my_farms AND is_recent = true
+      - SELECT * FROM attachments WHERE created_by = auth.user_id() AND farm_id IN my_farms AND is_recent = true
 
   farm_wide:
     auto_subscribe: true
@@ -52,26 +57,46 @@ streams:
       - SELECT * FROM houses WHERE farm_id IN all_farms
       - SELECT * FROM batches WHERE farm_id IN all_farms
       - SELECT * FROM batch_placements WHERE farm_id IN all_farms
+      - SELECT * FROM egg_movements WHERE farm_id IN all_farms
+      - SELECT * FROM plan_templates WHERE farm_id IN all_farms
+      - SELECT * FROM plan_rules WHERE farm_id IN all_farms
+      - SELECT * FROM batch_plans WHERE farm_id IN all_farms
+      - SELECT * FROM batch_plan_rules WHERE farm_id IN all_farms
+      - SELECT * FROM vet_consultations WHERE farm_id IN all_farms
+      - SELECT * FROM treatments WHERE farm_id IN all_farms
+      - SELECT * FROM treatment_doses WHERE farm_id IN all_farms
+      - SELECT * FROM medicine_movements WHERE farm_id IN all_farms
+      - SELECT * FROM prior_vaccinations WHERE farm_id IN all_farms
+      - SELECT * FROM tasks WHERE farm_id IN all_farms AND is_recent = true
+      - SELECT * FROM attachments WHERE farm_id IN all_farms AND is_recent = true
 
   farm_wide_open_batches:
     auto_subscribe: true
-    query: >
-      SELECT * FROM bird_movements WHERE batch_id IN
-        (SELECT id FROM batches WHERE closed_date IS NULL AND farm_id IN
+    with:
+      open_batch_ids: >
+        SELECT id FROM batches WHERE closed_date IS NULL AND farm_id IN
           (SELECT farm_id FROM farm_members
-           WHERE user_id = auth.user_id() AND status = 'active' AND sees_all_houses = true))
+           WHERE user_id = auth.user_id() AND status = 'active' AND sees_all_houses = true)
+    queries:
+      - SELECT * FROM bird_movements WHERE batch_id IN open_batch_ids
+      - SELECT * FROM daily_checks WHERE batch_id IN open_batch_ids
+      - SELECT * FROM egg_collections WHERE batch_id IN open_batch_ids
+      - SELECT * FROM weight_samples WHERE batch_id IN open_batch_ids
 
   # The page of a closed batch subscribes with { batch_id }.
   batch_history:
-    query: >
-      SELECT * FROM bird_movements
-      WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
+    queries:
+      - SELECT * FROM bird_movements WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
+      - SELECT * FROM daily_checks WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
+      - SELECT * FROM egg_collections WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
+      - SELECT * FROM weight_samples WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
 
   management:
     auto_subscribe: true
     queries:
       - SELECT * FROM house_assignments WHERE farm_id IN managed_farms
       - SELECT * FROM approvals WHERE farm_id IN managed_farms
+      - SELECT * FROM vet_contacts WHERE farm_id IN managed_farms
       - SELECT * FROM sync_rejections WHERE farm_id IN managed_farms
 
   # Workers: assigned houses only.
@@ -82,10 +107,18 @@ streams:
       - SELECT * FROM batch_placements WHERE house_id IN my_house_ids AND end_date IS NULL
       - SELECT * FROM bird_movements WHERE house_id IN my_house_ids AND is_recent = true
       - SELECT * FROM bird_movements WHERE to_house_id IN my_house_ids AND is_recent = true
+      - SELECT * FROM daily_checks WHERE house_id IN my_house_ids AND is_recent = true
+      - SELECT * FROM egg_collections WHERE house_id IN my_house_ids AND is_recent = true
+      - SELECT * FROM weight_samples WHERE house_id IN my_house_ids AND is_recent = true
+      - SELECT * FROM attachments WHERE house_id IN my_house_ids AND is_recent = true
 
   my_batches:
     auto_subscribe: true
-    query: >
-      SELECT * FROM batches WHERE id IN
-        (SELECT batch_id FROM batch_placements WHERE end_date IS NULL AND house_id IN
-          (SELECT house_id FROM house_assignments WHERE user_id = auth.user_id() AND is_active = true))
+    with:
+      my_batch_ids: >
+        SELECT batch_id FROM batch_placements WHERE end_date IS NULL AND house_id IN
+          (SELECT house_id FROM house_assignments WHERE user_id = auth.user_id() AND is_active = true)
+    queries:
+      - SELECT * FROM batches WHERE id IN my_batch_ids
+      - SELECT * FROM treatments WHERE batch_id IN my_batch_ids
+      - SELECT * FROM treatment_doses WHERE batch_id IN my_batch_ids

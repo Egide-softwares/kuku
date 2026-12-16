@@ -8,12 +8,14 @@ export default defineConfig({
   expect: { timeout: 20_000 },
   fullyParallel: true,
   workers: 2,
-  reporter: 'list',
+  reporter: process.env.RECORD ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:4173',
     channel: (process.env.PW_CHANNEL ?? 'chrome') || undefined,
     viewport: { width: 375, height: 740 },
     screenshot: 'only-on-failure',
+    // pnpm test:e2e:show: a report in which every test can be replayed step by step.
+    trace: process.env.RECORD ? 'on' : 'off',
   },
   webServer: {
     command: 'pnpm build && pnpm preview',

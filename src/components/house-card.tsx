@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { Plus, Skull } from 'lucide-react';
+import { CircleCheck, ClipboardList, Egg, Plus, Skull, TriangleAlert } from 'lucide-react';
 import { useFarm } from '@/data/farm';
-import type { HouseView } from '@/data/queries';
+import { useWithdrawals } from '@/data/health';
+import { useChecks, useDailyEggs, type HouseView } from '@/data/queries';
 import { ageOf } from '@/domain/dates';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -22,6 +23,7 @@ export function HouseCard({ house }: { house: HouseView }) {
   const { t } = useTranslation();
   const format = useFormat();
   const farm = useFarm();
+  const hold = useWithdrawals().get(house.batch_id ?? '');
   const capacity = house.capacity ?? 1;
   const weeks = house.hatch_date ? ageOf(house.hatch_date, farm.today).weeks : 0;
   return (
@@ -50,16 +52,48 @@ export function HouseCard({ house }: { house: HouseView }) {
         {house.live < 0 && <p className="text-sm text-danger">{t('houses.negative')}</p>}
         {house.live > capacity && <p className="text-sm font-semibold text-danger">{t('houses.overCapacity')}</p>}
       </div>
-      {house.batch_id && farm.can('record.enter') && (
-        <Button asChild variant="outline" className="relative z-10">
-          <Link to={`/record/${house.id}`}><Skull aria-hidden />{t('houses.record')}</Link>
-        </Button>
-      )}
+      {hold?.eggs && <p><Badge tone="warn" data-testid="hold-badge"><TriangleAlert aria-hidden />{t('eggs.heldBadge', { date: format.shortDate(hold.eggs) })}</Badge></p>}
+      {house.batch_id && <Today house={house} />}
       {!house.batch_id && farm.can('batch.open') && house.status !== 'out_of_use' && (
         <Button asChild variant="outline" className="relative z-10">
           <Link to={`/batches/new?house=${house.id}`}><Plus aria-hidden />{t('houses.placeBatch')}</Link>
         </Button>
       )}
     </article>
+  );
+}
+
+/** What is recorded today, and the way to record the rest. */
+function Today({ house }: { house: HouseView }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const farm = useFarm();
+  const { data: checks } = useChecks({ houseId: house.id, from: farm.today });
+  const eggs = useDailyEggs(1, house.id)[0]!.value;
+  const done = checks.length > 0;
+  const lays = house.type === 'laying' || eggs > 0;
+  if (!farm.can('record.enter')) {
+    return (
+      <p className="flex flex-wrap gap-2">
+        <Badge tone={done ? 'brand' : 'warn'}>{t(done ? 'daily.done' : 'daily.missing')}</Badge>
+        {lays && <Badge>{t('eggs.count', { count: eggs })}</Badge>}
+      </p>
+    );
+  }
+  const button = 'h-auto min-h-14 px-3 whitespace-normal leading-tight';
+  return (
+    <div className="relative z-10 grid grid-cols-[1fr_auto] gap-2">
+      <Button asChild variant={done ? 'outline' : 'yolk'} className={cn(button, lays && 'col-span-2')}>
+        <Link to={`/record/${house.id}/day`}>{done ? <CircleCheck className="text-brand" aria-hidden /> : <ClipboardList aria-hidden />}{t(done ? 'daily.done' : 'daily.title')}</Link>
+      </Button>
+      {lays && (
+        <Button asChild variant="outline" className={button}>
+          <Link to={`/record/${house.id}/eggs`}><Egg aria-hidden />{eggs ? t('eggs.today', { eggs: format.number(eggs) }) : t('eggs.collect')}</Link>
+        </Button>
+      )}
+      <Button asChild variant="outline" className={button}>
+        <Link to={`/record/${house.id}`}><Skull aria-hidden />{t('houses.deaths')}</Link>
+      </Button>
+    </div>
   );
 }

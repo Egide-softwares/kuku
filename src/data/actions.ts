@@ -1,6 +1,6 @@
 import type { CommonPowerSyncDatabase, Transaction } from '@powersync/common';
 import type { MovementType } from '@/domain/live-count';
-import type { MovementRow } from './schema';
+import type { CheckRow, CollectionRow, EggMovementRow, MovementRow } from './schema';
 
 // Every write lands in the device database first. Nothing here waits for the network.
 
@@ -10,12 +10,12 @@ export interface Who {
   today: string;
 }
 
-type Writer = Pick<Transaction, 'execute'>;
-type Values = Record<string, string | number | null | undefined>;
+export type Writer = Pick<Transaction, 'execute'>;
+export type Values = Record<string, string | number | null | undefined>;
 
-async function insert(tx: Writer, table: string, who: Who, values: Values) {
-  const id = crypto.randomUUID();
-  const row: Values = { id, farm_id: who.farmId, ...values, created_by: who.userId };
+export async function insert(tx: Writer, table: string, who: Who, values: Values) {
+  const id = typeof values.id === 'string' ? values.id : crypto.randomUUID();
+  const row: Values = { farm_id: who.farmId, ...values, id, created_by: who.userId };
   const keys = Object.keys(row).filter((k) => row[k] !== undefined && row[k] !== null);
   await tx.execute(
     `INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`,
@@ -24,7 +24,7 @@ async function insert(tx: Writer, table: string, who: Who, values: Values) {
   return id;
 }
 
-async function update(tx: Writer, table: string, id: string, values: Values) {
+export async function update(tx: Writer, table: string, id: string, values: Values) {
   const keys = Object.keys(values).filter((k) => values[k] !== undefined);
   await tx.execute(`UPDATE ${table} SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, [
     ...keys.map((k) => values[k]),
@@ -40,6 +40,7 @@ export interface NewMovement {
   quantity: number;
   cause?: string;
   reason?: string;
+  daily_check_id?: string;
 }
 
 function addMovement(tx: Writer, who: Who, m: NewMovement) {
@@ -70,6 +71,158 @@ export function correctMovement(
     correction_reason: change.why,
   });
 }
+
+export interface DailyInput {
+  batch_id: string;
+  house_id: string;
+  died: number;
+  culled: number;
+  cause?: string;
+  feed_kg?: number;
+  water_l?: number;
+  temp_c?: number;
+  remarks?: string;
+  /** Photos already saved on this device, by the id they were saved under. */
+  photos: string[];
+}
+
+/** Photos of a vet's paper or a supplier's card belong to the farm, not to a house. */
+export async function addPhotos(tx: Writer, who: Who, table: string, recordId: string, photos: string[], houseId?: string) {
+  for (const photo of photos) {
+    await insert(tx, 'attachments', who, {
+      id: photo, house_id: houseId, linked_table: table, linked_id: recordId, mime_type: 'image/jpeg', upload_status: 'waiting',
+      file_path: `${who.farmId}/${houseId ?? 'farm'}/${photo}.jpg`, recorded_at: new Date().toISOString(),
+    });
+  }
+}
+
+/** The whole daily screen is one transaction: it reaches the server complete, or waits complete. */
+export const recordDay = (db: CommonPowerSyncDatabase, who: Who, d: DailyInput) =>
+  db.writeTransaction(async (tx) => {
+    const { batch_id, house_id } = d;
+    const now = new Date().toISOString();
+    const id = await insert(tx, 'daily_checks', who, {
+      batch_id, house_id, check_date: who.today, deaths_entered: 1,
+      feed_kg: d.feed_kg, water_l: d.water_l, temp_c: d.temp_c, remarks: d.remarks, recorded_at: now,
+    });
+    for (const type of ['died', 'culled'] as const) {
+      if (d[type]) await addMovement(tx, who, { batch_id, house_id, type, quantity: d[type], cause: d.cause, daily_check_id: id });
+    }
+    await addPhotos(tx, who, 'daily_checks', id, d.photos, house_id);
+    return id;
+  });
+
+/** Changes what was measured. Deaths have their own records and their own corrections. */
+export const correctDay = (
+  db: CommonPowerSyncDatabase,
+  who: Who,
+  original: CheckRow,
+  change: Pick<DailyInput, 'feed_kg' | 'water_l' | 'temp_c' | 'remarks'> & { why: string },
+) =>
+  insert(db, 'daily_checks', who, {
+    batch_id: original.batch_id,
+    house_id: original.house_id,
+    check_date: original.check_date,
+    deaths_entered: original.deaths_entered,
+    feed_kg: change.feed_kg,
+    water_l: change.water_l,
+    temp_c: change.temp_c,
+    remarks: change.remarks,
+    recorded_at: new Date().toISOString(),
+    corrects_id: original.id,
+    correction_reason: change.why,
+  });
+
+export interface EggInput {
+  batch_id: string;
+  house_id: string;
+  good: number;
+  broken: number;
+  dirty: number;
+  sizes?: Record<string, number>;
+  sample_weight_g?: number;
+  /** How long before now the eggs were collected. */
+  minutesAgo?: number;
+}
+
+export function recordEggs(db: CommonPowerSyncDatabase, who: Who, e: EggInput) {
+  const now = Date.now();
+  return insert(db, 'egg_collections', who, {
+    batch_id: e.batch_id,
+    house_id: e.house_id,
+    collected_at: new Date(now - (e.minutesAgo ?? 0) * 60_000).toISOString(),
+    good: e.good,
+    broken: e.broken,
+    dirty: e.dirty,
+    size_grades: e.sizes && Object.keys(e.sizes).length ? JSON.stringify(e.sizes) : undefined,
+    sample_weight_g: e.sample_weight_g,
+    recorded_at: new Date(now).toISOString(),
+  });
+}
+
+/** Nothing good, broken or dirty cancels the original. */
+export const correctEggs = (
+  db: CommonPowerSyncDatabase,
+  who: Who,
+  original: CollectionRow,
+  change: { good: number; broken: number; dirty: number; why: string },
+) =>
+  insert(db, 'egg_collections', who, {
+    batch_id: original.batch_id,
+    house_id: original.house_id,
+    collected_at: original.collected_at,
+    good: change.good,
+    broken: change.broken,
+    dirty: change.dirty,
+    size_grades: original.size_grades,
+    sample_weight_g: original.sample_weight_g,
+    recorded_at: new Date().toISOString(),
+    corrects_id: original.id,
+    correction_reason: change.why,
+  });
+
+/** Eggs leaving the store, breaking in it, or counted again. Eggs coming in follow the collections. */
+export const moveEggs = (
+  db: CommonPowerSyncDatabase,
+  who: Who,
+  m: { type: 'out' | 'broken' | 'adjusted_up' | 'adjusted_down' | 'discarded'; quantity: number; destination?: string; reason?: string },
+) => insert(db, 'egg_movements', who, { ...m, recorded_at: new Date().toISOString() });
+
+export const correctEggMovement = (
+  db: CommonPowerSyncDatabase,
+  who: Who,
+  original: EggMovementRow,
+  change: { quantity: number; why: string },
+) =>
+  insert(db, 'egg_movements', who, {
+    type: original.type,
+    quantity: change.quantity,
+    destination: original.destination,
+    reason: original.reason,
+    recorded_at: new Date().toISOString(),
+    corrects_id: original.id,
+    correction_reason: change.why,
+  });
+
+export interface TaskInput {
+  title: string;
+  due_date: string;
+  assigned_to: string;
+  house_id?: string;
+}
+export const addTask = (db: CommonPowerSyncDatabase, who: Who, task: TaskInput) =>
+  insert(db, 'tasks', who, { ...task, type: 'manual', status: 'open' });
+export const finishTask = (db: CommonPowerSyncDatabase, id: string) =>
+  update(db, 'tasks', id, { status: 'done', done_at: new Date().toISOString(), skip_reason: null });
+export const skipTask = (db: CommonPowerSyncDatabase, id: string, reason: string) =>
+  update(db, 'tasks', id, { status: 'skipped', done_at: null, skip_reason: reason });
+export const reopenTask = (db: CommonPowerSyncDatabase, id: string) =>
+  update(db, 'tasks', id, { status: 'open', done_at: null, skip_reason: null });
+export const cancelTask = (db: CommonPowerSyncDatabase, id: string) =>
+  update(db, 'tasks', id, { status: 'cancelled', done_at: null });
+
+export const photoArrived = (db: CommonPowerSyncDatabase, id: string) =>
+  update(db, 'attachments', id, { upload_status: 'uploaded' });
 
 export interface HouseInput {
   name: string;

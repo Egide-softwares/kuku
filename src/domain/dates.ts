@@ -26,3 +26,21 @@ export function ageOf(hatchDate: string, today: string) {
   const days = Math.max(0, daysBetween(hatchDate, today));
   return { days, weeks: Math.floor(days / 7) };
 }
+
+/** Minutes from a clock time today to now, by the farm's clock. Negative when that time is still to come. */
+export function minutesSince(clock: string, timeZone: string, now = new Date()): number {
+  const text = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+  const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+  return minutes(text) - minutes(clock);
+}
+
+/** The farm's distance from UTC now, the way SQLite wants it: '+120 minutes'. */
+export function utcShift(timeZone: string, now = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(now);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  const local = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'));
+  const minutes = Math.round(local / 60_000) - Math.floor(now.getTime() / 60_000);
+  return `${minutes < 0 ? '-' : '+'}${Math.abs(minutes)} minutes`;
+}

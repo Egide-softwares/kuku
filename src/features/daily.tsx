@@ -1,0 +1,211 @@
+import { CloudUpload, Flag, Pencil } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useParams } from 'react-router';
+import { toast } from 'sonner';
+import { Back } from '@/components/back';
+import { readFlags } from '@/components/movement-list';
+import { AmountInput, CAUSES, Chips, CountField, Photos, SaveBar, SavedScreen, toNumber, useHighDeaths, usePhotoDrafts } from '@/components/recording';
+import { Badge, Button, Card, Field, Input, Page, Sheet, Textarea } from '@/components/ui';
+import { correctDay, recordDay } from '@/data/actions';
+import { useCanCorrect, useFarm } from '@/data/farm';
+import { useChecks, useHouses, type CheckView, type HouseView } from '@/data/queries';
+import { useSession } from '@/data/session';
+import { addDays, ageOf } from '@/domain/dates';
+import { useFormat } from '@/lib/format';
+
+/** Limits the server also holds, so a typing mistake is caught before it is saved. */
+const measured = (text: string, min = 0, max = 100_000) => {
+  const n = toNumber(text);
+  return n === undefined || (n >= min && n <= max);
+};
+
+export function DailyRecord() {
+  const { t } = useTranslation();
+  const { houseId = '' } = useParams();
+  const farm = useFarm();
+  const { data: houses, isLoading } = useHouses();
+  const { data: checks, isLoading: checking } = useChecks({ houseId, from: farm.today });
+  const house = houses.find((h) => h.id === houseId);
+  const [saved, setSaved] = useState<{ died: number; culled: number; high: boolean } | null>(null);
+  const deaths = useHighDeaths(house);
+
+  if (isLoading || checking) return null;
+  if (!house?.batch_id) return <Page title={t('daily.title')} back={<Back to="/record" />}><p className="text-soft">{t('record.noBatch')}</p></Page>;
+  if (saved) {
+    return (
+      <SavedScreen high={saved.high ? { deaths: deaths.today, house: house.name! } : undefined}
+        text={t('daily.savedText', { house: house.name, died: saved.died, culled: saved.culled })}>
+        <Button variant="outline" size="lg" onClick={() => setSaved(null)}>{t('daily.view')}</Button>
+      </SavedScreen>
+    );
+  }
+  return (
+    <Page
+      back={<Back to="/" />}
+      title={t('daily.title')}
+      subtitle={<span className="num">{house.name} · {house.batch_code} · {t('batches.weeks', { count: ageOf(house.hatch_date!, farm.today).weeks })} · {t('record.nowAlive', { count: house.live })}</span>}
+    >
+      {checks.length
+        ? <Card className="max-w-2xl"><h2 className="mb-3 text-lg font-bold">{t('daily.doneToday')}</h2><CheckList checks={checks} /></Card>
+        : <DailyForm house={house} already={deaths.today} onSaved={(s) => setSaved({ ...s, high: deaths.wouldBeHigh(s.died) })} />}
+    </Page>
+  );
+}
+
+function DailyForm({ house, already, onSaved }: { house: HouseView; already: number; onSaved: (s: { died: number; culled: number }) => void }) {
+  const { t } = useTranslation();
+  const farm = useFarm();
+  const { db } = useSession();
+  const [died, setDied] = useState('');
+  const [culled, setCulled] = useState('');
+  const [cause, setCause] = useState('');
+  const [feed, setFeed] = useState('');
+  const [water, setWater] = useState('');
+  const [temp, setTemp] = useState('');
+  const [remarks, setRemarks] = useState('');
+  const photos = usePhotoDrafts();
+  const [busy, setBusy] = useState(false);
+  const lost = Number(died || 0) + Number(culled || 0);
+  const bad = { feed: !measured(feed), water: !measured(water), temp: !measured(temp, 0, 60) };
+  const ready = died !== '' && !bad.feed && !bad.water && !bad.temp;
+
+  async function save() {
+    if (!ready || busy) return;
+    setBusy(true);
+    try {
+      await photos.keep();
+      await recordDay(db, { farmId: farm.id, userId: farm.userId, today: farm.today }, {
+        batch_id: house.batch_id!, house_id: house.id, died: Number(died), culled: Number(culled || 0), cause: lost ? cause || undefined : undefined,
+        feed_kg: toNumber(feed), water_l: toNumber(water), temp_c: toNumber(temp), remarks: remarks.trim() || undefined,
+        photos: photos.ids,
+      });
+      onSaved({ died: Number(died), culled: Number(culled || 0) });
+    } catch {
+      await photos.drop();
+      toast.error(t('recording.notSaved'));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="grid max-w-4xl grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <Card className="grid grid-cols-1 content-start gap-4">
+        <Field label={t('daily.died')} hint={already > 0 ? t('daily.already', { count: already }) : undefined}>
+          {({ id }) => (
+            <div className="grid gap-2">
+              <CountField id={id} value={died} onChange={setDied} label={t('daily.died')} />
+              <Button variant={died === '0' ? 'primary' : 'outline'} aria-pressed={died === '0'} onClick={() => setDied('0')}>{t(already ? 'daily.noMore' : 'daily.none')}</Button>
+            </div>
+          )}
+        </Field>
+        <Field label={t('daily.culled')}>
+          {({ id }) => <CountField id={id} value={culled} onChange={setCulled} label={t('daily.culled')} />}
+        </Field>
+        {lost > 0 && (
+          <Chips label={<>{t('record.cause')} <span className="font-normal text-soft">({t('common.optional')})</span></>} value={cause} onChange={setCause}
+            options={CAUSES.map((c) => ({ value: c, label: t(`record.causes.${c}`) }))} />
+        )}
+        {lost > house.live && <p className="rounded-xl bg-warn-tint p-3 font-medium text-warn">{t('record.exceeds', { count: house.live })}</p>}
+      </Card>
+      <Card className="grid grid-cols-1 content-start gap-4">
+        <Measures {...{ feed, setFeed, water, setWater, temp, setTemp, bad }} />
+        <Field label={`${t('daily.remarks')} (${t('common.optional')})`}>
+          {(p) => <Textarea {...p} maxLength={2000} className="min-h-20" value={remarks} onChange={(e) => setRemarks(e.target.value)} />}
+        </Field>
+        {photos.picker}
+      </Card>
+      <SaveBar className="lg:col-span-2" busy={busy} disabled={!ready}>{t(ready ? 'daily.save' : died === '' ? 'daily.enterDeaths' : 'daily.checkNumbers')}</SaveBar>
+    </form>
+  );
+}
+
+function Measures({ feed, setFeed, water, setWater, temp, setTemp, bad }: {
+  feed: string; setFeed: (v: string) => void; water: string; setWater: (v: string) => void; temp: string; setTemp: (v: string) => void;
+  bad: { feed: boolean; water: boolean; temp: boolean };
+}) {
+  const { t } = useTranslation();
+  const error = (is: boolean) => (is ? t('recording.badNumber') : undefined);
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <Field label={t('daily.feed')} error={error(bad.feed)}>{(p) => <AmountInput {...p} unit="kg" value={feed} onChange={(e) => setFeed(e.target.value)} />}</Field>
+      <Field label={t('daily.water')} error={error(bad.water)}>{(p) => <AmountInput {...p} unit="L" value={water} onChange={(e) => setWater(e.target.value)} />}</Field>
+      <Field label={t('daily.temp')} error={error(bad.temp)}>{(p) => <AmountInput {...p} unit="°C" value={temp} onChange={(e) => setTemp(e.target.value)} />}</Field>
+    </div>
+  );
+}
+
+/** Daily records with what was measured, who did it and any photos. */
+export function CheckList({ checks, showDay, showHouse }: { checks: CheckView[]; showDay?: boolean; showHouse?: boolean }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const farm = useFarm();
+  const canCorrect = useCanCorrect();
+  const [editing, setEditing] = useState<CheckView | null>(null);
+  return (
+    <>
+      <ul className="divide-y">
+        {checks.map((c) => (
+          <li key={c.id} data-testid="daily-check" className="flex gap-3 py-3 first:pt-0 last:pb-0">
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-2 font-semibold">
+                {showDay && <span>{c.check_date === farm.today ? t('common.today') : c.check_date === addDays(farm.today, -1) ? t('common.yesterday') : format.shortDate(c.check_date!)}</span>}
+                {showHouse && <span>{c.house}</span>}
+                <span className="num">{t('daily.losses', { died: c.died, culled: c.culled })}</span>
+                {c.corrects_id && <Badge>{t('movement.corrected')}</Badge>}
+                {!c.received_at && <Badge tone="warn"><CloudUpload aria-hidden />{t('movement.waiting')}</Badge>}
+                {readFlags(c.review_flags).map((f) => <Badge key={f} tone="danger"><Flag aria-hidden />{t(`movement.flags.${f}`)}</Badge>)}
+              </p>
+              <p className="num text-sm">
+                {[
+                  c.feed_kg != null && `${t('daily.feedShort')} ${format.number(c.feed_kg)} kg`,
+                  c.water_l != null && `${t('daily.waterShort')} ${format.number(c.water_l)} L`,
+                  c.temp_c != null && `${format.number(c.temp_c)} °C`,
+                ].filter(Boolean).join(' · ') || t('daily.notMeasured')}
+              </p>
+              {c.remarks && <p className="mt-1 break-words">{c.remarks}</p>}
+              <p className="text-sm text-soft"><span className="num">{format.time(c.recorded_at!)}</span>{c.person && ` · ${c.person}`}</p>
+              <Photos linkedId={c.id} />
+            </div>
+            {canCorrect(c) && (
+              <Button variant="ghost" size="icon" className="text-soft" aria-label={t('daily.correct')} onClick={() => setEditing(c)}><Pencil /></Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {editing && <CorrectDaySheet key={editing.id} check={editing} onClose={() => setEditing(null)} />}
+    </>
+  );
+}
+
+function CorrectDaySheet({ check, onClose }: { check: CheckView; onClose: () => void }) {
+  const { t } = useTranslation();
+  const farm = useFarm();
+  const { db } = useSession();
+  const text = (n: number | null) => (n == null ? '' : String(n));
+  const [feed, setFeed] = useState(text(check.feed_kg));
+  const [water, setWater] = useState(text(check.water_l));
+  const [temp, setTemp] = useState(text(check.temp_c));
+  const [remarks, setRemarks] = useState(check.remarks ?? '');
+  const [why, setWhy] = useState('');
+  const bad = { feed: !measured(feed), water: !measured(water), temp: !measured(temp, 0, 60) };
+  const valid = !bad.feed && !bad.water && !bad.temp && why.trim().length > 0;
+  return (
+    <Sheet open onOpenChange={onClose} title={t('daily.correct')} description={t('daily.correctText')}>
+      <form className="grid grid-cols-1 gap-4" onSubmit={async (e) => {
+        e.preventDefault();
+        if (!valid) return;
+        await correctDay(db, { farmId: farm.id, userId: farm.userId, today: farm.today }, check, {
+          feed_kg: toNumber(feed), water_l: toNumber(water), temp_c: toNumber(temp), remarks: remarks.trim() || undefined, why: why.trim(),
+        });
+        toast.success(t('common.saved'));
+        onClose();
+      }}>
+        <Measures {...{ feed, setFeed, water, setWater, temp, setTemp, bad }} />
+        <Field label={t('daily.remarks')}>{(p) => <Textarea {...p} maxLength={2000} className="min-h-20" value={remarks} onChange={(e) => setRemarks(e.target.value)} />}</Field>
+        <Field label={t('movement.why')}>{(p) => <Input {...p} value={why} onChange={(e) => setWhy(e.target.value)} />}</Field>
+        <Button type="submit" size="lg" disabled={!valid}>{t('common.save')}</Button>
+      </form>
+    </Sheet>
+  );
+}

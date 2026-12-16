@@ -2,8 +2,11 @@ import { UpdateType, type CommonPowerSyncDatabase, type CrudEntry } from '@power
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 /** Columns the server sets. Sending them would be refused or ignored, so they are left out. */
-const SERVER_COLUMNS = new Set(['created_at', 'received_at', 'review_flags', 'is_recent', 'is_active']);
-const JSON_COLUMNS = new Set(['settings', 'payload']);
+const SERVER_COLUMNS = new Set(['created_at', 'received_at', 'review_flags', 'is_recent', 'is_active', 'hold_status',
+  'document_status', 'version', 'sample_date', 'egg_withdrawal_end', 'meat_withdrawal_end', 'is_moved']);
+/** Only in treatments: the server picks the longer of the label and the vet. Other tables do send these. */
+const TREATMENT_DAYS = new Set(['egg_withdrawal_days', 'meat_withdrawal_days']);
+const JSON_COLUMNS = new Set(['settings', 'payload', 'size_grades']);
 
 /**
  * Errors that no retry can fix: bad data (22), broken constraint (23), not allowed (42501), one of our
@@ -16,7 +19,7 @@ type ServerError = { code?: string; message: string };
 function toRecord(op: CrudEntry): Record<string, unknown> {
   const record: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(op.opData ?? {})) {
-    if (SERVER_COLUMNS.has(key)) continue;
+    if (SERVER_COLUMNS.has(key) || (op.table === 'treatments' && TREATMENT_DAYS.has(key))) continue;
     record[key] = JSON_COLUMNS.has(key) && typeof value === 'string' ? JSON.parse(value) : value;
   }
   return record;
