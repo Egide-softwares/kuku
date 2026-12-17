@@ -1,4 +1,4 @@
-import { Bell, BellOff, CalendarCheck, ChartColumn, ChevronRight, Download, HeartPulse, History, Layers, ListChecks, LogOut, RefreshCw, SprayCan, Users, Wheat } from 'lucide-react';
+import { Bell, BellOff, CalendarCheck, ChartColumn, ChevronRight, Download, HeartPulse, History, Layers, ListChecks, LogOut, RefreshCw, SprayCan, Tractor, Users, Wheat } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -52,6 +52,7 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
           { to: '/plans', icon: CalendarCheck, label: t('nav.plans'), show: farm.can('house.all') },
           { to: '/reports', icon: ChartColumn, label: t('nav.reports'), show: farm.can('reports.view') },
           { to: '/people', icon: Users, label: t('nav.people'), show: farm.can('house.manage') },
+          { to: '/farms', icon: Tractor, label: t('farms.title'), show: true },
           { to: '/alerts', icon: Bell, label: t('nav.alerts'), show: true },
           { to: '/approvals', icon: ListChecks, label: t('nav.approvals'), show: farm.can('batch.close.request') },
           { to: '/history', icon: History, label: t('history.title'), show: farm.can('audit.view') },
@@ -90,11 +91,6 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
             <Field label={t('settings.language')}>
               {(p) => <Select {...p} value={language} onChange={(e) => choose(e.target.value as Language)}>{languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}</Select>}
             </Field>
-            {farm.all.length > 1 && (
-              <Field label={t('settings.switchFarm')}>
-                {(p) => <Select {...p} value={farm.id} onChange={(e) => farm.choose(e.target.value)}>{farm.all.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>}
-              </Field>
-            )}
           </Card>
           <PushCard />
           {!isInstalled() && (install || isIos) && (
@@ -124,6 +120,7 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
           </div>
         </Card>
         <div className="hidden flex-wrap gap-x-6 md:flex">
+          <Link to="/farms" className="inline-flex min-h-11 items-center gap-2 font-semibold text-link"><Tractor className="size-4" aria-hidden />{t('farms.title')}</Link>
           <Link to="/sync" className="inline-flex min-h-11 items-center gap-2 font-semibold text-link"><RefreshCw className="size-4" aria-hidden />{t('sync.title')}</Link>
           {farm.can('audit.view') && <Link to="/history" className="inline-flex min-h-11 items-center gap-2 font-semibold text-link"><History className="size-4" aria-hidden />{t('history.title')}</Link>}
         </div>

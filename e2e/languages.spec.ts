@@ -1,6 +1,6 @@
 // The device's language and each person's own.
 import { expect, test, type Page } from '@playwright/test';
-import { rows } from '../tests/fixture.mjs';
+import { psql, rows } from '../tests/fixture.mjs';
 import { closePhones, createFarm, fits, offline, online, phone } from './phone';
 
 test.afterEach(closePhones);
@@ -54,6 +54,8 @@ test('the language of the device and of the person are separate', async ({ brows
 
 test('somebody who signs up in Kinyarwanda keeps it', async ({ browser }) => {
   const run = createFarm();
+  // Invited, because sign-up may be closed to others.
+  psql(`insert into farm_invites (farm_id, email, role_code, created_by) values ('${run.id('F1')}', 'rw-${run.run}@example.test', 'worker', '${run.id('O')}')`);
   const page = await phone(browser);
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/');

@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, Lock, MailCheck, UserPlus } from 'lucide-react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Logo } from '@/components/shell';
 import { LanguageSwitch } from '@/components/language-switch';
@@ -10,6 +10,7 @@ import { deviceLanguage } from '@/i18n';
 import { errorText } from '@/lib/format';
 import { needsCode } from '@/lib/two-step';
 import { cn } from '@/lib/utils';
+import type { Invitation } from './invited';
 import { EnterCode } from './two-step';
 
 export function AuthFrame({ children, notice }: { children: ReactNode; /** The key of a text. */ notice?: string }) {
@@ -39,19 +40,28 @@ export function AuthFrame({ children, notice }: { children: ReactNode; /** The k
 
 type Mode = 'in' | 'up' | 'forgot' | 'sent' | 'code';
 
-export function SignIn({ email: initial = '', notice, onDone, onBack }: {
+export function SignIn({ email: initial = '', invite, notice, onDone, onBack }: {
   email?: string;
+  /** From an invitation link. The address is fixed, because the invitation is for that one only. */
+  invite?: Invitation;
   notice?: string;
   onDone: (account: Account) => void;
   onBack?: () => void;
 }) {
   const { t } = useTranslation();
-  const [mode, setMode] = useState<Mode>('in');
+  const [mode, setMode] = useState<Mode>(invite && !invite.has_account ? 'up' : 'in');
   const [email, setEmail] = useState(initial);
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
+  // Without an answer the page speaks to invited people only. The server decides anyway.
+  const [anybody, setAnybody] = useState(false);
+  useEffect(() => {
+    let left = false;
+    void guest.rpc('sign_up_open').then(({ data }) => { if (!left) setAnybody(data === true); });
+    return () => { left = true; };
+  }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -65,7 +75,7 @@ export function SignIn({ email: initial = '', notice, onDone, onBack }: {
         onDone(await adoptGuestSession());
       } else if (mode === 'up') {
         const { data, error } = await guest.auth.signUp({
-          email, password, options: { data: { full_name: name.trim(), language: deviceLanguage() }, emailRedirectTo: location.origin },
+          email, password, options: { data: { full_name: name.trim(), language: deviceLanguage(), ...(invite && { invite: invite.id }) }, emailRedirectTo: location.origin },
         });
         if (error) throw error;
         if (data.session) onDone(await adoptGuestSession());
@@ -103,20 +113,20 @@ export function SignIn({ email: initial = '', notice, onDone, onBack }: {
 
   const { code } = (error ?? {}) as { code?: string };
   const title = { in: 'auth.welcome', up: 'auth.createTitle', forgot: 'auth.resetTitle' }[mode];
-  const text = { in: 'auth.signInText', up: 'auth.createText', forgot: 'auth.resetText' }[mode];
+  const text = { in: 'auth.signInText', up: anybody ? 'auth.createText' : 'auth.createInvited', forgot: 'auth.resetText' }[mode];
   return (
     <AuthFrame notice={notice}>
       <div>
         {onBack && <BackButton onClick={onBack} />}
-        <h1 className="text-3xl font-bold">{t(title)}</h1>
-        <p className="mt-2 text-soft">{t(text)}</p>
+        <h1 className="text-3xl font-bold">{invite ? t('farms.invitedTo', { farm: invite.farm_name }) : t(title)}</h1>
+        <p className="mt-2 text-soft">{invite && mode !== 'forgot' ? t(mode === 'up' ? 'farms.invitedNew' : 'farms.invitedKnown', { role: t(`roles.${invite.role_code}`) }) : t(text)}</p>
       </div>
       <form onSubmit={submit} className="grid gap-4">
         {mode === 'up' && (
           <Field label={t('auth.name')}>{(p) => <Input {...p} autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />}</Field>
         )}
         <Field label={t('auth.email')}>
-          {(p) => <Input {...p} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />}
+          {(p) => <Input {...p} type="email" autoComplete="username" required readOnly={!!invite} className={cn(invite && 'bg-sunken text-soft')} value={email} onChange={(e) => setEmail(e.target.value)} />}
         </Field>
         {mode !== 'forgot' && (
           <Field label={t('auth.password')} hint={mode === 'up' ? t('auth.passwordHint') : undefined}>
@@ -135,7 +145,7 @@ export function SignIn({ email: initial = '', notice, onDone, onBack }: {
       </form>
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
         <button type="button" className="min-h-11 font-semibold text-link" onClick={() => go(mode === 'in' ? 'up' : 'in')}>
-          {mode === 'in' ? `${t('auth.noAccount')} ${t('auth.signUp')}` : t('auth.backToSignIn')}
+          {mode === 'in' ? `${t(anybody || invite ? 'auth.noAccount' : 'auth.gotInvite')} ${t('auth.signUp')}` : t('auth.backToSignIn')}
         </button>
         {mode === 'in' && <button type="button" className="min-h-11 text-soft" onClick={() => go('forgot')}>{t('auth.forgot')}</button>}
       </div>

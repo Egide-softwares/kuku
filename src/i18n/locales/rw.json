@@ -82,7 +82,9 @@
     "wrongPin_one": "PIN si yo. Usigaje kugerageza inshuro {{count}}.",
     "wrongPin_other": "PIN si yo. Usigaje kugerageza inshuro {{count}}.",
     "pinBlocked": "Wagerageje PIN itari yo inshuro nyinshi. Injira ukoresheje ijambo ry'ibanga.",
-    "removed": "Ntukiri muri ubu bworozi. Ni yo mpamvu amakuru yabwo yakuwe kuri iki gikoresho."
+    "removed": "Ntukiri muri ubu bworozi. Ni yo mpamvu amakuru yabwo yakuwe kuri iki gikoresho.",
+    "createInvited": "Koresha imeyili ubworozi bwawe bwatumiye. Niba nta butumire ufite, banza ubusabe nyir'ubworozi.",
+    "gotInvite": "Waratumiwe?"
   },
   "welcome": {
     "title": "Muraho, {{name}}",
@@ -97,7 +99,8 @@
     "createButton": "Tangiza ubworozi",
     "waiting": "Utegereje ubutumire? Saba nyir'ubworozi gutumira {{email}}.",
     "signOut": "Sohoka",
-    "check": "Ongera urebe"
+    "check": "Ongera urebe",
+    "closed": "Hano gufungura ubworozi bushya ntibyemerewe bose. Ushinzwe iyi porogaramu ashobora kwemerera imeyili yawe."
   },
   "home": {
     "morning": "Mwaramutse, {{name}}",
@@ -484,10 +487,9 @@
     "title": "Abantu",
     "invite": "Tumira",
     "inviteTitle": "Tumira umuntu",
-    "inviteText": "Afungura konti kuri iyi imeyili, hanyuma akinjira mu bworozi akoresheje telefoni ye.",
+    "inviteText": "Urabona umurongo (link) wo kumwoherereza. Ukora kuri iyi imeyili gusa, mu minsi 14.",
     "role": "Inshingano",
     "sendInvite": "Kora ubutumire",
-    "invited": "Ubutumire bwakozwe. Musabe gufungura konti kuri {{email}}.",
     "pending": "Ubutumire",
     "cancelInvite": "Kuraho ubutumire",
     "you": "Wowe",
@@ -501,7 +503,17 @@
     "removeText": "Ahita abura uburenganzira, kandi amakuru y'ubworozi ava kuri telefoni ye yongeye kubona interineti. Ibyo yanditse birasigara.",
     "removed": "{{name}} yakuwe mu bworozi",
     "call": "Hamagara {{name}}",
-    "offline": "Inshingano n'ubutumire bisaba interineti."
+    "offline": "Inshingano n'ubutumire bisaba interineti.",
+    "until": "burangira: {{day}}",
+    "over": "bwararangiye, ongera umutumire",
+    "share": "Ohereza link",
+    "shareTitle": "Ohereza ubutumire",
+    "shareHow": "Ohereza iyi link kuri {{email}}. Ahitamo ijambo ry'ibanga, akemeza imeyili ye, agahita yinjira mu bworozi.",
+    "link": "Link y'ubutumire",
+    "copy": "Koporora link",
+    "copied": "Link yakoporowe",
+    "shareOther": "Indi porogaramu",
+    "shareText": "Injira muri {{farm}} kuri Kuku ({{role}}):"
   },
   "approvals": {
     "title": "Ibyemezo",
@@ -582,7 +594,6 @@
     "timeZone": "Isaha y'akarere",
     "alertPhone": "Telefoni yo guhamagara hapfuye nyinshi",
     "highPct": "Hapfuye nyinshi: % y'inkoko ku munsi umwe",
-    "switchFarm": "Ubworozi ukoresha",
     "install": "Shyira kuri iyi telefoni",
     "installText": "Ifungukira ku rupapuro rw'ibanze rwa telefoni, yuzuye ikirahure kandi nta interineti.",
     "installButton": "Shyiramo porogaramu",
@@ -624,7 +635,9 @@
     "PF025": "Iki kiraro ntikirasukurwa kuva icyiciro giheruka kivuyemo. Banza urangize urutonde rw'isuku.",
     "PF026": "Hitamo igihe kitarenze iminsi 400.",
     "PF027": "Uyu munsi nturagera, cyangwa urengeje iminsi 7 ishize.",
-    "PF028": "Icyiciro nticyari cyagera muri iki kiraro uwo munsi."
+    "PF028": "Icyiciro nticyari cyagera muri iki kiraro uwo munsi.",
+    "PF029": "Hano gufungura ubworozi bushya birafunze. Saba ushinzwe iyi porogaramu kwemerera imeyili yawe.",
+    "PF030": "Iyi imeyili nta butumire ifite. Saba nyir'ubworozi kuyitumira."
   },
   "plans": {
     "title": "Gahunda",
@@ -1801,5 +1814,19 @@
     "tooMany": "Harerekanwa {{count}} ziheruka gusa. Hitamo igihe kigufi kugira ngo ubone izisigaye.",
     "nothing_one": "Nta nyandiko uyu munsi.",
     "nothing_other": "Nta nyandiko mu minsi {{count}} ishize."
+  },
+  "farms": {
+    "title": "Ubworozi bwanjye",
+    "text": "Buri bworozi bugira inzu, abantu n'inyandiko byabwo.",
+    "open": "Burafunguye",
+    "add": "Ongeraho ubworozi",
+    "addText": "Uzaba nyirabwo. Ubundi bworozi bwawe ntibuhinduka.",
+    "coming": "Ubworozi buri gutegurwa. Burifungura ubwabwo.",
+    "tryAgain": "Ongera ugerageze",
+    "linkOver": "Ubu butumire ntibugikora",
+    "linkOverText": "Bwarakoreshejwe, bwarahagaritswe cyangwa bumaze iminsi irenga 14. Saba nyir'ubworozi link nshya.",
+    "invitedTo": "Injira muri {{farm}}",
+    "invitedNew": "Watumiwe nka: {{role}}. Fungura konti uhite winjira.",
+    "invitedKnown": "Watumiwe nka: {{role}}. Injira muri konti yawe kugira ngo wemere."
   }
 }

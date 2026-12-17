@@ -37,7 +37,7 @@ Many dead birds at once: record them, then call the manager. The app sends an al
 
 1. Turn on two-step login under Settings **on the first day**, and add a second phone as a spare. Keep that phone at home.
 2. Decide on requests: closing a batch, large stock changes. Home shows when one waits.
-3. Invite people under People, and remove someone on the day they leave. Their phone clears itself when it next connects.
+3. Invite people under People and send them the link, for example by WhatsApp. Each link is for one email address and works for 14 days. Remove someone on the day they leave. Their phone clears itself when it next connects.
 4. Look at Sync, "Backup", once a week: it shows when the last one worked. An alert comes when there was none for two days.
 5. Change log, under Settings, shows who entered and changed what.
 

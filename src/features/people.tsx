@@ -1,4 +1,4 @@
-import { House, Phone, Plus, UserMinus, UserPlus, X } from 'lucide-react';
+import { Copy, House, MessageCircle, Phone, Plus, Share2, UserMinus, UserPlus, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -7,12 +7,13 @@ import { assignHouse, endAssignment } from '@/data/actions';
 import { useFarm } from '@/data/farm';
 import { useAssignments, useHouses, usePeople, type PersonView } from '@/data/queries';
 import { useSession } from '@/data/session';
-import { errorText } from '@/lib/format';
+import { errorText, useFormat } from '@/lib/format';
 import { Avatar } from './auth';
+import { inviteLink } from './invited';
 
 const ROLES = ['owner', 'manager', 'worker', 'viewer'];
 interface Contact { user_id: string; email: string; phone: string | null }
-interface Invite { id: string; email: string; role_code: string }
+interface Invite { id: string; email: string; role_code: string; expires_at: string }
 
 export function People() {
   const { t } = useTranslation();
@@ -24,6 +25,9 @@ export function People() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [inviting, setInviting] = useState(false);
+  const [sharing, setSharing] = useState<Pick<Invite, 'id' | 'email' | 'role_code'> | null>(null);
+  const [now] = useState(() => new Date().toISOString());
+  const { day } = useFormat();
   const [removing, setRemoving] = useState<PersonView | null>(null);
   const admin = farm.can('users.manage');
   const who = { farmId: farm.id, userId: farm.userId, today: farm.today };
@@ -32,7 +36,7 @@ export function People() {
   const load = useCallback(async () => {
     const [c, i] = await Promise.all([
       client.rpc('member_contacts', { p_farm: farm.id }),
-      client.from('farm_invites').select('id, email, role_code').eq('farm_id', farm.id).eq('status', 'pending').order('created_at'),
+      client.from('farm_invites').select('id, email, role_code, expires_at').eq('farm_id', farm.id).eq('status', 'pending').order('created_at'),
     ]);
     setContacts((c.data as Contact[] | null) ?? []);
     setInvites((i.data as Invite[] | null) ?? []);
@@ -110,9 +114,12 @@ export function People() {
           <h2 className="mb-2 text-lg font-bold">{t('people.pending')}</h2>
           <ul className="divide-y">
             {invites.map((i) => (
-              <li key={i.id} className="flex items-center gap-3 py-2">
-                <span className="min-w-0 flex-1 truncate">{i.email}</span>
-                <Badge>{t(`roles.${i.role_code}`)}</Badge>
+              <li key={i.id} className="flex items-center gap-2 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{i.email}</span>
+                  <span className="block text-sm text-soft">{t(`roles.${i.role_code}`)} · {i.expires_at > now ? t('people.until', { day: day(i.expires_at) }) : t('people.over')}</span>
+                </span>
+                {i.expires_at > now && <Button variant="outline" aria-label={`${t('people.share')}: ${i.email}`} onClick={() => setSharing(i)}><Share2 aria-hidden /><span className="max-sm:hidden">{t('people.share')}</span></Button>}
                 <Button variant="ghost" size="icon" aria-label={`${t('people.cancelInvite')}: ${i.email}`} onClick={async () => {
                   const { error } = await client.rpc('cancel_invite', { p_invite: i.id });
                   if (error) toast.error(errorText(t, error));
@@ -123,7 +130,8 @@ export function People() {
           </ul>
         </Card>
       )}
-      {inviting && <InviteSheet onClose={() => { setInviting(false); void load(); }} />}
+      {inviting && <InviteSheet onClose={() => setInviting(false)} onInvited={(invite) => { setInviting(false); setSharing(invite); void load(); }} />}
+      {sharing && <ShareSheet invite={sharing} onClose={() => setSharing(null)} />}
       {removing && (
         <Sheet open onOpenChange={() => setRemoving(null)} title={t('people.removeTitle', { name: removing.full_name })} description={t('people.removeText')}>
           <div className="grid grid-cols-2 gap-3">
@@ -136,7 +144,7 @@ export function People() {
   );
 }
 
-function InviteSheet({ onClose }: { onClose: () => void }) {
+function InviteSheet({ onClose, onInvited }: { onClose: () => void; onInvited: (invite: { id: string; email: string; role_code: string }) => void }) {
   const { t } = useTranslation();
   const farm = useFarm();
   const { client } = useSession();
@@ -148,11 +156,10 @@ function InviteSheet({ onClose }: { onClose: () => void }) {
       <form className="grid gap-4" onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
-        const { error } = await client.rpc('invite_member', { p_farm: farm.id, p_email: email, p_role: role });
+        const { data, error } = await client.rpc('invite_member', { p_farm: farm.id, p_email: email, p_role: role });
         setBusy(false);
         if (error) return void toast.error(errorText(t, error));
-        toast.success(t('people.invited', { email }), { duration: 8000 });
-        onClose();
+        onInvited({ id: data as string, email: email.trim().toLowerCase(), role_code: role });
       }}>
         <Field label={t('auth.email')}>{(p) => <Input {...p} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
         <Field label={t('people.role')}>
@@ -160,6 +167,33 @@ function InviteSheet({ onClose }: { onClose: () => void }) {
         </Field>
         <Button type="submit" size="lg" busy={busy}>{t('people.sendInvite')}</Button>
       </form>
+    </Sheet>
+  );
+}
+
+/** The link goes to the person the way people here already talk: WhatsApp, SMS or any other app. */
+function ShareSheet({ invite, onClose }: { invite: { id: string; email: string; role_code: string }; onClose: () => void }) {
+  const { t } = useTranslation();
+  const farm = useFarm();
+  const link = inviteLink(invite.id);
+  const text = t('people.shareText', { farm: farm.name, role: t(`roles.${invite.role_code}`) });
+  return (
+    <Sheet open onOpenChange={onClose} title={t('people.shareTitle')} description={t('people.shareHow', { email: invite.email })}>
+      <div className="grid gap-3">
+        <Input readOnly aria-label={t('people.link')} value={link} onFocus={(e) => e.target.select()} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Button size="lg" asChild>
+            <a href={`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`} target="_blank" rel="noreferrer"><MessageCircle aria-hidden />WhatsApp</a>
+          </Button>
+          <Button variant="outline" size="lg" onClick={async () => {
+            await navigator.clipboard.writeText(link);
+            toast.success(t('people.copied'));
+          }}><Copy aria-hidden />{t('people.copy')}</Button>
+          {'share' in navigator && (
+            <Button variant="outline" size="lg" className="sm:col-span-2" onClick={() => void navigator.share({ text, url: link }).catch(() => undefined)}><Share2 aria-hidden />{t('people.shareOther')}</Button>
+          )}
+        </div>
+      </div>
     </Sheet>
   );
 }

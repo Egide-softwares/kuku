@@ -26,13 +26,25 @@ The demo accounts are listed at the top of [supabase/seed.sql](supabase/seed.sql
 
 `pnpm backend:down` stops the services and keeps the data. `pnpm backend:reset` **deletes all local data** and starts again. `pnpm backend:logs` follows the logs. `pnpm backup` saves everything to `backups/` now, which also happens every night.
 
+## Who may sign up
+
+Two settings in `.env` decide it, and the server enforces them. Run `pnpm backend:up` after a change; it keeps the data.
+
+| Setting | What it does |
+| --- | --- |
+| `ALLOW_NEW_FARMS` | `false`, the default: only invited people get an account. `true`: anybody may create an account and start a farm |
+| `FARM_OWNERS` | Email addresses, with commas between them, that may create an account and a farm even when new farms are closed. Put the first owner here |
+
+- People who were invited to a farm can always sign up. Under People the owner gets a link to send by WhatsApp or any other app. It works for one email address, once, for 14 days. Whoever signs up from it is in the farm as soon as they confirm their email.
+- The owner of a farm can always add another one under My farms, and one person can be in several farms with a different role in each. Managers and workers can only start a farm of their own when new farms are open.
+
 ## Checks
 
 | Command | What it checks |
 | --- | --- |
 | `pnpm lint`, `pnpm typecheck` | Code |
 | `pnpm test` | Live count, dates, high-death rule, egg arithmetic, breed and feed targets, withdrawal dates, alert texts, the cleaning checklist, the formulas of the reports, CSV |
-| `pnpm test:db` | Every role against every table, and every database rule |
+| `pnpm test:db` | Every role against every table, every database rule, and who may sign up |
 | `pnpm test:sync` | What each role's device receives, the acceptance tests, a day and a treatment offline, feed stock, alerts, farm care, one week in Reports against paper records, two-step login, an encrypted push message from start to end, and photo access on real sync clients |
 | `pnpm test:e2e` | The acceptance tests, a worker's day, eggs, tasks, plans, treatments, feed, alerts, farm care, reports and their files, filters on a farm with three years of records, two-step login and the main journeys in Chrome, phone size |
 | `pnpm backup:test` | Makes a backup, restores it into a second, empty backend and compares every table, report and photo. Takes about a minute and removes the second backend again |
@@ -128,12 +140,14 @@ Guides: [training.md](docs/training.md) for each role and for the weeks beside t
 - The server keeps `empty_since` on each house, because a worker's phone holds no past placements. A used house becomes "ready" through its checklist, not by choosing it.
 - A phone holds daily records of open batches only. When an owner or manager picks a period with older batches in it, the Eggs and house pages fetch theirs, which needs internet once.
 - Litter can also be "checked", to record its condition without changing it. Manure that is still stored has no destination yet.
-- People join by invitation: the owner invites an email address, the person signs up with it and accepts.
+- People join by invitation: the owner invites an email address and sends the link. Somebody who already has an account signs in and accepts.
 - A removed person's phone may connect once more, only to report waiting records and then clear itself. A phone that never reconnects keeps its copy, as the plan accepts.
 - Phone numbers are not synced. They are read online, by owners and managers.
 
 ## Known limits
 
+- An invitation is sent by the owner, as a link. The server does not email it.
+- Reports cover one farm at a time, also for somebody with several.
 - The PIN on a shared phone keeps people's records apart. It does not encrypt the data.
 - Photos can be added to the daily record and to vet advice only. Seeing one again later needs internet.
 - No SMS, by the owner's choice. A person without push messages sees alerts only when they open the app.

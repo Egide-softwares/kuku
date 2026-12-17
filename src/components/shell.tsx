@@ -1,8 +1,8 @@
 import { useQuery } from '@powersync/react';
-import { Bell, CalendarCheck, ChartColumn, CircleCheck, ClipboardPen, CloudOff, CloudUpload, Egg, HeartPulse, House, LayoutGrid, Layers, ListChecks, Settings, SprayCan, TriangleAlert, Users, Wheat, type LucideIcon } from 'lucide-react';
+import { Bell, CalendarCheck, ChartColumn, ChevronsUpDown, CircleCheck, ClipboardPen, CloudOff, CloudUpload, Egg, HeartPulse, House, LayoutGrid, Layers, ListChecks, Settings, SprayCan, TriangleAlert, Users, Wheat, type LucideIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMatch, useNavigate, Link, NavLink, Outlet } from 'react-router';
+import { useLocation, useMatch, useNavigate, Link, NavLink, Outlet } from 'react-router';
 import { useUnread } from '@/data/alerts';
 import { useFarm } from '@/data/farm';
 import { useSync, type SyncState } from '@/data/queries';
@@ -50,11 +50,21 @@ export function Shell() {
   // A push message was tapped while the app was open.
   useEffect(() => {
     const open = (e: MessageEvent<{ open?: string }>) => {
-      if (e.data?.open) void navigate(new URL(e.data.open).pathname);
+      const url = e.data?.open && new URL(e.data.open);
+      if (url) void navigate(url.pathname + url.search);
     };
     navigator.serviceWorker?.addEventListener('message', open);
     return () => navigator.serviceWorker?.removeEventListener('message', open);
   }, [navigate]);
+  // ... or this is the page it opened. It names its farm.
+  const { search, pathname } = useLocation();
+  const { choose, all } = farm;
+  useEffect(() => {
+    const from = new URLSearchParams(search).get('farm');
+    if (!from) return;
+    if (all.some((f) => f.id === from)) choose(from);
+    void navigate(pathname, { replace: true });
+  }, [search, pathname, choose, all, navigate]);
   const items = [
     { to: '/', icon: LayoutGrid, label: t('nav.home'), show: true },
     { to: '/houses', icon: House, label: t('nav.houses'), show: true },
@@ -97,10 +107,13 @@ export function Shell() {
         </nav>
         <div className="mt-auto grid gap-3">
           <SyncPill className="max-lg:flex-col max-lg:rounded-xl max-lg:px-1 max-lg:py-2 max-lg:text-center max-lg:text-[.7rem] max-lg:leading-tight" />
-          <div className="hidden px-1 lg:block">
-            <p className="truncate font-semibold">{farm.name}</p>
-            <p className="text-sm text-shell-soft">{t(`roles.${farm.role_code}`)}</p>
-          </div>
+          <Link to="/farms" aria-label={`${t('farms.title')}: ${farm.name}`} className="hidden items-center gap-2 rounded-xl px-2 py-1.5 transition hover:bg-veil lg:flex">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{farm.name}</span>
+              <span className="block text-sm text-shell-soft">{t(`roles.${farm.role_code}`)}</span>
+            </span>
+            <ChevronsUpDown className="size-4 shrink-0 text-shell-soft" aria-hidden />
+          </Link>
         </div>
       </aside>
 
@@ -121,7 +134,8 @@ export function Shell() {
         </header>
         {import.meta.env.VITE_APP_STAGE === 'test' && <p className="bg-yolk px-4 py-1 text-center text-sm font-semibold text-yolk-ink">{t('app.test')}</p>}
         <main className={cn('flex-1 md:pb-10', !entering && 'pb-28')}>
-          <Outlet />
+          {/* A new page for each farm, so that nothing typed for one ends up in another. */}
+          <Outlet key={farm.id} />
         </main>
         <nav
           aria-label={t('nav.main')}

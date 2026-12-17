@@ -30,7 +30,7 @@ export function useFormat() {
 /** Turns a server error into words. Our own rules have codes starting with PF. */
 export function errorText(t: (key: string) => string, error: unknown): string {
   const e = error as { code?: string; message?: string };
-  const code = e.code ?? /^(\w{5}):/.exec(e.message ?? '')?.[1];
+  const code = /^(PF\d{3}):/.exec(e.message ?? '')?.[1] ?? e.code ?? /^(\w{5}):/.exec(e.message ?? '')?.[1];
   const key = `errors.${code}`;
   const text = code ? t(key) : key;
   if (text !== key) return text;

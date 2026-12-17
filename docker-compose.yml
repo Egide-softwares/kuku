@@ -57,6 +57,9 @@ services:
       GOTRUE_PASSWORD_MIN_LENGTH: 8
       GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
       GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+      # Asks the database who may create an account: app.before_user_created.
+      GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED: "true"
+      GOTRUE_HOOK_BEFORE_USER_CREATED_URI: pg-functions://postgres/app/before_user_created
       GOTRUE_SMTP_ADMIN_EMAIL: farm@example.test
       GOTRUE_SMTP_SENDER_NAME: Poultry farm
       GOTRUE_SMTP_HOST: mail
@@ -99,7 +102,7 @@ services:
       timeout: 5s
       retries: 40
 
-  # Applies supabase/migrations once each, then exits.
+  # Applies supabase/migrations once each and the sign-up settings every time, then exits.
   migrate:
     image: supabase/postgres:17.6.1.136
     depends_on:
@@ -111,6 +114,8 @@ services:
       PGUSER: postgres
       PGDATABASE: postgres
       PGPASSWORD: ${POSTGRES_PASSWORD}
+      ALLOW_NEW_FARMS: ${ALLOW_NEW_FARMS:-false}
+      FARM_OWNERS: ${FARM_OWNERS:-}
     volumes:
       - ./supabase/migrations:/migrations:ro
       - ./docker/db/migrate.sh:/migrate.sh:ro

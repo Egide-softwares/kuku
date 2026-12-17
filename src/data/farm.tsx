@@ -32,11 +32,11 @@ interface Farm extends Omit<MyFarm, 'settings' | 'permissions'> {
 }
 
 const FarmContext = createContext<Farm | null>(null);
-const CHOSEN = 'pf.farm';
+const CHOSEN = 'pf.farm'; // and a dot and the person: people who share a phone can work in different farms
 
 export function FarmProvider({ fallback, loading, children }: { fallback: ReactNode; loading: ReactNode; children: ReactNode }) {
   const { account } = useSession();
-  const [chosen, setChosen] = useState(() => localStorage.getItem(CHOSEN));
+  const [chosen, setChosen] = useState(() => localStorage.getItem(`${CHOSEN}.${account.userId}`) ?? localStorage.getItem(CHOSEN));
   const { data: farms, isLoading } = useQuery<MyFarm>(
     // Permissions come in the same query, so no screen ever sees a farm without them.
     `SELECT f.id, f.name, f.location, f.time_zone, f.settings, m.role_code,
@@ -55,9 +55,9 @@ export function FarmProvider({ fallback, loading, children }: { fallback: ReactN
   const today = farm ? farmDate(new Date(now), farm.time_zone) : '';
 
   const choose = useCallback((id: string) => {
-    localStorage.setItem(CHOSEN, id);
+    localStorage.setItem(`${CHOSEN}.${account.userId}`, id);
     setChosen(id);
-  }, []);
+  }, [account.userId]);
 
   const value = useMemo<Farm | null>(() => {
     if (!farm) return null;

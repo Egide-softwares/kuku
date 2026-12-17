@@ -82,7 +82,9 @@
     "wrongPin_one": "Code PIN incorrect. Il reste {{count}} essai.",
     "wrongPin_other": "Code PIN incorrect. Il reste {{count}} essais.",
     "pinBlocked": "Trop d'essais incorrects. Connectez-vous avec votre mot de passe.",
-    "removed": "Vous ne faites plus partie de cette ferme. Ses données ont donc été effacées de cet appareil."
+    "removed": "Vous ne faites plus partie de cette ferme. Ses données ont donc été effacées de cet appareil.",
+    "createInvited": "Utilisez l'adresse e-mail invitée par votre ferme. Sans invitation, adressez-vous d'abord au propriétaire de la ferme.",
+    "gotInvite": "Vous avez une invitation ?"
   },
   "welcome": {
     "title": "Bonjour, {{name}}",
@@ -97,7 +99,8 @@
     "createButton": "Créer la ferme",
     "waiting": "Vous attendez une invitation ? Demandez au propriétaire d'inviter {{email}}.",
     "signOut": "Se déconnecter",
-    "check": "Vérifier à nouveau"
+    "check": "Vérifier à nouveau",
+    "closed": "La création de fermes n'est pas ouverte à tous ici. La personne qui gère cette application peut autoriser votre adresse e-mail."
   },
   "home": {
     "morning": "Bonjour, {{name}}",
@@ -484,10 +487,9 @@
     "title": "Équipe",
     "invite": "Inviter",
     "inviteTitle": "Inviter quelqu'un",
-    "inviteText": "La personne crée un compte avec cet e-mail, puis rejoint la ferme depuis son propre téléphone.",
+    "inviteText": "Vous recevez un lien à lui envoyer. Il ne fonctionne que pour cette adresse e-mail, pendant 14 jours.",
     "role": "Rôle",
     "sendInvite": "Créer l'invitation",
-    "invited": "Invitation créée. Demandez à la personne de s'inscrire avec {{email}}.",
     "pending": "Invitations",
     "cancelInvite": "Annuler l'invitation",
     "you": "Vous",
@@ -501,7 +503,17 @@
     "removeText": "L'accès s'arrête tout de suite et les données de la ferme sont effacées de son téléphone à la prochaine connexion. Ses enregistrements restent.",
     "removed": "{{name}} a été retiré de la ferme",
     "call": "Appeler {{name}}",
-    "offline": "Les rôles et les invitations demandent internet."
+    "offline": "Les rôles et les invitations demandent internet.",
+    "until": "valable jusqu'au {{day}}",
+    "over": "n'est plus valable, invitez à nouveau",
+    "share": "Envoyer le lien",
+    "shareTitle": "Envoyer l'invitation",
+    "shareHow": "Envoyez ce lien à {{email}}. La personne choisit un mot de passe, confirme son adresse e-mail et entre dans la ferme.",
+    "link": "Lien d'invitation",
+    "copy": "Copier le lien",
+    "copied": "Lien copié",
+    "shareOther": "Autre application",
+    "shareText": "Rejoignez {{farm}} sur Kuku ({{role}}) :"
   },
   "approvals": {
     "title": "Demandes",
@@ -582,7 +594,6 @@
     "timeZone": "Fuseau horaire",
     "alertPhone": "Téléphone à appeler en cas de forte mortalité",
     "highPct": "Forte mortalité : % des poules en un jour",
-    "switchFarm": "Ferme utilisée",
     "install": "Installer sur ce téléphone",
     "installText": "S'ouvre depuis l'écran d'accueil, en plein écran et sans internet.",
     "installButton": "Installer l'application",
@@ -624,7 +635,9 @@
     "PF025": "Ce bâtiment n'a pas été nettoyé depuis la dernière bande. Terminez d'abord sa liste de nettoyage.",
     "PF026": "Choisissez une période de 400 jours au maximum.",
     "PF027": "Ce jour n'est pas encore passé, ou date de plus de 7 jours.",
-    "PF028": "La bande n'était pas encore dans ce bâtiment ce jour-là."
+    "PF028": "La bande n'était pas encore dans ce bâtiment ce jour-là.",
+    "PF029": "La création de fermes est fermée ici. Demandez à la personne qui gère cette application d'autoriser votre adresse e-mail.",
+    "PF030": "Cette adresse e-mail n'a pas d'invitation en cours. Demandez au propriétaire de la ferme de l'inviter."
   },
   "plans": {
     "title": "Programmes",
@@ -1801,5 +1814,19 @@
     "tooMany": "Seuls les {{count}} plus récents sont affichés. Choisissez une période plus courte pour voir les autres.",
     "nothing_one": "Aucun enregistrement aujourd'hui.",
     "nothing_other": "Aucun enregistrement ces {{count}} derniers jours."
+  },
+  "farms": {
+    "title": "Mes fermes",
+    "text": "Chaque ferme garde ses propres bâtiments, personnes et enregistrements.",
+    "open": "Ouverte",
+    "add": "Ajouter une ferme",
+    "addText": "Vous en serez propriétaire. Vos autres fermes ne changent pas.",
+    "coming": "La ferme se prépare. Elle s'ouvrira toute seule.",
+    "tryAgain": "Réessayer",
+    "linkOver": "Cette invitation n'est plus valable",
+    "linkOverText": "Elle a été utilisée, annulée ou date de plus de 14 jours. Demandez un nouveau lien au propriétaire de la ferme.",
+    "invitedTo": "Rejoindre {{farm}}",
+    "invitedNew": "Votre rôle : {{role}}. Créez votre compte pour entrer dans la ferme.",
+    "invitedKnown": "Votre rôle : {{role}}. Connectez-vous pour rejoindre la ferme."
   }
 }

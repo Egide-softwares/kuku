@@ -23,7 +23,12 @@ const pushKeys = {
 };
 
 if (existsSync('.env')) {
-  const env = readFileSync('.env', 'utf8');
+  let env = readFileSync('.env', 'utf8');
+  if (!/^ALLOW_NEW_FARMS=/m.test(env)) {
+    env = `${env.trimEnd()}\n\n# Who may sign up, see .env.example\nALLOW_NEW_FARMS=false\nFARM_OWNERS=\n`;
+    writeFileSync('.env', env);
+    console.log('Added ALLOW_NEW_FARMS and FARM_OWNERS to .env. New farms are closed until you change them.');
+  }
   if (/^VAPID_PRIVATE_KEY=./m.test(env)) {
     console.log('.env already exists, leaving it as it is.');
   } else {

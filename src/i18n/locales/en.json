@@ -82,7 +82,9 @@
     "wrongPin_one": "Wrong PIN. {{count}} try left.",
     "wrongPin_other": "Wrong PIN. {{count}} tries left.",
     "pinBlocked": "Too many wrong tries. Sign in with your password.",
-    "removed": "You are no longer in this farm, so its data was removed from this device."
+    "removed": "You are no longer in this farm, so its data was removed from this device.",
+    "createInvited": "Use the email address your farm invited. Without an invitation, ask the owner of the farm first.",
+    "gotInvite": "Got an invitation?"
   },
   "welcome": {
     "title": "Hello, {{name}}",
@@ -97,7 +99,8 @@
     "createButton": "Create farm",
     "waiting": "Waiting for an invitation? Ask the owner to invite {{email}}.",
     "signOut": "Sign out",
-    "check": "Check again"
+    "check": "Check again",
+    "closed": "New farms are not open to everybody here. Whoever runs this app can allow your email address."
   },
   "home": {
     "morning": "Good morning, {{name}}",
@@ -484,10 +487,9 @@
     "title": "People",
     "invite": "Invite",
     "inviteTitle": "Invite someone",
-    "inviteText": "They create an account with this email, then join from their own phone.",
+    "inviteText": "You get a link to send them. It works for this email address only, for 14 days.",
     "role": "Role",
     "sendInvite": "Create invitation",
-    "invited": "Invitation created. Ask them to sign up with {{email}}.",
     "pending": "Invitations",
     "cancelInvite": "Cancel invitation",
     "you": "You",
@@ -501,7 +503,17 @@
     "removeText": "Their access stops at once and farm data is wiped from their phone when it next connects. Their records stay.",
     "removed": "{{name}} was removed",
     "call": "Call {{name}}",
-    "offline": "Roles and invitations need internet."
+    "offline": "Roles and invitations need internet.",
+    "until": "valid until {{day}}",
+    "over": "no longer valid, invite again",
+    "share": "Send link",
+    "shareTitle": "Send the invitation",
+    "shareHow": "Send this link to {{email}}. They choose a password, confirm their email and are in the farm.",
+    "link": "Invitation link",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "shareOther": "Another app",
+    "shareText": "Join {{farm}} on Kuku as {{role}}:"
   },
   "approvals": {
     "title": "Approvals",
@@ -582,7 +594,6 @@
     "timeZone": "Time zone",
     "alertPhone": "Phone to call about high deaths",
     "highPct": "High deaths: % of birds in a day",
-    "switchFarm": "Farm in use",
     "install": "Install on this phone",
     "installText": "Opens from the home screen, full screen and without internet.",
     "installButton": "Install app",
@@ -624,7 +635,9 @@
     "PF025": "This house was not cleaned since the last batch. Finish its checklist first.",
     "PF026": "Choose a period of at most 400 days.",
     "PF027": "This day is still to come, or more than 7 days ago.",
-    "PF028": "The batch was not in this house yet on that day."
+    "PF028": "The batch was not in this house yet on that day.",
+    "PF029": "New farms are closed here. Ask whoever runs this app to allow your email address.",
+    "PF030": "This email address has no open invitation. Ask the owner of the farm to invite it."
   },
   "plans": {
     "title": "Plans",
@@ -1801,5 +1814,19 @@
     "tooMany": "Only the newest {{count}} are shown. Choose a shorter period to see the others.",
     "nothing_one": "No records today.",
     "nothing_other": "No records in the last {{count}} days."
+  },
+  "farms": {
+    "title": "My farms",
+    "text": "Each farm keeps its own houses, people and records.",
+    "open": "Open now",
+    "add": "Add a farm",
+    "addText": "You will be its owner. Your other farms stay as they are.",
+    "coming": "Getting the farm ready. It opens by itself.",
+    "tryAgain": "Try again",
+    "linkOver": "This invitation is no longer open",
+    "linkOverText": "It was used, cancelled or is older than 14 days. Ask the owner of the farm for a new link.",
+    "invitedTo": "Join {{farm}}",
+    "invitedNew": "You are invited as {{role}}. Create your account and you are in.",
+    "invitedKnown": "You are invited as {{role}}. Sign in to join."
   }
 }

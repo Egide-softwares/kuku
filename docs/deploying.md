@@ -24,8 +24,15 @@ Every change goes to the test site first: migration, sync streams, app. Only whe
 
 3. Apply the migrations: `supabase link`, then `supabase db push`. They use the Supabase CLI's own history table. Check that the `pg_cron` jobs `refresh-windows`, `check-alerts`, `tidy-alerts` and `refresh-care`, and the private storage bucket `photos` exist afterwards.
 4. Under Authentication: keep email confirmation on, set the minimum password length to 8, set the site URL and the redirect URLs to the app's address, and connect an SMTP provider. The built-in mail service is only meant for trying things out.
-5. Two-step login: under Authentication, Multi-factor, allow authenticator apps (TOTP) to be enrolled and verified.
-6. Turn on the host's daily backups too. They are a second safety net only: [Supabase's backups do not contain the photos](https://supabase.com/docs/guides/platform/backups), so step 5 below is needed as well.
+5. Who may sign up: under Authentication, Hooks, turn on "Before user created" with the Postgres function `app.before_user_created`. Then set the same two values as in `.env`, see the README, in the SQL editor. New farms are closed until you do:
+
+   ```sql
+   select app.set_sign_up('false', 'first.owner@example.com');
+   ```
+
+   With the Docker services of this repository `ALLOW_NEW_FARMS` and `FARM_OWNERS` in `.env` do both.
+6. Two-step login: under Authentication, Multi-factor, allow authenticator apps (TOTP) to be enrolled and verified.
+7. Turn on the host's daily backups too. They are a second safety net only: [Supabase's backups do not contain the photos](https://supabase.com/docs/guides/platform/backups), so step 5 below is needed as well.
 
 ## 2. PowerSync
 
@@ -87,7 +94,7 @@ The app shows the last backup under Sync, and alerts the owner when none has wor
 
 `pnpm backup:test` tries all of this on your computer, beside the normal local backend, and compares every table, every report and every photo. Run it after each change to the database. For a real restore:
 
-1. Create a new Supabase project and do steps 1.2 to 1.5, with the app version the backup was made with (`version` in its `manifest.json` is the last migration).
+1. Create a new Supabase project and do steps 1.2 to 1.6, with the app version the backup was made with (`version` in its `manifest.json` is the last migration).
 2. Run the backup container once with the new project's addresses: `docker run --rm … kuku-backup node restore.ts latest`. It refuses a database that already holds a farm.
 3. Connect PowerSync to the new database, and build the app with the new addresses.
 4. Everybody signs in again, with their old password and second step. Records that were still waiting on a phone belong to the old address: before switching, let every phone sync if the old server still answers.

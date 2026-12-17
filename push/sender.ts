@@ -10,7 +10,7 @@ interface Push {
   endpoint: string;
   p256dh: string;
   auth: string;
-  payload: { id: string; kind: 'alert' | 'escalation' | 'test'; metric: string; params: AlertParams; language: string | null };
+  payload: { id: string; kind: 'alert' | 'escalation' | 'test'; metric: string; params: AlertParams; language: string | null; farm_id: string; /** Only for somebody with several farms. */ farm: string | null };
 }
 
 const need = (name: string) => {
@@ -38,12 +38,13 @@ async function call<T>(name: string, body: object): Promise<T> {
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
-function message({ id, kind, metric, params, language }: Push['payload']) {
+function message({ id, kind, metric, params, language, farm_id, farm }: Push['payload']) {
   const lang = language ?? 'en';
   const t = i18next.getFixedT(lang);
-  if (kind === 'test') return { tag: id, title: t('push.testTitle'), body: t('push.testText'), url: '/alerts' };
+  if (kind === 'test') return { tag: id, title: t('push.testTitle'), body: t('push.testText'), url: `/alerts?farm=${farm_id}` };
   const { title, text } = alertText(t, lang, metric, params);
-  return { tag: id, title: kind === 'escalation' ? t('alerts.escalated', { title }) : title, body: text, url: metric === 'approval_needed' ? '/approvals' : '/alerts' };
+  const words = kind === 'escalation' ? t('alerts.escalated', { title }) : title;
+  return { tag: id, title: farm ? `${farm}: ${words}` : words, body: text, url: `${metric === 'approval_needed' ? '/approvals' : '/alerts'}?farm=${farm_id}` };
 }
 
 async function deliver(push: Push): Promise<'sent' | 'gone' | 'later'> {

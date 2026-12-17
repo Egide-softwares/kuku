@@ -15,7 +15,7 @@
   },
   "scripts": {
     "setup": "node scripts/setup-env.mjs",
-    "backend:up": "node scripts/setup-env.mjs && docker compose up -d --wait db auth storage mail && docker compose up migrate && docker compose up -d",
+    "backend:up": "node scripts/setup-env.mjs && docker compose up -d --wait db auth storage mail && docker compose up migrate && docker compose up -d --build",
     "backend:down": "docker compose down",
     "backend:reset": "docker compose down -v && pnpm backend:up && pnpm seed",
     "backend:logs": "docker compose logs -f --tail=100",

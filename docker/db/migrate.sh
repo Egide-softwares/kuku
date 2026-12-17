@@ -24,3 +24,11 @@ for file in /migrations/*.sql; do
     -c "insert into supabase_migrations.schema_migrations (version, name) values ('$version', '${base#*_}')"
 done
 echo "Migrations are up to date."
+
+# Who may sign up, from .env.
+run -v allow="$ALLOW_NEW_FARMS" -v owners="$FARM_OWNERS" <<'SQL'
+select app.set_sign_up(:'allow', :'owners') \g /dev/null
+SQL
+run -tAc "select case when allow_new_farms then 'Sign-up: open. Anybody may create a farm.'
+  when farm_owners = '{}' and not exists (select 1 from public.farms) then 'Sign-up: closed, and nobody can create the first farm yet. Put your email in FARM_OWNERS in .env.'
+  else 'Sign-up: by invitation, plus ' || cardinality(farm_owners) || ' address(es) in FARM_OWNERS.' end from app.sign_up"

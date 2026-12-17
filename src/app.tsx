@@ -16,10 +16,12 @@ import { ChoosePerson, NewPassword, SignIn } from './features/auth';
 import { OpenBatch } from './features/batch-form';
 import { BatchPage, Batches } from './features/batches';
 import { Feed } from './features/feed';
+import { Farms } from './features/farms';
 import { Health } from './features/health';
 import { History } from './features/history';
 import { Home } from './features/home';
 import { HousePage, Houses } from './features/houses';
+import { Invited, invitedBy } from './features/invited';
 import { People } from './features/people';
 import { DailyRecord } from './features/daily';
 import { CollectEggs, Eggs } from './features/eggs';
@@ -34,10 +36,12 @@ import { deviceLanguage } from './i18n';
 import { needsCode } from './lib/two-step';
 import { activeAccount, adoptGuestSession, guest, listAccounts, lock, type Account } from './lib/accounts';
 
-type Screen = { at: 'start' } | { at: 'code'; recovery: boolean } | { at: 'choose'; notice?: string } | { at: 'sign-in'; email?: string; notice?: string } | { at: 'new-password' } | { at: 'app'; account: Account };
+type Screen = { at: 'start' } | { at: 'invited'; invite: string } | { at: 'code'; recovery: boolean } | { at: 'choose'; notice?: string } | { at: 'sign-in'; email?: string; notice?: string } | { at: 'new-password' } | { at: 'app'; account: Account };
 
 function firstScreen(): Screen {
   if (/access_token=|error_description=/.test(location.hash)) return { at: 'start' }; // a link from an email
+  const invite = invitedBy(location.hash);
+  if (invite) return { at: 'invited', invite };
   const account = activeAccount();
   if (account) return { at: 'app', account };
   return listAccounts().length ? { at: 'choose' } : { at: 'sign-in' };
@@ -47,6 +51,24 @@ export function App() {
   const { i18n } = useTranslation();
   const [screen, setScreen] = useState<Screen>(firstScreen);
   const enter = useCallback((account: Account) => setScreen({ at: 'app', account }), []);
+
+  const join = useCallback((account: Account) => {
+    history.replaceState(null, '', '/farms'); // where their invitation waits
+    enter(account);
+  }, [enter]);
+  const leaveInvite = useCallback(() => {
+    history.replaceState(null, '', '/');
+    setScreen(firstScreen());
+  }, []);
+  // An invitation link opened in a tab that already shows the app.
+  useEffect(() => {
+    const look = () => {
+      const invite = invitedBy(location.hash);
+      if (invite) setScreen({ at: 'invited', invite });
+    };
+    window.addEventListener('hashchange', look);
+    return () => window.removeEventListener('hashchange', look);
+  }, []);
 
   // Each person has their own language. Without a person it is the device's.
   const person = screen.at === 'app' ? screen.account.userId : undefined;
@@ -86,6 +108,7 @@ export function App() {
         <EnterCode onBack={() => setScreen({ at: 'sign-in' })} onDone={async () => (screen.recovery ? setScreen({ at: 'new-password' }) : enter(await adoptGuestSession()))} />
       )}
       {screen.at === 'new-password' && <NewPassword onDone={enter} />}
+      {screen.at === 'invited' && <Invited key={screen.invite} id={screen.invite} onDone={join} onLeave={leaveInvite} />}
       {screen.at === 'choose' && <ChoosePerson notice={screen.notice} onDone={enter} onOther={(email) => setScreen({ at: 'sign-in', email })} />}
       {screen.at === 'sign-in' && (
         <SignIn key={screen.email} email={screen.email} notice={screen.notice} onDone={enter} onBack={listAccounts().length ? () => setScreen({ at: 'choose' }) : undefined} />
@@ -115,6 +138,7 @@ export function App() {
                   <Route path="health" element={<Allowed to="house.all"><Health /></Allowed>} />
                   <Route path="plans" element={<Allowed to="house.all"><Plans /></Allowed>} />
                   <Route path="plans/:id" element={<Allowed to="house.all"><PlanPage /></Allowed>} />
+                  <Route path="farms" element={<Farms />} />
                   <Route path="people" element={<Allowed to="house.manage"><People /></Allowed>} />
                   <Route path="approvals" element={<Allowed to="batch.close.request"><Approvals /></Allowed>} />
                   <Route path="reports" element={<Allowed to="reports.view"><Reports /></Allowed>} />

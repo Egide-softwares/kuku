@@ -108,7 +108,7 @@ it('delivers an encrypted push message that only this phone can read', async () 
     const read = () => received.filter((r) => r.url === `/${path}`).map((r) => decrypt(Buffer.from(r.body, 'base64'), phone, publicKey, auth));
     await until(() => read().some((m) => m.title === 'Messages work'), 'the test message arrived');
     expect(read().map((m) => m.title)).toContain('Messages work');
-    expect(read().find((m) => m.title === 'Messages work')!.url).toBe('/alerts');
+    expect(read().find((m) => m.title === 'Messages work')!.url).toBe(`/alerts?farm=${run.id('F1')}`);
     expect(received[0]!.authorization).toMatch(/^vapid t=/);
     expect(Buffer.from(received[0]!.body, 'base64').includes('Messages work')).toBe(false);
     await until(() => rows(`select 1 from push_subscriptions where user_id = '${manager.userId}'`).length === 1, 'the phone that is gone was forgotten');
