@@ -1,7 +1,15 @@
 // Creates .env for local development with secrets that exist only on this machine. An .env from an earlier
 // version keeps everything it has and only gets what is missing.
+// For a server: node scripts/setup-env.mjs --production https://farm.example.com
 import { createECDH, createHmac, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
+const production = process.argv.indexOf('--production');
+const site = production > 0 ? process.argv[production + 1]?.replace(/\/+$/, '') : undefined;
+if (production > 0 && !/^https?:\/\/[^/\s]+$/.test(site ?? '')) {
+  console.error('Give the address of the app, for example: --production https://farm.example.com');
+  process.exit(1);
+}
 
 const b64 = (value) => Buffer.from(value).toString('base64url');
 const secret = randomBytes(32).toString('hex');
@@ -23,6 +31,10 @@ const pushKeys = {
 };
 
 if (existsSync('.env')) {
+  if (site) {
+    console.error('.env already exists and was not changed. Its secrets belong to the data on this server.');
+    process.exit(1);
+  }
   let env = readFileSync('.env', 'utf8');
   if (!/^ALLOW_NEW_FARMS=/m.test(env)) {
     env = `${env.trimEnd()}\n\n# Who may sign up, see .env.example\nALLOW_NEW_FARMS=false\nFARM_OWNERS=\n`;
@@ -48,8 +60,32 @@ const values = {
   ...pushKeys,
 };
 
-const env = readFileSync('.env.example', 'utf8').replace(/^([A-Z_]+)=$/gm, (line, key) =>
+let env = readFileSync('.env.example', 'utf8').replace(/^([A-Z_]+)=$/gm, (line, key) =>
   key in values ? `${key}=${values[key]}` : line,
 );
+if (site) {
+  // The addresses and tools of a development machine go, and what docker-compose.prod.yml asks for comes in.
+  env = env.replace(/^# Local development only.*\n/, '').replace(/^COMPOSE_PROJECT_NAME=.*$/m, 'COMPOSE_PROJECT_NAME=kuku\nCOMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml')
+    .replace(/^VITE_(SUPABASE_URL|SUPABASE_ANON_KEY|POWERSYNC_URL|DEBUG_TOOLS)=.*\n/gm, '').replace(/^# Shows the local database inspector.*\n/m, '');
+  env = `${env.trimEnd()}
+
+# The public address of the app, without a slash at the end
+SITE_URL=${site}
+# Port on 127.0.0.1 that the nginx of the server passes requests to
+WEB_PORT=8080
+
+# Mail server for confirmations and password resets. SMTP_FROM is the sender, and the contact for push services.
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=
+
+# Nightly backup into ./backups: when, and how many days to keep
+BACKUP_AT=02:00
+BACKUP_TIME_ZONE=Africa/Kigali
+BACKUP_KEEP=14
+`;
+}
 writeFileSync('.env', env, { mode: 0o600 });
-console.log('Wrote .env with fresh local secrets.');
+console.log(site ? `Wrote .env for ${site}. Fill in the mail server and FARM_OWNERS.` : 'Wrote .env with fresh local secrets.');

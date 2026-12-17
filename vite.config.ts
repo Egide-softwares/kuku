@@ -43,6 +43,8 @@ export default defineConfig({
         globIgnores: ['**/pdf-*', '**/mc-wa-sqlite*', '**/wa-sqlite-async*', '**/{AccessHandlePool,IDBBatchAtomic,Memory,OPFSWriteAhead}VFS-*'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: '/index.html',
+        // On a server these share the app's address. A link from an email must reach them, not the cached app.
+        navigateFallbackDenylist: [/^\/(auth|rest|storage|powersync)\//],
         importScripts: ['push-sw.js'],
       },
     }),

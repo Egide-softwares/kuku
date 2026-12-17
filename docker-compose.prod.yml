@@ -1,0 +1,70 @@
+# What a real server changes in docker-compose.yml: public addresses, a real mail server, and the app itself.
+# .env names both files in COMPOSE_FILE, so plain `docker compose` commands use them. See docs/deployment.md.
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  db: *logging
+  storage: *logging
+  migrate: *logging
+  rest: *logging
+  gateway: *logging
+  powersync: *logging
+
+  auth:
+    <<: *logging
+    environment:
+      API_EXTERNAL_URL: ${SITE_URL:?Set SITE_URL in .env}/auth/v1
+      GOTRUE_SITE_URL: ${SITE_URL}
+      GOTRUE_URI_ALLOW_LIST: ${SITE_URL}/**
+      GOTRUE_JWT_ISSUER: ${SITE_URL}/auth/v1
+      GOTRUE_RATE_LIMIT_HEADER: X-Client-IP
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 100
+      GOTRUE_SMTP_MAX_FREQUENCY: 60s
+      GOTRUE_SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST in .env}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT:-587}
+      GOTRUE_SMTP_USER: ${SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${SMTP_PASSWORD:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_FROM:?Set SMTP_FROM in .env}
+      GOTRUE_SMTP_SENDER_NAME: Kuku
+
+  # Only for development. It starts when it is asked for by name.
+  mail:
+    profiles: [dev]
+
+  push:
+    <<: *logging
+    environment:
+      VAPID_SUBJECT: mailto:${SMTP_FROM}
+      PUSH_TEST_URL: ""
+
+  backup:
+    <<: *logging
+    environment:
+      BACKUP_AT: ${BACKUP_AT:-02:00}
+      BACKUP_TIME_ZONE: ${BACKUP_TIME_ZONE:-Africa/Kigali}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+
+  web:
+    <<: *logging
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${SITE_URL}
+        VITE_SUPABASE_ANON_KEY: ${ANON_KEY}
+        VITE_POWERSYNC_URL: ${SITE_URL}/powersync
+        VITE_VAPID_PUBLIC_KEY: ${VITE_VAPID_PUBLIC_KEY}
+        VITE_APP_STAGE: ${VITE_APP_STAGE:-}
+    restart: unless-stopped
+    depends_on: [gateway, powersync]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
