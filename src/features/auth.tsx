@@ -18,14 +18,16 @@ export function AuthFrame({ children, notice }: { children: ReactNode; /** The k
     <div className="relative grid grid-cols-1 min-h-dvh hero lg:grid-cols-[1fr_minmax(32rem,44%)]">
       <div className="relative flex flex-col justify-between overflow-hidden p-6 pt-[max(1.5rem,env(safe-area-inset-top))] text-shell-ink lg:p-12">
         <Logo />
-        <p className="relative z-10 mt-6 max-w-lg font-display text-3xl leading-tight font-bold text-balance lg:mt-0 lg:text-6xl">{t('app.tagline')}</p>
-        {/* The egg from the icon, large */}
-        <div aria-hidden className="absolute -top-28 -right-24 hidden h-[36rem] w-[27rem] -rotate-12 rounded-[50%_50%_50%_50%/60%_60%_40%_40%] bg-[#fbf6ea] lg:block">
-          <div className="absolute bottom-28 left-1/2 size-52 -translate-x-1/2 rounded-full bg-[#ffc832]" />
+        {/* The egg from the icon, whole, in the room that is left above the words */}
+        <div aria-hidden className="hidden min-h-0 flex-1 place-content-center py-10 [container-type:size] lg:grid">
+          <div className="grid aspect-[3/4] h-[min(100cqh,30rem,110cqw)] rotate-12 place-items-center rounded-[50%_50%_50%_50%/60%_60%_40%_40%] bg-[#fbf6ea] pt-[12%] shadow-[0_2.5rem_5rem_-1.5rem_rgb(0_0_0/.35)]">
+            <div className="aspect-square w-[54%] rounded-full bg-[#ffc832]" />
+          </div>
         </div>
+        <p className="mt-6 max-w-lg font-display text-3xl leading-tight font-bold text-balance lg:mt-0 lg:text-5xl xl:text-6xl">{t('app.tagline')}</p>
       </div>
       <LanguageSwitch className="absolute top-[max(1.25rem,env(safe-area-inset-top))] right-5 z-10 lg:top-8 lg:right-8" />
-      <main className="rounded-t-3xl bg-bg text-ink px-5 py-8 sm:px-10 lg:grid lg:content-center lg:rounded-none lg:rounded-l-[2.5rem] lg:px-16">
+      <main className="rounded-t-3xl bg-bg text-ink px-5 py-8 sm:px-10 lg:grid lg:content-center lg:rounded-none lg:rounded-l-[2.5rem] lg:px-16 lg:py-24">
         <div className="mx-auto grid w-full max-w-md gap-6">
           {notice && <p role="alert" className="rounded-xl bg-warn-tint p-4 font-medium text-warn">{t(notice)}</p>}
           {children}
