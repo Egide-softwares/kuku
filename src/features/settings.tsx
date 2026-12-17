@@ -9,7 +9,8 @@ import { useFarm } from '@/data/farm';
 import { usePhotosOnlyHere } from '@/data/photos';
 import { useSync } from '@/data/queries';
 import { useSession } from '@/data/session';
-import { languages } from '@/i18n';
+import { useLanguage } from '@/data/language';
+import { languages, type Language } from '@/i18n';
 import { setPin } from '@/lib/accounts';
 import { errorText } from '@/lib/format';
 import { isInstalled, isIos, useInstall } from '@/lib/install';
@@ -18,7 +19,8 @@ import { applyTheme, readTheme, type Theme } from '@/lib/theme';
 import { TwoStepCard } from './two-step';
 
 export function Settings({ onSwitch }: { onSwitch: () => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const { language, choose } = useLanguage();
   const farm = useFarm();
   const { account, remember, client, wipe } = useSession();
   const { waiting, rejected } = useSync();
@@ -85,11 +87,9 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
               <Segmented label={t('settings.theme')} value={theme} onChange={(v) => { setTheme(v); applyTheme(v); }}
                 options={(['system', 'light', 'dark'] as const).map((v) => ({ value: v, label: t(`settings.themes.${v}`) }))} />
             </div>
-            {languages.length > 1 && (
-              <Field label={t('settings.language')}>
-                {(p) => <Select {...p} value={i18n.language} onChange={(e) => { void i18n.changeLanguage(e.target.value); void client.from('profiles').update({ language: e.target.value }).eq('id', farm.userId); }}>{languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}</Select>}
-              </Field>
-            )}
+            <Field label={t('settings.language')}>
+              {(p) => <Select {...p} value={language} onChange={(e) => choose(e.target.value as Language)}>{languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}</Select>}
+            </Field>
             {farm.all.length > 1 && (
               <Field label={t('settings.switchFarm')}>
                 {(p) => <Select {...p} value={farm.id} onChange={(e) => farm.choose(e.target.value)}>{farm.all.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>}

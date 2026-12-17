@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 export const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-[1.15em] [&_svg]:shrink-0',
+  'inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-xl text-center leading-tight font-semibold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-[1.15em] [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -16,7 +16,7 @@ export const buttonVariants = cva(
         ghost: 'hover:bg-sunken',
         danger: 'bg-danger-tint text-danger hover:brightness-95',
       },
-      size: { sm: 'h-9 px-3 text-sm', md: 'h-11 px-4', lg: 'h-14 px-6 text-lg', icon: 'size-11' },
+      size: { sm: 'min-h-9 px-3 py-1 text-sm', md: 'min-h-11 px-4 py-1.5', lg: 'min-h-14 px-6 py-2 text-lg', icon: 'size-11' },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
   },
@@ -169,7 +169,7 @@ export const Segmented = <T extends string>({ value, onChange, options, label }:
         role="radio"
         aria-checked={value === o.value}
         onClick={() => onChange(o.value)}
-        className="h-11 min-w-fit flex-1 rounded-xl px-2.5 font-semibold text-soft transition aria-checked:bg-card sm:px-4 aria-checked:text-ink aria-checked:shadow-sm"
+        className="h-11 min-w-fit flex-1 rounded-xl px-2.5 font-semibold whitespace-nowrap text-soft transition aria-checked:bg-card sm:px-4 aria-checked:text-ink aria-checked:shadow-sm"
       >
         {o.label}
       </button>

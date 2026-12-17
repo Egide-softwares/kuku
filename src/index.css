@@ -103,6 +103,8 @@
 }
 
 @layer base {
+  /* One column that never grows wider than the page, however long the words. */
+  .grid { grid-template-columns: minmax(0, 1fr); }
   * {
     @apply border-line outline-ring;
   }

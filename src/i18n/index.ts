@@ -4,25 +4,30 @@ import en from './locales/en.json';
 import fr from './locales/fr.json';
 import rw from './locales/rw.json';
 
-// Kinyarwanda and French are ready to be filled in. A language is offered as soon as its file has text;
-// anything missing falls back to English.
 const files = { rw, en, fr };
-const names: Record<string, string> = { rw: 'Ikinyarwanda', en: 'English', fr: 'Français' };
-export const languages = Object.entries(files)
-  .filter(([, text]) => Object.keys(text).length > 0)
-  .map(([code]) => ({ code, name: names[code]! }));
+export type Language = keyof typeof files;
+export const languages: { code: Language; name: string }[] = [
+  { code: 'rw', name: 'Ikinyarwanda' },
+  { code: 'en', name: 'English' },
+  { code: 'fr', name: 'Français' },
+];
+export const asLanguage = (code: string | null | undefined) => languages.find((l) => l.code === code)?.code;
 
+// The device has its own language, for the screens before anybody signs in. Each person has theirs: see
+// data/language.ts. Until one is chosen here, the device follows the browser.
+const KEY = 'pf.lang';
+export const deviceLanguage = (): Language =>
+  asLanguage(localStorage.getItem(KEY)) ?? navigator.languages.map((l) => asLanguage(l.slice(0, 2))).find(Boolean) ?? 'en';
+export const setDeviceLanguage = (language: Language) => localStorage.setItem(KEY, language);
+
+const applyLang = (lng: string) => { document.documentElement.lang = lng; };
+i18n.on('languageChanged', applyLang);
 void i18n.use(initReactI18next).init({
   resources: Object.fromEntries(Object.entries(files).map(([code, translation]) => [code, { translation }])),
-  lng: localStorage.getItem('pf.lang') ?? 'en',
+  lng: deviceLanguage(),
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 });
-const applyLang = (lng: string) => {
-  document.documentElement.lang = lng;
-  localStorage.setItem('pf.lang', lng);
-};
 applyLang(i18n.language);
-i18n.on('languageChanged', applyLang);
 
 export default i18n;

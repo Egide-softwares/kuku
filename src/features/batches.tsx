@@ -52,7 +52,7 @@ export function Batches() {
                     <span className="block truncate text-sm text-soft">{[b.breed, b.houses].filter(Boolean).join(' · ')}</span>
                   </span>
                   <ChevronRight className="size-5 text-soft sm:order-last" aria-hidden />
-                  <span className="col-span-2 grid grid-cols-3 gap-3 border-t pt-3 sm:col-span-3 sm:border-t-0 sm:pt-0">
+                  <span className="col-span-2 flex flex-wrap justify-between gap-3 border-t pt-3 sm:grid sm:grid-cols-3 sm:col-span-3 sm:border-t-0 sm:pt-0">
                     <Figure label={t('home.live')} value={format.number(b.live)} />
                     <Figure label={t('batches.age')} value={t('batches.weeks', { count: ageOf(b.hatch_date!, b.closed_date ?? farm.today).weeks })} />
                     <Figure label={t('batches.mortality')} value={mortality(b)} />
@@ -73,7 +73,7 @@ const mortality = (b: BatchView) => (b.placed ? `${((b.died / b.placed) * 100).t
 const Figure = ({ label, value, testId }: { label: string; value: ReactNode; testId?: string }) => (
   <span className="block">
     <span className="block text-sm text-soft">{label}</span>
-    <span className="num block font-display text-lg whitespace-nowrap sm:text-xl font-bold" data-testid={testId}>{value}</span>
+    <span className="num block font-display text-lg leading-tight sm:text-xl font-bold" data-testid={testId}>{value}</span>
   </span>
 );
 
@@ -146,7 +146,7 @@ export function BatchPage() {
               <DeathsChart batchId={id} />
             </Card>
             <Card>
-              <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-bold">{t('batches.details')}</h2>
                 {manage && <Button variant="ghost" size="sm" onClick={() => setSheet('dates')}><CalendarClock aria-hidden />{t('batches.fixDates')}</Button>}
               </div>

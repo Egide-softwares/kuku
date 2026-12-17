@@ -2,18 +2,20 @@ import { ArrowLeft, ChevronRight, Lock, MailCheck, UserPlus } from 'lucide-react
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Logo } from '@/components/shell';
+import { LanguageSwitch } from '@/components/language-switch';
 import { NumberPad } from '@/components/number-pad';
 import { Button, Field, Input } from '@/components/ui';
 import { activate, adoptGuestSession, checkPin, guest, listAccounts, MAX_WRONG_PINS, type Account } from '@/lib/accounts';
+import { deviceLanguage } from '@/i18n';
 import { errorText } from '@/lib/format';
 import { needsCode } from '@/lib/two-step';
 import { cn } from '@/lib/utils';
 import { EnterCode } from './two-step';
 
-export function AuthFrame({ children, notice }: { children: ReactNode; notice?: string }) {
+export function AuthFrame({ children, notice }: { children: ReactNode; /** The key of a text. */ notice?: string }) {
   const { t } = useTranslation();
   return (
-    <div className="grid grid-cols-1 min-h-dvh hero lg:grid-cols-[1fr_minmax(32rem,44%)]">
+    <div className="relative grid grid-cols-1 min-h-dvh hero lg:grid-cols-[1fr_minmax(32rem,44%)]">
       <div className="relative flex flex-col justify-between overflow-hidden p-6 pt-[max(1.5rem,env(safe-area-inset-top))] text-shell-ink lg:p-12">
         <Logo />
         <p className="relative z-10 mt-6 max-w-lg font-display text-3xl leading-tight font-bold text-balance lg:mt-0 lg:text-6xl">{t('app.tagline')}</p>
@@ -22,9 +24,10 @@ export function AuthFrame({ children, notice }: { children: ReactNode; notice?: 
           <div className="absolute bottom-28 left-1/2 size-52 -translate-x-1/2 rounded-full bg-[#ffc832]" />
         </div>
       </div>
+      <LanguageSwitch className="absolute top-[max(1.25rem,env(safe-area-inset-top))] right-5 z-10 lg:top-8 lg:right-8" />
       <main className="rounded-t-3xl bg-bg text-ink px-5 py-8 sm:px-10 lg:grid lg:content-center lg:rounded-none lg:rounded-l-[2.5rem] lg:px-16">
         <div className="mx-auto grid w-full max-w-md gap-6">
-          {notice && <p role="alert" className="rounded-xl bg-warn-tint p-4 font-medium text-warn">{notice}</p>}
+          {notice && <p role="alert" className="rounded-xl bg-warn-tint p-4 font-medium text-warn">{t(notice)}</p>}
           {children}
         </div>
       </main>
@@ -45,13 +48,13 @@ export function SignIn({ email: initial = '', notice, onDone, onBack }: {
   const [email, setEmail] = useState(initial);
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError('');
+    setError(undefined);
     try {
       if (mode === 'in') {
         const { error } = await guest.auth.signInWithPassword({ email, password });
@@ -60,7 +63,7 @@ export function SignIn({ email: initial = '', notice, onDone, onBack }: {
         onDone(await adoptGuestSession());
       } else if (mode === 'up') {
         const { data, error } = await guest.auth.signUp({
-          email, password, options: { data: { full_name: name.trim() }, emailRedirectTo: location.origin },
+          email, password, options: { data: { full_name: name.trim(), language: deviceLanguage() }, emailRedirectTo: location.origin },
         });
         if (error) throw error;
         if (data.session) onDone(await adoptGuestSession());
@@ -71,10 +74,7 @@ export function SignIn({ email: initial = '', notice, onDone, onBack }: {
         setMode('sent');
       }
     } catch (err) {
-      const code = (err as { code?: string }).code;
-      setError(
-        code === 'invalid_credentials' ? t('auth.wrong') : code === 'email_not_confirmed' ? t('auth.notConfirmed') : errorText(t, err),
-      );
+      setError(err);
     } finally {
       setBusy(false);
     }
@@ -82,7 +82,7 @@ export function SignIn({ email: initial = '', notice, onDone, onBack }: {
 
   const go = (next: Mode) => {
     setMode(next);
-    setError('');
+    setError(undefined);
   };
 
   if (mode === 'code') return <EnterCode onBack={() => go('in')} onDone={async () => onDone(await adoptGuestSession())} />;
@@ -99,6 +99,7 @@ export function SignIn({ email: initial = '', notice, onDone, onBack }: {
     );
   }
 
+  const { code } = (error ?? {}) as { code?: string };
   const title = { in: 'auth.welcome', up: 'auth.createTitle', forgot: 'auth.resetTitle' }[mode];
   const text = { in: 'auth.signInText', up: 'auth.createText', forgot: 'auth.resetText' }[mode];
   return (
@@ -123,7 +124,11 @@ export function SignIn({ email: initial = '', notice, onDone, onBack }: {
             )}
           </Field>
         )}
-        {error && <p role="alert" className="font-medium text-danger">{error}</p>}
+        {error !== undefined && (
+          <p role="alert" className="font-medium text-danger">
+            {code === 'invalid_credentials' ? t('auth.wrong') : code === 'email_not_confirmed' ? t('auth.notConfirmed') : errorText(t, error)}
+          </p>
+        )}
         <Button type="submit" size="lg" busy={busy}>{t({ in: 'auth.signIn', up: 'auth.signUp', forgot: 'auth.sendLink' }[mode])}</Button>
       </form>
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
@@ -148,17 +153,17 @@ const BackButton = ({ onClick }: { onClick: () => void }) => {
 export function NewPassword({ onDone }: { onDone: (account: Account) => void }) {
   const { t } = useTranslation();
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<unknown>();
   return (
     <AuthFrame>
       <h1 className="text-3xl font-bold">{t('auth.newPassword')}</h1>
       <form className="grid gap-4" onSubmit={async (e) => {
         e.preventDefault();
         const { error } = await guest.auth.updateUser({ password });
-        if (error) return setError(errorText(t, error));
+        if (error) return setError(error);
         onDone(await adoptGuestSession());
       }}>
-        <Field label={t('auth.newPassword')} hint={t('auth.passwordHint')} error={error || undefined}>
+        <Field label={t('auth.newPassword')} hint={t('auth.passwordHint')} error={error ? errorText(t, error) : undefined}>
           {(p) => <Input {...p} type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
         <Button type="submit" size="lg">{t('auth.setPassword')}</Button>

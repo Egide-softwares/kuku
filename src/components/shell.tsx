@@ -81,13 +81,13 @@ export function Shell() {
         <Link to="/" className="mx-auto mt-2 lg:mx-0" aria-label={t('nav.home')}>
           <Logo className="max-lg:text-[length:0] max-lg:gap-0" />
         </Link>
-        <nav aria-label={t('nav.main')} className="-mx-1 grid min-h-0 content-start gap-1 overflow-y-auto px-1 [scrollbar-width:none]">
+        <nav aria-label={t('nav.main')} className="-mx-1 grid min-h-0 grid-cols-1 content-start gap-1 overflow-y-auto px-1 [scrollbar-width:none]">
           {items.map((i) => (
             <NavLink
               key={i.to}
               to={i.to}
               end={i.to === '/'}
-              className="relative flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold text-shell-soft transition hover:bg-veil hover:text-shell-ink aria-[current=page]:bg-here aria-[current=page]:text-here-ink max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:px-1 max-lg:py-2 max-lg:text-[.7rem]"
+              className="relative flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold text-shell-soft transition hover:bg-veil hover:text-shell-ink aria-[current=page]:bg-here aria-[current=page]:text-here-ink max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:px-0.5 max-lg:py-2 max-lg:text-center max-lg:text-[.7rem] max-lg:leading-tight"
             >
               <i.icon className="size-5 shrink-0" aria-hidden />
               {i.label}

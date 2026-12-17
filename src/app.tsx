@@ -1,6 +1,6 @@
 import { useStatus } from '@powersync/react';
 import { LoaderCircle } from 'lucide-react';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { toast, Toaster } from 'sonner';
@@ -30,6 +30,7 @@ import { Settings } from './features/settings';
 import { SyncPage } from './features/sync';
 import { EnterCode } from './features/two-step';
 import { Welcome } from './features/welcome';
+import { deviceLanguage } from './i18n';
 import { needsCode } from './lib/two-step';
 import { activeAccount, adoptGuestSession, guest, listAccounts, lock, type Account } from './lib/accounts';
 
@@ -43,9 +44,15 @@ function firstScreen(): Screen {
 }
 
 export function App() {
-  const { t } = useTranslation();
+  const { i18n } = useTranslation();
   const [screen, setScreen] = useState<Screen>(firstScreen);
   const enter = useCallback((account: Account) => setScreen({ at: 'app', account }), []);
+
+  // Each person has their own language. Without a person it is the device's.
+  const person = screen.at === 'app' ? screen.account.userId : undefined;
+  useLayoutEffect(() => {
+    void i18n.changeLanguage(listAccounts().find((a) => a.userId === person)?.language ?? deviceLanguage());
+  }, [person, i18n]);
 
   useEffect(() => {
     if (screen.at !== 'start') return;
@@ -64,11 +71,11 @@ export function App() {
     if (reason === 'sign-in') {
       const email = activeAccount()?.email;
       lock();
-      return setScreen({ at: 'sign-in', email, notice: t('twoStep.again') });
+      return setScreen({ at: 'sign-in', email, notice: 'twoStep.again' });
     }
-    const notice = reason === 'removed' ? t('auth.removed') : undefined;
+    const notice = reason === 'removed' ? 'auth.removed' : undefined;
     setScreen(listAccounts().length ? { at: 'choose', notice } : { at: 'sign-in', notice });
-  }, [t]);
+  }, []);
 
   return (
     <>

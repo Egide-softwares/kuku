@@ -69,12 +69,15 @@ function Line({ entry: e }: { entry: Entry }) {
     if (typeof v === 'boolean') return t(v ? 'care.visitors.yes' : 'care.visitors.no');
     const name = people.find((p) => p.user_id === v)?.full_name ?? houses.find((h) => h.id === v)?.name ?? batches.find((b) => b.id === v)?.code;
     if (name) return name;
-    if (typeof v === 'object') return Array.isArray(v) ? v.map((x) => value(key, x)).join(', ') : Object.entries(v).map(([k, x]) => `${words(k)} ${value(k, x)}`).join(', ');
+    if (typeof v === 'object') return Array.isArray(v) ? v.map((x) => value(key, x)).join(', ') : Object.entries(v).map(([k, x]) => `${t(`history.values.${k}`, { defaultValue: words(k) })} ${value(k, x)}`).join(', ');
     if (typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v)) return `${format.day(v)}, ${format.time(v)}`;
     if (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v)) return format.date(v);
     if (typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(v)) return '…';
-    return typeof v === 'number' ? format.number(v) : typeof v === 'string' && /^[a-z_]+$/.test(v) ? words(v) : String(v as string);
+    return typeof v === 'number' ? format.number(v) : typeof v === 'string' && /^[a-z_]+$/.test(v) ? code(key, v) : String(v as string);
   };
+  const code = (key: string, v: string) => key === 'metric' ? t(`alerts.rules.${v}`, { defaultValue: v })
+    : key.endsWith('_table') || key === 'table_name' ? t(`history.tables.${v}`, { defaultValue: v })
+    : t(`history.values.${v}`, { defaultValue: v.replaceAll('_', ' ') });
   const words = (key: string) => t(`history.fields.${key}`, { defaultValue: key.replace(/_(id|on|at)$/, '').replaceAll('_', ' ') });
   const changed = Object.keys(e.new_value ?? {}).filter((k) => !HIDDEN.test(k) && JSON.stringify(e.new_value![k]) !== JSON.stringify(e.old_value?.[k]) && (e.old_value || (e.new_value![k] !== null && e.new_value![k] !== false)));
   // A person's email stays with the owner, on the People page.

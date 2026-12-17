@@ -160,4 +160,11 @@ set local role anon;
 select throws_ok($$select * from farms$$, '42501', null, 'signed-out visitors read nothing');
 select throws_ok($$select create_farm('x')$$, '42501', null, 'or create a farm');
 reset role;
+
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-0000000000a1', 'rw-{{RUN}}@example.test', '{"full_name":"Rw","language":"rw"}'),
+  ('00000000-0000-4000-8000-0000000000a2', 'xx-{{RUN}}@example.test', '{"full_name":"Xx","language":"xx"}'),
+  ('00000000-0000-4000-8000-0000000000a3', 'no-{{RUN}}@example.test', '{"full_name":"No"}');
+select results_eq($$select language from profiles where id::text like '00000000-0000-4000-8000-0000000000a%' order by id$$, $$values ('rw'), ('en'), ('en')$$,
+  'a new person starts in the language of the sign-up page, or in English');
 select * from finish();

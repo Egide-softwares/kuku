@@ -1,11 +1,18 @@
 // People signed in on this device. Each has their own login session and their own database file, so what
 // one person recorded is never uploaded in another person's name.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { asLanguage, type Language } from '@/i18n';
 
 export interface Account {
   userId: string;
   email: string;
   name: string;
+  /** This person's own language. The device has another, for when nobody is signed in. */
+  language?: Language;
+  /** Chosen here, and not yet in their profile on the server. */
+  languageUnsent?: boolean;
+  /** The last language this device got from their profile. */
+  languageSeen?: Language;
   /** Set once this device has held farm data, so losing the membership means: wipe. */
   hadFarm?: boolean;
   pin?: { salt: string; hash: string };
@@ -114,12 +121,16 @@ export async function adoptGuestSession(): Promise<Account> {
   const { error } = await clientFor(session.user.id).auth.setSession(session);
   if (error) throw error;
   localStorage.removeItem('pf.auth.guest');
+  const before = listAccounts().find((a) => a.userId === session.user.id);
+  const { data: profile } = await clientFor(session.user.id).from('profiles').select('language').eq('id', session.user.id).maybeSingle();
+  const language = before?.languageUnsent ? undefined : asLanguage(profile?.language as string | undefined);
   const account: Account = {
     userId: session.user.id,
     email: session.user.email ?? '',
     name: (session.user.user_metadata.full_name as string | undefined) ?? session.user.email ?? '',
+    ...(language && { language, languageSeen: language }),
   };
   saveAccount(account);
   activate(account.userId);
-  return account;
+  return { ...before, ...account };
 }

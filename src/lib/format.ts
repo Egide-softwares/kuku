@@ -1,29 +1,30 @@
 import { useTranslation } from 'react-i18next';
 import { useFarm } from '@/data/farm';
+import { dateWords, intlLocale, weekdayWord } from '@/domain/alert-text';
 import { addDays, farmDate } from '@/domain/dates';
 
 export function useFormat() {
   const { t, i18n } = useTranslation();
   const farm = useFarm();
   const lang = i18n.language;
-  const number = (n: number) => new Intl.NumberFormat(lang).format(n);
+  const number = (n: number) => new Intl.NumberFormat(intlLocale(lang)).format(n);
   /** Always the same number of decimals, for columns and charts. */
-  const fixed = (n: number, digits: number) => new Intl.NumberFormat(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+  const fixed = (n: number, digits: number) => new Intl.NumberFormat(intlLocale(lang), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
   const range = (from: number, to: number, unit: string) => `${number(from)}${to > from ? `–${number(to)}` : ''} ${unit}`;
   /** A calendar date that has no time, such as a hatch date. */
   const date = (d: string | null | undefined) =>
-    d ? new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`)) : '—';
-  const shortDate = (d: string) =>
-    new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+    d ? dateWords(lang, d, true) : '—';
+  const shortDate = (d: string) => dateWords(lang, d);
+  const weekday = (d: string) => weekdayWord(lang, d);
   const time = (at: string | Date) =>
-    new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', timeZone: farm.time_zone }).format(new Date(at));
+    new Intl.DateTimeFormat(intlLocale(lang), { hour: '2-digit', minute: '2-digit', timeZone: farm.time_zone }).format(new Date(at));
   const day = (at: string | Date) => {
     const d = farmDate(at, farm.time_zone);
     if (d === farm.today) return t('common.today');
     if (d === addDays(farm.today, -1)) return t('common.yesterday');
     return d.slice(0, 4) === farm.today.slice(0, 4) ? shortDate(d) : date(d);
   };
-  return { number, fixed, range, date, shortDate, time, day };
+  return { number, fixed, range, date, shortDate, weekday, time, day };
 }
 
 /** Turns a server error into words. Our own rules have codes starting with PF. */

@@ -179,11 +179,14 @@ test('an invited person signs up by email and joins the farm', async ({ browser,
   await expect(page.getByText('No house assigned yet')).toBeVisible();
 });
 
-test('no page is wider than a small phone', async ({ browser }) => {
+for (const language of ['en', 'rw', 'fr']) test(`no page is wider than a small phone: ${language}`, async ({ browser }) => {
+  test.setTimeout(240_000); // 40 pages, one after the other
   const run = createFarm();
+  psql(`update profiles set language = '${language}' where id = '${run.id('O')}'`);
   const page = await phone(browser);
   await page.setViewportSize({ width: 320, height: 640 });
   await signIn(page, run, 'O');
+  await expect(page.locator('html')).toHaveAttribute('lang', language);
   for (const path of ['', 'houses', `houses/${run.id('H1')}`, 'batches', 'batches/new', `batches/${run.id('B1')}`,
     'record', `record/${run.id('H1')}`, `record/${run.id('H1')}/day`, `record/${run.id('H1')}/eggs`, 'eggs', 'health', 'health?tab=medicines', 'health?tab=vet', 'plans', `plans/${run.id('PT1')}`, `batches/${run.id('B1')}?tab=plan`,
     `batches/${run.id('B1')}?tab=health`, 'people', 'approvals', 'sync', 'settings', 'feed', 'alerts', 'alerts/settings', 'reports', 'reports?period=30&tab=batches', 'reports?tab=health', 'reports?tab=work', 'history', 'care', 'care?tab=manure', 'care?tab=litter', 'care?tab=visitors',

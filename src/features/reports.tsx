@@ -180,7 +180,7 @@ function Body({ report, pick, params, set }: { report: FarmReport; pick: { batch
       {tab === 'health' && <><ReportTable table={tables.doses} period={period} /><ReportTable table={tables.treatments} period={period} /><ReportTable table={tables.weights} period={period} /></>}
       {tab === 'work' && (
         <>
-          <dl className="grid grid-cols-4 gap-px overflow-hidden rounded-2xl border bg-line">
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-2xl border bg-line">
             {results.map(([label, value]) => <div key={label} className="bg-card p-3 sm:p-4"><dt className="text-sm text-soft">{label}</dt><dd className="num font-display text-xl font-bold">{value}</dd></div>)}
           </dl>
           <ReportTable table={tables.missed} period={period} /><ReportTable table={tables.missing} period={period} /><ReportTable table={tables.manure} period={period} />
@@ -192,7 +192,7 @@ function Body({ report, pick, params, set }: { report: FarmReport; pick: { batch
 
 /** A week to fill in by hand, to keep beside the app in the first weeks. The columns match the report by house. */
 function PaperSheet({ onClose }: { onClose: () => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const farm = useFarm();
   const format = useFormat();
   const [first, setFirst] = useState(farm.today);
@@ -205,7 +205,7 @@ function PaperSheet({ onClose }: { onClose: () => void }) {
         try {
           const { Sheet } = await import('@/lib/pdf');
           const sheet = new Sheet(`${farm.name}: ${t('houses.one')} ____________________`, `${format.date(first)} – ${format.date(addDays(first, 6))}`, farm.name, true);
-          const days = Array.from({ length: 7 }, (_, i) => `${new Intl.DateTimeFormat(i18n.language, { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${addDays(first, i)}T00:00:00Z`))} ${format.shortDate(addDays(first, i))}`);
+          const days = Array.from({ length: 7 }, (_, i) => `${format.weekday(addDays(first, i))} ${format.shortDate(addDays(first, i))}`);
           sheet.grid([t('common.date'), t('reports.died'), t('reports.culled'), t('reports.good'), t('eggs.broken'), t('eggs.dirty'), t('reports.feedKg'), t('reports.water'), `${t('daily.temp')} °C`, t('daily.remarks'), t('reports.sign')], days, [26, 16, 16, 24, 18, 18, 20, 20, 22, 0, 20]);
           sheet.text(t('reports.paperNote'));
           await saveFile(`${fileName(t('reports.paper'), first)}.pdf`, sheet.finish(''), 'application/pdf');

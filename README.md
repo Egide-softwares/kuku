@@ -66,7 +66,7 @@ Then open http://localhost:4173 in Chrome on the phone. An iPhone needs a deploy
 - `src/features`: one file per screen. `src/components`: shared parts.
 - `backup`: saves and restores records and photos, every night.
 - `push`: the small program that sends waiting push messages. It shares its texts with the app.
-- `src/i18n/locales`: all text. Kinyarwanda (`rw.json`) and French (`fr.json`) are empty. A language appears in Settings once its file has text.
+- `src/i18n/locales`: all text, in English, Kinyarwanda (`rw.json`) and French (`fr.json`). `tests/languages.test.ts` fails when a text is missing in one of them. The device has its own language for the screens before sign-in, and each person has theirs in their profile. Rebuild the `push` container after changing a text of an alert.
 
 Guides: [training.md](docs/training.md) for each role and for the weeks beside the paper records, [deploying.md](docs/deploying.md) for test and live sites, backups and what to do when something breaks, [data-protection.md](docs/data-protection.md) for what to check before real use.
 

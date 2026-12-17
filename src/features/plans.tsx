@@ -141,8 +141,8 @@ export function PlanPage() {
         <Card>
           <ul className="divide-y">
             {rules.map((r) => (
-              <li key={r.id} data-testid="plan-rule" className="flex items-center gap-3 py-3 first:pt-0 last:pb-0 sm:gap-5">
-                <span className="num w-24 shrink-0 font-display font-bold sm:w-36">{text.when(r as unknown as CopiedRule)}</span>
+              <li key={r.id} data-testid="plan-rule" className="flex items-center gap-x-3 gap-y-1 max-sm:flex-wrap py-3 first:pt-0 last:pb-0 sm:gap-5">
+                <span className="num w-full shrink-0 font-display font-bold sm:w-36">{text.when(r as unknown as CopiedRule)}</span>
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-semibold">{r.title}<Badge>{t(`plans.actions.${r.action}`)}</Badge>{r.risk_level === 'high' && <Badge tone="warn">{t('plans.highShort')}</Badge>}</p>
                   <p className="text-sm text-soft">{[r.medicine, text.more(r as unknown as CopiedRule)].filter(Boolean).join(' · ')}</p>

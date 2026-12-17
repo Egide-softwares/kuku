@@ -6,6 +6,7 @@ import { dropAllPhotos } from '@/lib/photos';
 import { turnOffPush } from '@/lib/push';
 import { clientFor, forgetAccount, updateAccount, type Account } from '@/lib/accounts';
 import { needsCode } from '@/lib/two-step';
+import { LanguageSync } from './language';
 import { AppSchema } from './schema';
 import { DeviceReporter } from './reporter';
 import { LoginEnded, uploadNext } from './upload';
@@ -129,12 +130,16 @@ export function SessionProvider({ account: initial, onGone, children }: {
     <PowerSyncContext.Provider value={db}>
       <SessionContext.Provider value={session}>
         <RemovedWatcher onGone={onGone} />
+        <LanguageSync />
         <DeviceReporter />
         {children}
       </SessionContext.Provider>
     </PowerSyncContext.Provider>
   );
 }
+
+/** For parts that are also shown before anybody signs in. */
+export const useMaybeSession = () => useContext(SessionContext);
 
 export function useSession() {
   const session = useContext(SessionContext);
