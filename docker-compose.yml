@@ -55,6 +55,8 @@ services:
       # New accounts confirm their address first: an invitation is matched by email.
       GOTRUE_MAILER_AUTOCONFIRM: "false"
       GOTRUE_PASSWORD_MIN_LENGTH: 8
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
       GOTRUE_SMTP_ADMIN_EMAIL: farm@example.test
       GOTRUE_SMTP_SENDER_NAME: Poultry farm
       GOTRUE_SMTP_HOST: mail
@@ -160,6 +162,35 @@ services:
     volumes:
       - ./docker/powersync/service.yaml:/config/service.yaml:ro
       - ./powersync/sync-streams.yaml:/config/sync-streams.yaml:ro
+
+  # Sends push messages to phones through the push service of their browser.
+  push:
+    build:
+      context: .
+      dockerfile: push/Dockerfile
+    restart: unless-stopped
+    depends_on: [gateway]
+    environment:
+      SUPABASE_URL: http://gateway:8000
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      VITE_VAPID_PUBLIC_KEY: ${VITE_VAPID_PUBLIC_KEY}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
+      VAPID_SUBJECT: mailto:farm@example.test
+      PUSH_TEST_URL: http://127.0.0.1:54399/ # tests/sync/feed.test.ts listens here, inside this container
+
+  # Saves records and photos to ./backups every night. `pnpm backup` makes one now, `pnpm backup:test` restores it.
+  backup:
+    build:
+      context: .
+      dockerfile: backup/Dockerfile
+    restart: unless-stopped
+    depends_on: [gateway]
+    environment:
+      BACKUP_DB_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/postgres
+      SUPABASE_URL: http://gateway:8000
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+    volumes:
+      - ./backups:/backups
 
 volumes:
   db-data:

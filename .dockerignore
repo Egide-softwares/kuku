@@ -1,0 +1,6 @@
+*
+!push
+!src/domain/alert-text.ts
+!src/i18n/locales
+push/node_modules
+!backup

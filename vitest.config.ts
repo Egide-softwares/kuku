@@ -7,7 +7,7 @@ const alias = { '@': fileURLToPath(new URL('./src', import.meta.url)) };
 export default defineConfig({
   test: {
     projects: [
-      { resolve: { alias }, test: { name: 'unit', include: ['tests/*.test.ts'] } },
+      { resolve: { alias }, define: { __BUILD__: '"test"' }, test: { name: 'unit', include: ['tests/*.test.ts'] } },
       {
         // Needs the local backend: pnpm backend:up
         resolve: { alias },

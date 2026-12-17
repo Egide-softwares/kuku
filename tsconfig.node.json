@@ -22,5 +22,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "vitest.config.ts", "playwright.config.ts", "tests/**/*.ts", "e2e/**/*.ts", "src/domain/**/*.ts", "src/data/upload.ts", "src/data/schema.ts"]
+  "include": ["vite.config.ts", "vitest.config.ts", "playwright.config.ts", "tests/**/*.ts", "e2e/**/*.ts", "push/**/*.ts", "backup/**/*.ts", "src/domain/**/*.ts", "src/data/upload.ts", "src/data/schema.ts", "src/globals.d.ts"]
 }

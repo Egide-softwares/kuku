@@ -7,6 +7,10 @@ export const DEFAULT_SETTINGS = {
   high_death_multiplier: 2,
   high_death_min: 3,
   history_days: 14,
+  low_feed_pct: 10,
+  stock_adjust_pct: 5,
+  stock_adjust_feed_kg: 50,
+  stock_adjust_eggs: 60,
 };
 export type FarmSettings = typeof DEFAULT_SETTINGS;
 

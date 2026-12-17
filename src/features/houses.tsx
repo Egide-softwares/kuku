@@ -1,4 +1,4 @@
-import { ClipboardList, Egg, House as HouseIcon, Pencil, Plus, Scale, Skull } from 'lucide-react';
+import { ClipboardList, Egg, House as HouseIcon, Pencil, Plus, Scale, Skull, SprayCan } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import { CapacityBar, HouseCard } from '@/components/house-card';
 import { MovementList } from '@/components/movement-list';
 import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Select, Sheet } from '@/components/ui';
 import { addHouse, editHouse, type HouseInput } from '@/data/actions';
+import { statusOf, useCleaning } from '@/data/care';
 import { useFarm } from '@/data/farm';
 import { useWithdrawals } from '@/data/health';
 import { useAssignments, useChecks, useCollections, useHouses, useMovements, usePeople, type HouseView } from '@/data/queries';
@@ -47,9 +48,12 @@ function HouseSheet({ house, houses, onClose }: { house?: HouseView; houses: Hou
   const { t } = useTranslation();
   const farm = useFarm();
   const { db } = useSession();
+  const state = useCleaning().get(house?.id ?? '');
+  // A used house gets ready through its checklist, not by choosing.
+  const statuses = state ? [state.complete ? 'ready' : 'cleaning', 'out_of_use'] : ['empty', 'cleaning', 'ready', 'out_of_use'];
   const { register, handleSubmit, control, setValue, formState } = useForm<HouseInput>({
     defaultValues: house
-      ? { name: house.name!, type: house.type!, capacity: house.capacity!, status: house.status! }
+      ? { name: house.name!, type: house.type!, capacity: house.capacity!, status: statusOf(house, state) }
       : { name: '', type: 'laying', status: 'empty' },
   });
   const type = useWatch({ control, name: 'type' });
@@ -80,7 +84,7 @@ function HouseSheet({ house, houses, onClose }: { house?: HouseView; houses: Hou
           <Field label={t('houses.status')}>
             {(p) => (
               <Select {...p} {...register('status')}>
-                {['empty', 'cleaning', 'ready', 'out_of_use'].map((s) => <option key={s} value={s}>{t(`houses.statuses.${s}`)}</option>)}
+                {statuses.map((s) => <option key={s} value={s}>{t(`houses.statuses.${s}`)}</option>)}
               </Select>
             )}
           </Field>
@@ -101,6 +105,7 @@ export function HousePage() {
   const { data: movements } = useMovements({ houseId: id, limit: 100 });
   const { data: assignments } = useAssignments();
   const { data: people } = usePeople();
+  const cleaning = useCleaning().get(id);
   const [editing, setEditing] = useState(false);
   const [weighing, setWeighing] = useState(false);
   const hold = useWithdrawals().get(house?.batch_id ?? '');
@@ -119,13 +124,14 @@ export function HousePage() {
       action={
         <>
           {farm.can('house.manage') && <Button variant="outline" onClick={() => setEditing(true)}><Pencil aria-hidden />{t('common.edit')}</Button>}
+          <Button asChild variant="outline"><Link to={`/care?house=${id}`}><SprayCan aria-hidden />{t('nav.care')}</Link></Button>
           {house.batch_id && farm.can('record.enter') && <>
             <Button asChild variant="outline"><Link to={`/record/${id}`}><Skull aria-hidden />{t('houses.deaths')}</Link></Button>
             <Button variant="outline" onClick={() => setWeighing(true)}><Scale aria-hidden />{t('weights.weigh')}</Button>
             {house.type === 'laying' && <Button asChild variant="outline"><Link to={`/record/${id}/eggs`}><Egg aria-hidden />{t('eggs.collect')}</Link></Button>}
             <Button asChild><Link to={`/record/${id}/day`}><ClipboardList aria-hidden />{t('daily.title')}</Link></Button>
           </>}
-          {!house.batch_id && farm.can('batch.open') && <Button asChild><Link to={`/batches/new?house=${id}`}><Plus aria-hidden />{t('houses.placeBatch')}</Link></Button>}
+          {!house.batch_id && farm.can('batch.open') && !(cleaning && !cleaning.complete) && <Button asChild><Link to={`/batches/new?house=${id}`}><Plus aria-hidden />{t('houses.placeBatch')}</Link></Button>}
         </>
       }
     >
@@ -140,7 +146,8 @@ export function HousePage() {
             {house.live < 0 && <p className="text-sm text-danger">{t('houses.negative')}</p>}
             <div className="flex flex-wrap gap-2">
               <Badge tone="brand">{t(`houses.types.${house.type}`)}</Badge>
-              <Badge>{t(`houses.statuses.${house.batch_id ? 'occupied' : house.status === 'occupied' ? 'cleaning' : house.status}`)}</Badge>
+              <Badge>{t(`houses.statuses.${statusOf(house, cleaning)}`)}</Badge>
+              {cleaning && <Badge>{t('care.cleaning.empty', { count: cleaning.daysEmpty })}</Badge>}
               {hold?.eggs && <Badge tone="warn">{t('eggs.heldBadge', { date: format.shortDate(hold.eggs) })}</Badge>}
             </div>
             {farm.can('house.manage') && (

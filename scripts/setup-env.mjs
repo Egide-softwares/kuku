@@ -1,11 +1,7 @@
-// Creates .env for local development with secrets that exist only on this machine.
-import { createHmac, randomBytes } from 'node:crypto';
+// Creates .env for local development with secrets that exist only on this machine. An .env from an earlier
+// version keeps everything it has and only gets what is missing.
+import { createECDH, createHmac, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-
-if (existsSync('.env')) {
-  console.log('.env already exists, leaving it as it is.');
-  process.exit(0);
-}
 
 const b64 = (value) => Buffer.from(value).toString('base64url');
 const secret = randomBytes(32).toString('hex');
@@ -18,6 +14,25 @@ function apiKey(role) {
   return `${body}.${createHmac('sha256', secret).update(body).digest('base64url')}`;
 }
 
+// The pair that push messages are signed with.
+const push = createECDH('prime256v1');
+push.generateKeys();
+const pushKeys = {
+  VAPID_PRIVATE_KEY: b64(Buffer.concat([Buffer.alloc(32), push.getPrivateKey()]).subarray(-32)),
+  VITE_VAPID_PUBLIC_KEY: b64(push.getPublicKey()),
+};
+
+if (existsSync('.env')) {
+  const env = readFileSync('.env', 'utf8');
+  if (/^VAPID_PRIVATE_KEY=./m.test(env)) {
+    console.log('.env already exists, leaving it as it is.');
+  } else {
+    writeFileSync('.env', `${env.trimEnd()}\n\n# Push messages\n${Object.entries(pushKeys).map(([k, v]) => `${k}=${v}\n`).join('')}`);
+    console.log('Added keys for push messages to .env.');
+  }
+  process.exit(0);
+}
+
 const anon = apiKey('anon');
 const values = {
   POSTGRES_PASSWORD: randomBytes(16).toString('hex'),
@@ -25,6 +40,7 @@ const values = {
   ANON_KEY: anon,
   SERVICE_ROLE_KEY: apiKey('service_role'),
   VITE_SUPABASE_ANON_KEY: anon,
+  ...pushKeys,
 };
 
 const env = readFileSync('.env.example', 'utf8').replace(/^([A-Z_]+)=$/gm, (line, key) =>

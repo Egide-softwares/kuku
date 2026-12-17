@@ -88,7 +88,7 @@ export const correctWeight = (db: Db, who: Who, original: WeightRow, change: { b
 
 // Medicines ---------------------------------------------------------------------------------------
 
-export type MedicineInput = Pick<MedicineRow, 'name' | 'category' | 'unit' | 'egg_withdrawal_days' | 'meat_withdrawal_days'>;
+export type MedicineInput = Pick<MedicineRow, 'name' | 'category' | 'unit' | 'egg_withdrawal_days' | 'meat_withdrawal_days' | 'min_stock'>;
 export const saveMedicine = (db: Db, who: Who, id: string | undefined, m: MedicineInput) => {
   const { category, ...rest } = m;
   return id ? update(db, 'medicines', id, rest) : insert(db, 'medicines', who, { category, ...rest });
@@ -104,8 +104,10 @@ export const receiveMedicine = (
     const lot = r.lot_id ?? (await insert(tx, 'medicine_lots', who, { medicine_id: r.medicine_id, lot_number: r.lot_number, expiry_date: r.expiry_date }));
     await insert(tx, 'medicine_movements', who, { lot_id: lot, type: 'received', quantity: r.quantity, recorded_at: now() });
   });
-export const moveMedicine = (db: Db, who: Who, m: { lot_id: string; type: 'wasted' | 'adjusted_up' | 'adjusted_down'; quantity: number; reason: string }) =>
-  insert(db, 'medicine_movements', who, { ...m, recorded_at: now() });
+export const moveMedicine = (db: Db, who: Who, m: { lot_id: string; type: 'wasted' | 'adjusted_up' | 'adjusted_down'; quantity: number; reason: string; waits?: boolean }) => {
+  const { waits, ...values } = m;
+  return insert(db, 'medicine_movements', who, { ...values, approval_status: waits ? 'pending' : 'none', recorded_at: now() });
+};
 
 // Vet advice and treatments -----------------------------------------------------------------------
 

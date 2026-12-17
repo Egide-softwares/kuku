@@ -8,5 +8,5 @@ export default ts.config(
   js.configs.recommended,
   ...ts.configs.recommended,
   { files: ['src/**/*.{ts,tsx}'], ...hooks.configs.flat['recommended-latest'], languageOptions: { globals: globals.browser } },
-  { files: ['scripts/**', 'tests/**', 'e2e/**'], languageOptions: { globals: globals.node } },
+  { files: ['scripts/**', 'tests/**', 'e2e/**', 'push/**', 'backup/**'], languageOptions: { globals: globals.node } },
 );

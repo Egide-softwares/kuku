@@ -133,12 +133,14 @@ interface PhotoDraft {
   picture: Blob;
 }
 
-/** Pictures chosen in a form. keep() stores them on this device, and has to happen before their record is saved. */
+/** Pictures chosen in a form. While busy, one is still being made smaller: saving then would leave it out. keep() stores them on this device, and has to happen before their record is saved. */
 export function usePhotoDrafts() {
   const { t } = useTranslation();
   const farm = useFarm();
   const [photos, setPhotos] = useState<PhotoDraft[]>([]);
+  const [working, setWorking] = useState(0);
   return {
+    busy: working > 0,
     ids: photos.map((p) => p.id),
     keep: async () => {
       for (const p of photos) await savePhoto(farm.userId, p.id, p.picture);
@@ -149,12 +151,14 @@ export function usePhotoDrafts() {
     picker: (
       <PhotoPicker photos={photos} onRemove={(id) => setPhotos((all) => all.filter((p) => p.id !== id))}
         onAdd={async (file) => {
+          setWorking((n) => n + 1);
           try {
             const picture = await shrink(file);
             setPhotos((all) => [...all, { id: crypto.randomUUID(), picture }]);
           } catch {
             toast.error(t('recording.photoBad'));
           }
+          setWorking((n) => n - 1);
         }} />
     ),
   };

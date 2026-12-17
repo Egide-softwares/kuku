@@ -42,6 +42,15 @@ const FILTER: Record<string, { wide: string; worker: string }> = {
   medicine_movements: { wide: 'true', worker: 'true' },
   prior_vaccinations: { wide: 'true', worker: 'true' },
   weight_samples: { wide: 'batch_id in (select id from batches where closed_date is null)', worker: 'is_recent' },
+  feed_types: { wide: 'true', worker: 'true' },
+  feed_movements: { wide: 'true', worker: 'true' },
+  alert_rules: { wide: 'true', worker: 'true' },
+  alerts: { wide: 'is_recent', worker: 'is_recent' },
+  notifications: { wide: 'is_recent', worker: 'is_recent' },
+  cleaning_records: { wide: 'true', worker: 'is_recent' },
+  manure_records: { wide: 'true', worker: 'is_recent' },
+  litter_records: { wide: 'true', worker: 'is_recent' },
+  visitors: { wide: 'is_recent', worker: 'is_recent' },
   approvals: { wide: 'true', worker: 'true' },
   sync_rejections: { wide: 'true', worker: 'true' },
 };
@@ -57,11 +66,14 @@ describe.each(PEOPLE)('%s', (user) => {
 
   it.each(Object.keys(FILTER))('holds exactly the %s RLS allows', async (table) => {
     const filter = FILTER[table]![user.startsWith('W') ? 'worker' : 'wide'];
-    const data = readable(user, table, filter);
-    const local = await device.ids(`SELECT id FROM ${table}`);
+    const local = () => device.ids(`SELECT id FROM ${table}`);
     // A removed person may read their own name, but no stream needs to send it.
-    if (user === 'WX' && table === 'profiles') return expect(local).toEqual([]);
-    expect(local).toEqual(data);
+    if (user === 'WX' && table === 'profiles') return expect(await local()).toEqual([]);
+    // Alerts are raised every minute, so one may be on its way.
+    await expect.poll(async () => {
+      const here = await local();
+      return { here, same: JSON.stringify(here) === JSON.stringify(readable(user, table, filter)) };
+    }, { timeout: 10_000, interval: 500 }).toMatchObject({ same: true });
   });
 });
 
@@ -75,7 +87,8 @@ describe('what must not be on a phone', () => {
   it('gives a worker only the assigned house', async () => {
     const device = await Device.signIn(run, 'W1');
     const other = `'${run.id('H1')}'`;
-    for (const table of ['houses', 'batch_placements', 'bird_movements', 'daily_checks', 'egg_collections', 'attachments', 'weight_samples']) {
+    for (const table of ['houses', 'batch_placements', 'bird_movements', 'daily_checks', 'egg_collections', 'attachments', 'weight_samples',
+      'cleaning_records', 'manure_records', 'litter_records']) {
       const col = table === 'houses' ? 'id' : 'house_id';
       const extra = table === 'bird_movements' ? `AND IFNULL(to_house_id, '') <> ${other}` : '';
       expect(await device.ids(`SELECT id FROM ${table} WHERE ${col} <> ${other} ${extra}`), table).toEqual([]);

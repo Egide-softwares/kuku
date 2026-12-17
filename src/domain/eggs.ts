@@ -1,4 +1,5 @@
 import { EGGS_HELD_SQL } from './health';
+import { COUNTED } from './stock';
 
 export const TRAY = 30;
 
@@ -19,7 +20,7 @@ export const EGG_STORE_SQL = `
   WITH zone AS (SELECT ? AS shift),
   moves AS (
     SELECT id, farm_id, type, quantity, IFNULL(hold_status, CASE WHEN type = 'discarded' THEN 'on_hold' ELSE 'free' END) AS hold_status, corrects_id
-    FROM egg_movements m WHERE type <> 'in' OR NOT EXISTS (SELECT 1 FROM egg_collections c WHERE c.id = m.id)
+    FROM egg_movements m WHERE ${COUNTED} AND (type <> 'in' OR NOT EXISTS (SELECT 1 FROM egg_collections c WHERE c.id = m.id))
     UNION ALL
     SELECT e.id, e.farm_id, 'in', e.good + e.dirty, CASE WHEN ${EGGS_HELD_SQL} THEN 'on_hold' ELSE 'free' END, e.corrects_id
     FROM egg_collections e, zone

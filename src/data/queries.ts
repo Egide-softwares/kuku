@@ -18,16 +18,24 @@ export interface HouseView extends HouseRow {
   batch_code: string | null;
   batch_status: string | null;
   hatch_date: string | null;
+  breed_id: string | null;
   placement_id: string | null;
   placed_on: string | null;
+  /** When the last batch left, and which one. Null with birds inside, or when nobody used the house yet. */
+  empty_day: string | null;
+  last_batch: string | null;
   live: number;
 }
 
 /** Houses with the batch now inside and its live count, all from the device. */
 export function useHouses() {
   const farm = useFarm();
+  // The server's answer is for workers, whose phones hold no past placements. The placements are ahead of it offline.
+  const last = (column: string) => `(SELECT ${column} FROM batch_placements x WHERE x.house_id = h.id ORDER BY end_date DESC, start_date DESC LIMIT 1)`;
   return useQuery<HouseView>(
-    `SELECT h.*, p.id AS placement_id, p.start_date AS placed_on, b.id AS batch_id, b.code AS batch_code, b.status AS batch_status, b.hatch_date,
+    `SELECT h.*, p.id AS placement_id, p.start_date AS placed_on, b.id AS batch_id, b.code AS batch_code, b.status AS batch_status, b.hatch_date, b.breed_id,
+            CASE WHEN p.id IS NULL THEN IFNULL(${last('end_date')}, h.empty_since) END AS empty_day,
+            CASE WHEN p.id IS NULL THEN IFNULL(${last('batch_id')}, h.last_batch_id) END AS last_batch,
             IFNULL(l.live, 0) AS live
      FROM houses h
      LEFT JOIN batch_placements p ON p.house_id = h.id AND p.end_date IS NULL
@@ -119,6 +127,7 @@ export function useDailyDeaths(days: number, filter: { houseId?: string; batchId
 }
 
 export interface CheckView extends CheckRow {
+  feed: string | null;
   house: string | null;
   person: string | null;
   died: number;
@@ -129,8 +138,8 @@ export interface CheckView extends CheckRow {
 export function useChecks(filter: { houseId?: string; from: string }) {
   const farm = useFarm();
   const { data, isLoading } = useQuery<CheckView>(
-    `SELECT d.*, h.name AS house, p.full_name AS person, 0 AS died, 0 AS culled
-     FROM daily_checks d LEFT JOIN houses h ON h.id = d.house_id LEFT JOIN profiles p ON p.id = d.created_by
+    `SELECT d.*, h.name AS house, p.full_name AS person, f.name AS feed, 0 AS died, 0 AS culled
+     FROM daily_checks d LEFT JOIN feed_types f ON f.id = d.feed_type_id LEFT JOIN houses h ON h.id = d.house_id LEFT JOIN profiles p ON p.id = d.created_by
      WHERE d.farm_id = ? AND d.check_date >= ? AND (? IS NULL OR d.house_id = ?) AND ${current('daily_checks', 'd')}
      ORDER BY d.check_date DESC, d.recorded_at DESC`,
     [farm.id, filter.from, filter.houseId ?? null, filter.houseId ?? null],
@@ -199,7 +208,7 @@ export interface EggMovementView extends EggMovementRow {
 export function useEggMovements(limit: number) {
   const farm = useFarm();
   return useQuery<EggMovementView>(
-    `SELECT m.*, b.code AS batch_code, p.full_name AS person, NOT (${current('egg_movements', 'm')}) AS is_corrected
+    `SELECT m.*, b.code AS batch_code, p.full_name AS person, EXISTS (SELECT 1 FROM egg_movements c WHERE c.corrects_id = m.id AND IFNULL(c.approval_status, 'none') IN ('none', 'approved')) AS is_corrected
      FROM egg_movements m LEFT JOIN batches b ON b.id = m.batch_id LEFT JOIN profiles p ON p.id = m.created_by
      WHERE m.farm_id = ? ORDER BY m.recorded_at DESC LIMIT ?`,
     [farm.id, limit],

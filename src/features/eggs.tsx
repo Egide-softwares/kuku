@@ -15,6 +15,7 @@ import { eggsIn, useCollections, useEggMovements, useEggStore, useHouses, type C
 import { useSession } from '@/data/session';
 import { addDays, minutesSince } from '@/domain/dates';
 import { brokenPercent, toTrays, TRAY } from '@/domain/eggs';
+import { isCounted, needsApproval } from '@/domain/stock';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -246,6 +247,7 @@ function MoveSheet({ move, available, onClose }: { move: Move; available: number
   const quantity = sum(full, single);
   const entered = full !== '' || single !== '';
   const difference = quantity - available;
+  const waits = move === 'count' && entered && !farm.can('approval.decide') && needsApproval(Math.abs(difference), available, farm.settings.stock_adjust_eggs, farm.settings);
   const valid = move === 'count' ? entered && difference !== 0 && reason.trim().length > 0 : quantity > 0;
   return (
     <Sheet open onOpenChange={onClose} title={t(`eggs.do.${move}`)} description={t(move === 'discarded' ? 'eggs.heldHas' : 'eggs.storeHas', { count: available, eggs: format.number(available), trays: trays(available) })}>
@@ -253,9 +255,9 @@ function MoveSheet({ move, available, onClose }: { move: Move; available: number
         e.preventDefault();
         if (!valid) return;
         await moveEggs(db, { farmId: farm.id, userId: farm.userId, today: farm.today }, move === 'count'
-          ? { type: difference > 0 ? 'adjusted_up' : 'adjusted_down', quantity: Math.abs(difference), reason: reason.trim() }
+          ? { type: difference > 0 ? 'adjusted_up' : 'adjusted_down', quantity: Math.abs(difference), reason: reason.trim(), waits }
           : { type: move, quantity, destination: move === 'out' ? destination : undefined, reason: reason.trim() || undefined });
-        toast.success(t('common.saved'));
+        toast.success(t(waits ? 'stock.sent' : 'common.saved'));
         onClose();
       }}>
         <TrayFields label={t(move === 'count' ? 'eggs.counted' : 'eggs.howMany')} trays={full} setTrays={setFull} single={single} setSingle={setSingle} />
@@ -264,6 +266,7 @@ function MoveSheet({ move, available, onClose }: { move: Move; available: number
             {difference === 0 ? t('eggs.matches') : t(difference > 0 ? 'eggs.foundMore' : 'eggs.foundLess', { count: Math.abs(difference) })}
           </p>
         )}
+        {waits && <p data-testid="needs-approval" className="rounded-xl bg-warn-tint p-3 font-medium text-warn">{t('stock.needsApproval')}</p>}
         {move !== 'count' && quantity > available && <p className="rounded-xl bg-warn-tint p-3 font-medium text-warn">{t('eggs.notThere')}</p>}
         {move === 'out' && (
           <Segmented label={t('record.destination')} value={destination} onChange={setDestination}
@@ -288,6 +291,7 @@ function StoreHistory() {
   const { db } = useSession();
   const who = { farmId: farm.id, userId: farm.userId, today: farm.today };
   const { data: movements } = useEggMovements(20);
+  const store = useEggStore();
   const [editing, setEditing] = useState<EggMovementView | null>(null);
   return (
     <Card>
@@ -300,12 +304,17 @@ function StoreHistory() {
             detail={[m.batch_code, m.destination && t(`record.destinations.${m.destination}`, { defaultValue: m.destination }), m.reason, m.correction_reason]}
             at={m.recorded_at!}
             // Eggs that came in are corrected where they were collected.
-            onEdit={m.type !== 'in' && farm.can('stock.adjust') && canCorrect(m) ? () => setEditing(m) : undefined} />
+            onEdit={m.type !== 'in' && m.approval_status !== 'rejected' && farm.can('stock.adjust') && canCorrect(m) ? () => setEditing(m) : undefined} />
         ))}
       </ul>
       {editing && (
         <CorrectSheet key={editing.id} fields={[{ key: 'quantity', label: t('movement.right'), value: editing.quantity ?? 0 }]} onClose={() => setEditing(null)}
-          onSave={(v, why) => correctEggMovement(db, who, editing, { quantity: v.quantity!, why })} />
+          onSave={(v, why) => {
+            const was = isCounted(editing.approval_status) ? editing.quantity! : 0;
+            const have = store.available + (editing.type === 'adjusted_up' ? -was : was);
+            return correctEggMovement(db, who, editing, { quantity: v.quantity!, why, waits: editing.type!.startsWith('adjusted') && !farm.can('approval.decide')
+              && needsApproval(Math.abs(v.quantity! - was), have, farm.settings.stock_adjust_eggs, farm.settings) });
+          }} />
       )}
     </Card>
   );

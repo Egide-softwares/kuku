@@ -9,11 +9,15 @@ import { Shell } from './components/shell';
 import { FarmProvider, useFarm, type Permission } from './data/farm';
 import { PhotoUploader } from './data/photos';
 import { SessionProvider } from './data/session';
+import { Alerts, AlertSettings } from './features/alerts';
 import { Approvals } from './features/approvals';
+import { Care } from './features/care';
 import { ChoosePerson, NewPassword, SignIn } from './features/auth';
 import { OpenBatch } from './features/batch-form';
 import { BatchPage, Batches } from './features/batches';
+import { Feed } from './features/feed';
 import { Health } from './features/health';
+import { History } from './features/history';
 import { Home } from './features/home';
 import { HousePage, Houses } from './features/houses';
 import { People } from './features/people';
@@ -21,12 +25,15 @@ import { DailyRecord } from './features/daily';
 import { CollectEggs, Eggs } from './features/eggs';
 import { PlanPage, Plans } from './features/plans';
 import { ChooseHouse, Record } from './features/record';
+import { Reports } from './features/reports';
 import { Settings } from './features/settings';
 import { SyncPage } from './features/sync';
+import { EnterCode } from './features/two-step';
 import { Welcome } from './features/welcome';
+import { needsCode } from './lib/two-step';
 import { activeAccount, adoptGuestSession, guest, listAccounts, lock, type Account } from './lib/accounts';
 
-type Screen = { at: 'start' } | { at: 'choose'; notice?: string } | { at: 'sign-in'; email?: string; notice?: string } | { at: 'new-password' } | { at: 'app'; account: Account };
+type Screen = { at: 'start' } | { at: 'code'; recovery: boolean } | { at: 'choose'; notice?: string } | { at: 'sign-in'; email?: string; notice?: string } | { at: 'new-password' } | { at: 'app'; account: Account };
 
 function firstScreen(): Screen {
   if (/access_token=|error_description=/.test(location.hash)) return { at: 'start' }; // a link from an email
@@ -46,13 +53,19 @@ export function App() {
     void guest.auth.getSession().then(async ({ data }) => {
       history.replaceState(null, '', '/');
       if (!data.session) setScreen({ at: 'sign-in' });
+      else if (await needsCode(guest)) setScreen({ at: 'code', recovery });
       else if (recovery) setScreen({ at: 'new-password' });
       else enter(await adoptGuestSession());
     });
   }, [screen.at, enter]);
 
-  const onGone = useCallback((reason: 'removed' | 'signed-out') => {
+  const onGone = useCallback((reason: 'removed' | 'signed-out' | 'sign-in') => {
     history.replaceState(null, '', '/');
+    if (reason === 'sign-in') {
+      const email = activeAccount()?.email;
+      lock();
+      return setScreen({ at: 'sign-in', email, notice: t('twoStep.again') });
+    }
     const notice = reason === 'removed' ? t('auth.removed') : undefined;
     setScreen(listAccounts().length ? { at: 'choose', notice } : { at: 'sign-in', notice });
   }, [t]);
@@ -62,6 +75,9 @@ export function App() {
       <UpdatePrompt />
       <Toaster position="top-center" toastOptions={{ className: '!rounded-2xl !border-line !bg-card !text-ink !font-sans !text-base' }} />
       {screen.at === 'start' && <Loading />}
+      {screen.at === 'code' && (
+        <EnterCode onBack={() => setScreen({ at: 'sign-in' })} onDone={async () => (screen.recovery ? setScreen({ at: 'new-password' }) : enter(await adoptGuestSession()))} />
+      )}
       {screen.at === 'new-password' && <NewPassword onDone={enter} />}
       {screen.at === 'choose' && <ChoosePerson notice={screen.notice} onDone={enter} onOther={(email) => setScreen({ at: 'sign-in', email })} />}
       {screen.at === 'sign-in' && (
@@ -85,11 +101,17 @@ export function App() {
                   <Route path="record/:houseId/day" element={<Allowed to="record.enter"><DailyRecord /></Allowed>} />
                   <Route path="record/:houseId/eggs" element={<Allowed to="record.enter"><CollectEggs /></Allowed>} />
                   <Route path="eggs" element={<Eggs />} />
+                  <Route path="care" element={<Care />} />
+                  <Route path="alerts" element={<Alerts />} />
+                  <Route path="alerts/settings" element={<Allowed to="alerts.manage"><AlertSettings /></Allowed>} />
+                  <Route path="feed" element={<Allowed to="house.all"><Feed /></Allowed>} />
                   <Route path="health" element={<Allowed to="house.all"><Health /></Allowed>} />
                   <Route path="plans" element={<Allowed to="house.all"><Plans /></Allowed>} />
                   <Route path="plans/:id" element={<Allowed to="house.all"><PlanPage /></Allowed>} />
                   <Route path="people" element={<Allowed to="house.manage"><People /></Allowed>} />
                   <Route path="approvals" element={<Allowed to="batch.close.request"><Approvals /></Allowed>} />
+                  <Route path="reports" element={<Allowed to="reports.view"><Reports /></Allowed>} />
+                  <Route path="history" element={<Allowed to="audit.view"><History /></Allowed>} />
                   <Route path="sync" element={<SyncPage onSignIn={() => setScreen({ at: 'sign-in', email: screen.account.email })} />} />
                   <Route path="settings" element={<Settings onSwitch={() => { lock(); history.replaceState(null, '', '/'); setScreen({ at: 'choose' }); }} />} />
                   <Route path="*" element={<Navigate to="/" replace />} />

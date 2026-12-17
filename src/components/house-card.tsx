@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { CircleCheck, ClipboardList, Egg, Plus, Skull, TriangleAlert } from 'lucide-react';
+import { CircleCheck, ClipboardList, Egg, Plus, Skull, SprayCan, TriangleAlert } from 'lucide-react';
+import { statusOf, useCleaning } from '@/data/care';
 import { useFarm } from '@/data/farm';
 import { useWithdrawals } from '@/data/health';
 import { useChecks, useDailyEggs, type HouseView } from '@/data/queries';
+import { CLEANING_STEPS } from '@/domain/cleaning';
 import { ageOf } from '@/domain/dates';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -24,6 +26,8 @@ export function HouseCard({ house }: { house: HouseView }) {
   const format = useFormat();
   const farm = useFarm();
   const hold = useWithdrawals().get(house.batch_id ?? '');
+  const cleaning = useCleaning().get(house.id);
+  const status = statusOf(house, cleaning);
   const capacity = house.capacity ?? 1;
   const weeks = house.hatch_date ? ageOf(house.hatch_date, farm.today).weeks : 0;
   return (
@@ -34,11 +38,11 @@ export function HouseCard({ house }: { house: HouseView }) {
             <Link to={`/houses/${house.id}`} className="after:absolute after:inset-0 after:rounded-2xl">{house.name}</Link>
           </h3>
           <p className="truncate text-sm text-soft">
-            {house.batch_id ? `${house.batch_code} · ${t('batches.weeks', { count: weeks })}` : t('houses.noBatch')}
+            {house.batch_id ? `${house.batch_code} · ${t('batches.weeks', { count: weeks })}` : cleaning ? t('care.cleaning.empty', { count: cleaning.daysEmpty }) : t('houses.noBatch')}
           </p>
         </div>
         <Badge tone={house.batch_id ? 'brand' : 'plain'}>
-          {house.batch_id ? t(`houses.types.${house.type}`) : t(`houses.statuses.${house.status === 'occupied' ? 'empty' : house.status}`)}
+          {house.batch_id ? t(`houses.types.${house.type}`) : t(`houses.statuses.${status}`)}
         </Badge>
       </div>
       <div className="grid gap-2">
@@ -54,7 +58,12 @@ export function HouseCard({ house }: { house: HouseView }) {
       </div>
       {hold?.eggs && <p><Badge tone="warn" data-testid="hold-badge"><TriangleAlert aria-hidden />{t('eggs.heldBadge', { date: format.shortDate(hold.eggs) })}</Badge></p>}
       {house.batch_id && <Today house={house} />}
-      {!house.batch_id && farm.can('batch.open') && house.status !== 'out_of_use' && (
+      {status === 'cleaning' && cleaning && farm.can('record.enter') && (
+        <Button asChild variant="yolk" className="relative z-10">
+          <Link to={`/care?house=${house.id}`}><SprayCan aria-hidden />{t('care.cleaning.clean')} · {cleaning.done.length}/{CLEANING_STEPS.length}</Link>
+        </Button>
+      )}
+      {!house.batch_id && farm.can('batch.open') && status !== 'out_of_use' && status !== 'cleaning' && (
         <Button asChild variant="outline" className="relative z-10">
           <Link to={`/batches/new?house=${house.id}`}><Plus aria-hidden />{t('houses.placeBatch')}</Link>
         </Button>

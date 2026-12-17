@@ -3,16 +3,20 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 /** Columns the server sets. Sending them would be refused or ignored, so they are left out. */
 const SERVER_COLUMNS = new Set(['created_at', 'received_at', 'review_flags', 'is_recent', 'is_active', 'hold_status',
-  'document_status', 'version', 'sample_date', 'egg_withdrawal_end', 'meat_withdrawal_end', 'is_moved']);
+  'document_status', 'version', 'sample_date', 'egg_withdrawal_end', 'meat_withdrawal_end', 'is_moved',
+  'approval_status', 'move_date', 'acted_by', 'cleaned_on', 'empty_since', 'last_batch_id']);
 /** Only in treatments: the server picks the longer of the label and the vet. Other tables do send these. */
 const TREATMENT_DAYS = new Set(['egg_withdrawal_days', 'meat_withdrawal_days']);
-const JSON_COLUMNS = new Set(['settings', 'payload', 'size_grades']);
+const JSON_COLUMNS = new Set(['settings', 'payload', 'size_grades', 'recipients', 'checklist', 'house_ids']);
 
 /**
  * Errors that no retry can fix: bad data (22), broken constraint (23), not allowed (42501), one of our
  * own rules (PF) or a column this server does not have. Anything else is tried again later.
  */
 const PERMANENT = /^(22\w{3}|23\w{3}|42501|PF\d{3}|PGRST204)$/;
+
+/** The login was ended on the server. Records wait until the person signs in again. */
+export class LoginEnded extends Error {}
 
 type ServerError = { code?: string; message: string };
 
@@ -62,9 +66,19 @@ export async function uploadNext(database: CommonPowerSyncDatabase, client: Supa
     const error = await send(client, op);
     if (!error) continue;
     if (!error.code || !PERMANENT.test(error.code)) throw new Error(error.message);
+    // "Not allowed" can also mean a login that was ended, for example by turning on two-step login elsewhere.
+    if (error.code === '42501') await checkLogin(client);
     await keepRejected(database, client, userId, op, error);
   }
   await transaction.complete();
+}
+
+async function checkLogin(client: SupabaseClient) {
+  const { data, error } = await client.auth.getUser();
+  if (error) throw error.status && error.status >= 400 && error.status < 500 ? new LoginEnded(error.message) : new Error(error.message);
+  if (!data.user.factors?.some((f) => f.status === 'verified')) return;
+  const level = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (level.data?.currentLevel !== 'aal2') throw new LoginEnded('The second step is missing');
 }
 
 async function keepRejected(

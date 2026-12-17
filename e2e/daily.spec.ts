@@ -16,6 +16,8 @@ test('a worker records the day offline with a photo, and the manager sees it', a
   await expect(worker.getByRole('button', { name: 'Enter deaths' })).toBeDisabled(); // nothing entered is not zero
   await worker.getByRole('button', { name: 'One more: Birds that died' }).click();
   await worker.getByLabel('Feed given').fill('112,5');
+  await expect(worker.getByRole('button', { name: 'Choose the feed' })).toBeDisabled(); // the farm keeps two
+  await worker.getByLabel('Which feed?').selectOption({ label: 'Layer mash' });
   await worker.getByLabel('Water used').fill('abc');
   await expect(worker.getByRole('button', { name: 'Check the numbers' })).toBeDisabled();
   await worker.getByLabel('Water used').fill('230');

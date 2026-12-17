@@ -4,8 +4,13 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// jsPDF can also draw web pages. This app does not ask it to.
+const empty = fileURLToPath(new URL('./src/lib/empty.ts', import.meta.url));
+const unused = { html2canvas: empty, canvg: empty, dompurify: empty };
+
 export default defineConfig({
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16)) },
+  resolve: { alias: { ...unused, '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: { port: 5173, strictPort: true },
   // PowerSync ships its own workers and WebAssembly, which pre-bundling would break.
   optimizeDeps: { exclude: ['@powersync/web'] },
@@ -33,10 +38,12 @@ export default defineConfig({
       workbox: {
         // The SQLite WebAssembly must be cached too, or the app would not open offline.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}'],
+        // The PDF maker is only of use online, with a report.
         // PowerSync ships several storage engines and the app uses one (OPFSCoopSyncVFS).
-        globIgnores: ['**/mc-wa-sqlite*', '**/wa-sqlite-async*', '**/{AccessHandlePool,IDBBatchAtomic,Memory,OPFSWriteAhead}VFS-*'],
+        globIgnores: ['**/pdf-*', '**/mc-wa-sqlite*', '**/wa-sqlite-async*', '**/{AccessHandlePool,IDBBatchAtomic,Memory,OPFSWriteAhead}VFS-*'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: '/index.html',
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

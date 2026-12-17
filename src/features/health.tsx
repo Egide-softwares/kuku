@@ -14,6 +14,7 @@ import type { MedicineRow, VetRow } from '@/data/schema';
 import { useSession } from '@/data/session';
 import { addDays, daysBetween } from '@/domain/dates';
 import { withdrawalEnd } from '@/domain/health';
+import { needsApproval } from '@/domain/stock';
 import { errorText, useFormat } from '@/lib/format';
 
 const TABS = ['treatments', 'medicines', 'vet'] as const;
@@ -274,7 +275,7 @@ function Medicines() {
                 </div>
                 {manage && <Button variant="ghost" size="icon" className="-mt-1 -mr-2 text-soft" aria-label={`${t('common.edit')}: ${m.name}`} onClick={() => setEditing(m)}><Pencil /></Button>}
               </div>
-              <p className="num font-display text-2xl font-bold">{t('health.inStock', { count: format.number(usable) as unknown as number, unit: m.unit })}</p>
+              <p className="num font-display text-2xl font-bold">{t('health.inStock', { count: format.number(usable) as unknown as number, unit: m.unit })}{m.min_stock !== null && usable < m.min_stock && <Badge tone="danger" className="ml-2 align-middle font-sans">{t('health.low')}</Badge>}</p>
               {mine.length > 0 && (
                 <ul className="divide-y border-t">
                   {mine.map((l) => {
@@ -330,11 +331,13 @@ function MedicineSheet({ medicine, onClose }: { medicine?: MedicineRow; onClose:
   const [unit, setUnit] = useState(medicine?.unit ?? '');
   const [eggs, setEggs] = useState(medicine ? String(medicine.egg_withdrawal_days) : '');
   const [meat, setMeat] = useState(medicine ? String(medicine.meat_withdrawal_days) : '');
-  const valid = !!name.trim() && !!category && !!unit.trim() && eggs !== '' && meat !== '';
+  const [min, setMin] = useState(String(medicine?.min_stock ?? ''));
+  const least = toNumber(min);
+  const valid = !!name.trim() && !!category && !!unit.trim() && eggs !== '' && meat !== '' && (least === undefined || least >= 0);
   return (
     <Sheet open onOpenChange={onClose} title={t(medicine ? 'health.editMedicine' : 'health.addMedicine')}>
       <form className="grid grid-cols-1 gap-4" onSubmit={save(valid, () => saveMedicine(db, who, medicine?.id, {
-        name: name.trim(), category, unit: unit.trim(), egg_withdrawal_days: Number(eggs), meat_withdrawal_days: Number(meat),
+        name: name.trim(), category, unit: unit.trim(), egg_withdrawal_days: Number(eggs), meat_withdrawal_days: Number(meat), min_stock: least ?? null,
       }))}>
         <Field label={t('health.name')}>{(p) => <Input {...p} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
         {!medicine && <Chips label={t('health.category')} value={category} onChange={setCategory} options={CATEGORIES.map((c) => ({ value: c, label: t(`health.categories.${c}`) }))} />}
@@ -343,6 +346,7 @@ function MedicineSheet({ medicine, onClose }: { medicine?: MedicineRow; onClose:
           <Field label={t('health.eggDays')} hint={t('health.daysHint')}>{(p) => <Input {...p} inputMode="numeric" className="num" value={eggs} onChange={(e) => setEggs(digits(e.target.value).slice(0, 3))} />}</Field>
           <Field label={t('health.meatDays')}>{(p) => <Input {...p} inputMode="numeric" className="num" value={meat} onChange={(e) => setMeat(digits(e.target.value).slice(0, 3))} />}</Field>
         </div>
+        <Field label={t('health.minStock')} hint={t('health.minStockHint')}>{(p) => <AmountInput {...p} unit={unit.trim().slice(0, 6)} className="pr-16" value={min} onChange={(e) => setMin(e.target.value)} />}</Field>
         <Button type="submit" size="lg" disabled={!valid}>{t('common.save')}</Button>
       </form>
     </Sheet>
@@ -383,19 +387,22 @@ function LotSheet({ lot, onClose }: { lot: LotView; onClose: () => void }) {
   const who = useWho();
   const { db } = useSession();
   const save = useSave(onClose);
+  const farm = useFarm();
   const [kind, setKind] = useState<'wasted' | 'count'>('wasted');
   const [quantity, setQuantity] = useState('');
   const [reason, setReason] = useState('');
   const n = toNumber(quantity);
   const difference = (n ?? 0) - lot.available;
   const valid = !!reason.trim() && n !== undefined && (kind === 'wasted' ? isAmount(n) : n >= 0 && difference !== 0);
+  const waits = kind === 'count' && n !== undefined && n >= 0 && !farm.can('approval.decide') && needsApproval(Math.abs(difference), lot.available, null, farm.settings, lot.category === 'antibiotic');
   return (
     <Sheet open onOpenChange={onClose} title={t('health.change', { lot: lot.lot_number })} description={`${lot.medicine} · ${t('health.lotLeft', { count: format.number(lot.available) as unknown as number, unit: lot.unit })}`}>
       <form className="grid grid-cols-1 gap-4" onSubmit={save(valid, () => moveMedicine(db, who, {
-        lot_id: lot.id, reason: reason.trim(), ...(kind === 'wasted' ? { type: 'wasted', quantity: n! } : { type: difference > 0 ? 'adjusted_up' : 'adjusted_down', quantity: Math.abs(difference) }),
+        lot_id: lot.id, reason: reason.trim(), ...(kind === 'wasted' ? { type: 'wasted', quantity: n! } : { type: difference > 0 ? 'adjusted_up' : 'adjusted_down', quantity: Math.abs(difference), waits }),
       }))}>
         <Segmented label={t('health.change', { lot: lot.lot_number })} value={kind} onChange={setKind} options={(['wasted', 'count'] as const).map((v) => ({ value: v, label: t(`health.changes.${v}`) }))} />
         <Field label={t(kind === 'count' ? 'health.counted' : 'health.quantity')} error={n !== undefined && !(n >= 0) ? t('recording.badNumber') : undefined}>{(p) => <AmountInput {...p} unit={lot.unit} className="pr-16" value={quantity} onChange={(e) => setQuantity(e.target.value)} />}</Field>
+        {waits && <p data-testid="needs-approval" className="rounded-xl bg-warn-tint p-3 font-medium text-warn">{t('stock.needsApproval')}</p>}
         <Field label={t('health.reason')}>{(p) => <Input {...p} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
         <Button type="submit" size="lg" disabled={!valid}>{t('common.save')}</Button>
       </form>
@@ -533,7 +540,7 @@ function AdviceSheet({ onClose }: { onClose: () => void }) {
             </div>
           )}
           <div className="grid gap-1.5"><span className="text-sm font-semibold">{t('health.photo')} <span className="font-normal text-soft">({t('common.optional')})</span></span>{photos.picker}</div>
-          <Button type="submit" size="lg" disabled={!valid}>{t('common.save')}</Button>
+          <Button type="submit" size="lg" busy={photos.busy} disabled={!valid}>{t('common.save')}</Button>
         </form>
       )}
     </Sheet>
@@ -553,7 +560,7 @@ function DocumentSheet({ advice, onClose }: { advice: AdviceView; onClose: () =>
         await addDocument(db, who, advice.id, photos.ids);
       })}>
         {photos.picker}
-        <Button type="submit" size="lg" disabled={!photos.ids.length}>{t('common.save')}</Button>
+        <Button type="submit" size="lg" busy={photos.busy} disabled={!photos.ids.length}>{t('common.save')}</Button>
       </form>
     </Sheet>
   );

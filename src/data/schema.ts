@@ -21,6 +21,7 @@ const farm_members = new Table(
     user_id: column.text,
     role_code: column.text,
     status: column.text,
+    two_step: column.integer,
     created_at: column.text,
   },
   { indexes: { user: ['user_id'] } },
@@ -32,6 +33,8 @@ const houses = new Table({
   type: column.text,
   capacity: column.integer,
   status: column.text,
+  empty_since: column.text,
+  last_batch_id: column.text,
   created_by: column.text,
   created_at: column.text,
 });
@@ -120,6 +123,7 @@ const daily_checks = new Table(
     check_date: column.text,
     deaths_entered: column.integer,
     feed_kg: column.real,
+    feed_type_id: column.text,
     water_l: column.real,
     temp_c: column.real,
     remarks: column.text,
@@ -166,6 +170,7 @@ const egg_movements = new Table(
     batch_id: column.text,
     destination: column.text,
     hold_status: column.text,
+    approval_status: column.text,
     reason: column.text,
     review_flags: column.text,
     recorded_at: column.text,
@@ -238,6 +243,7 @@ const medicines = new Table({
   unit: column.text,
   egg_withdrawal_days: column.integer,
   meat_withdrawal_days: column.integer,
+  min_stock: column.real,
   created_by: column.text,
   created_at: column.text,
 });
@@ -406,7 +412,8 @@ const medicine_movements = new Table({
   quantity: column.real,
   treatment_dose_id: column.text,
   reason: column.text,
-  review_flags: column.text,
+  approval_status: column.text,
+    review_flags: column.text,
   recorded_at: column.text,
   received_at: column.text,
   corrects_id: column.text,
@@ -427,11 +434,143 @@ const prior_vaccinations = new Table({
   created_at: column.text,
 });
 
+const feed_types = new Table({
+  farm_id: column.text,
+  name: column.text,
+  stage: column.text,
+  bag_weight_kg: column.real,
+  created_by: column.text,
+  created_at: column.text,
+});
+
+const feed_movements = new Table(
+  {
+    farm_id: column.text,
+    feed_type_id: column.text,
+    type: column.text,
+    kg: column.real,
+    bags: column.real,
+    expiry_date: column.text,
+    batch_id: column.text,
+    house_id: column.text,
+    move_date: column.text,
+    reason: column.text,
+    approval_status: column.text,
+    review_flags: column.text,
+    recorded_at: column.text,
+    received_at: column.text,
+    corrects_id: column.text,
+    correction_reason: column.text,
+    created_by: column.text,
+    created_at: column.text,
+  },
+  { indexes: { feed: ['feed_type_id'], corrects: ['corrects_id'] } },
+);
+
+const alert_rules = new Table({
+  farm_id: column.text,
+  metric: column.text,
+  is_on: column.integer,
+  threshold: column.real,
+  recipients: column.text,
+  escalate: column.integer,
+  created_at: column.text,
+});
+
+const alerts = new Table({
+  farm_id: column.text,
+  metric: column.text,
+  event_key: column.text,
+  params: column.text,
+  batch_id: column.text,
+  house_id: column.text,
+  subject_id: column.text,
+  raised_at: column.text,
+  escalated_at: column.text,
+  acted_at: column.text,
+  acted_by: column.text,
+  resolved_at: column.text,
+  is_recent: column.integer,
+});
+
+const notifications = new Table({
+  farm_id: column.text,
+  user_id: column.text,
+  alert_id: column.text,
+  kind: column.text,
+  metric: column.text,
+  params: column.text,
+  house_id: column.text,
+  created_at: column.text,
+  send_after: column.text,
+  tries: column.integer,
+  sent_at: column.text,
+  read_at: column.text,
+  closed_at: column.text,
+  is_recent: column.integer,
+});
+
+const careEvent = {
+  cancelled: column.integer,
+  review_flags: column.text,
+  recorded_at: column.text,
+  received_at: column.text,
+  corrects_id: column.text,
+  correction_reason: column.text,
+  is_recent: column.integer,
+  created_by: column.text,
+  created_at: column.text,
+};
+const cleaning_records = new Table({
+  farm_id: column.text,
+  house_id: column.text,
+  cleaned_on: column.text,
+  checklist: column.text,
+  product: column.text,
+  dilution: column.text,
+  done_by: column.text,
+  remarks: column.text,
+  ...careEvent,
+});
+
+const manure_records = new Table({
+  farm_id: column.text,
+  house_id: column.text,
+  batch_id: column.text,
+  removed_on: column.text,
+  quantity: column.real,
+  unit: column.text,
+  storage: column.text,
+  destination: column.text,
+  ...careEvent,
+});
+
+const litter_records = new Table({
+  farm_id: column.text,
+  house_id: column.text,
+  batch_id: column.text,
+  action: column.text,
+  material: column.text,
+  condition: column.text,
+  ...careEvent,
+});
+
+const visitors = new Table({
+  farm_id: column.text,
+  name: column.text,
+  purpose: column.text,
+  recent_poultry_contact: column.integer,
+  entered_at: column.text,
+  house_ids: column.text,
+  ...careEvent,
+});
+
 const approvals = new Table({
   farm_id: column.text,
   action_type: column.text,
   target_table: column.text,
   target_id: column.text,
+  payload: column.text,
   reason: column.text,
   requested_by: column.text,
   requested_at: column.text,
@@ -488,6 +627,15 @@ export const AppSchema = new Schema({
   treatment_doses,
   medicine_movements,
   prior_vaccinations,
+  feed_types,
+  feed_movements,
+  alert_rules,
+  alerts,
+  notifications,
+  cleaning_records,
+  manure_records,
+  litter_records,
+  visitors,
   approvals,
   sync_rejections,
   local_rejections,
@@ -519,3 +667,12 @@ export type MemberRow = Database['farm_members'];
 export type AssignmentRow = Database['house_assignments'];
 export type ApprovalRow = Database['approvals'];
 export type RejectionRow = Database['sync_rejections'];
+export type FeedTypeRow = Database['feed_types'];
+export type FeedMovementRow = Database['feed_movements'];
+export type AlertRuleRow = Database['alert_rules'];
+export type AlertRow = Database['alerts'];
+export type NotificationRow = Database['notifications'];
+export type CleaningRow = Database['cleaning_records'];
+export type ManureRow = Database['manure_records'];
+export type LitterRow = Database['litter_records'];
+export type VisitorRow = Database['visitors'];

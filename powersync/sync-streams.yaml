@@ -5,15 +5,15 @@ config:
 
 with:
   my_farms: >
-    SELECT farm_id FROM farm_members WHERE user_id = auth.user_id() AND status = 'active'
+    SELECT farm_id FROM farm_members WHERE user_id = auth.user_id() AND status = 'active' AND (two_step = false OR auth.parameter('aal') = 'aal2')
   # Owner, manager and viewer see every house.
   all_farms: >
     SELECT farm_id FROM farm_members
-    WHERE user_id = auth.user_id() AND status = 'active' AND sees_all_houses = true
+    WHERE user_id = auth.user_id() AND status = 'active' AND sees_all_houses = true AND (two_step = false OR auth.parameter('aal') = 'aal2')
   # Owner and manager.
   managed_farms: >
     SELECT farm_id FROM farm_members
-    WHERE user_id = auth.user_id() AND status = 'active' AND manages_houses = true
+    WHERE user_id = auth.user_id() AND status = 'active' AND manages_houses = true AND (two_step = false OR auth.parameter('aal') = 'aal2')
   # Ends with the assignment or the membership: the server keeps is_active.
   my_house_ids: >
     SELECT house_id FROM house_assignments WHERE user_id = auth.user_id() AND is_active = true
@@ -34,6 +34,7 @@ streams:
       - SELECT * FROM breed_targets WHERE farm_id IN my_farms
       - SELECT * FROM medicines WHERE farm_id IN my_farms
       - SELECT * FROM medicine_lots WHERE farm_id IN my_farms
+      - SELECT * FROM feed_types WHERE farm_id IN my_farms
 
   # Names only. Phone numbers stay on the server.
   colleagues:
@@ -41,7 +42,7 @@ streams:
     query: >
       SELECT id, full_name, language FROM profiles WHERE id IN
         (SELECT user_id FROM farm_members WHERE farm_id IN
-          (SELECT farm_id FROM farm_members WHERE user_id = auth.user_id() AND status = 'active'))
+          (SELECT farm_id FROM farm_members WHERE user_id = auth.user_id() AND status = 'active' AND (two_step = false OR auth.parameter('aal') = 'aal2')))
 
   mine:
     auto_subscribe: true
@@ -50,6 +51,8 @@ streams:
       - SELECT * FROM sync_rejections WHERE user_id = auth.user_id() AND farm_id IN my_farms
       - SELECT * FROM tasks WHERE assigned_to = auth.user_id() AND farm_id IN my_farms AND is_recent = true
       - SELECT * FROM attachments WHERE created_by = auth.user_id() AND farm_id IN my_farms AND is_recent = true
+      - SELECT * FROM visitors WHERE created_by = auth.user_id() AND farm_id IN my_farms AND is_recent = true
+      - SELECT * FROM notifications WHERE user_id = auth.user_id() AND farm_id IN my_farms AND is_recent = true
 
   farm_wide:
     auto_subscribe: true
@@ -67,8 +70,14 @@ streams:
       - SELECT * FROM treatment_doses WHERE farm_id IN all_farms
       - SELECT * FROM medicine_movements WHERE farm_id IN all_farms
       - SELECT * FROM prior_vaccinations WHERE farm_id IN all_farms
+      - SELECT * FROM feed_movements WHERE farm_id IN all_farms
+      - SELECT * FROM alert_rules WHERE farm_id IN all_farms
+      - SELECT * FROM alerts WHERE farm_id IN all_farms AND is_recent = true
       - SELECT * FROM tasks WHERE farm_id IN all_farms AND is_recent = true
       - SELECT * FROM attachments WHERE farm_id IN all_farms AND is_recent = true
+      - SELECT * FROM cleaning_records WHERE farm_id IN all_farms
+      - SELECT * FROM manure_records WHERE farm_id IN all_farms
+      - SELECT * FROM litter_records WHERE farm_id IN all_farms
 
   farm_wide_open_batches:
     auto_subscribe: true
@@ -76,7 +85,7 @@ streams:
       open_batch_ids: >
         SELECT id FROM batches WHERE closed_date IS NULL AND farm_id IN
           (SELECT farm_id FROM farm_members
-           WHERE user_id = auth.user_id() AND status = 'active' AND sees_all_houses = true)
+           WHERE user_id = auth.user_id() AND status = 'active' AND sees_all_houses = true AND (two_step = false OR auth.parameter('aal') = 'aal2'))
     queries:
       - SELECT * FROM bird_movements WHERE batch_id IN open_batch_ids
       - SELECT * FROM daily_checks WHERE batch_id IN open_batch_ids
@@ -98,6 +107,8 @@ streams:
       - SELECT * FROM approvals WHERE farm_id IN managed_farms
       - SELECT * FROM vet_contacts WHERE farm_id IN managed_farms
       - SELECT * FROM sync_rejections WHERE farm_id IN managed_farms
+      # Names of visitors: never to the viewer.
+      - SELECT * FROM visitors WHERE farm_id IN managed_farms AND is_recent = true
 
   # Workers: assigned houses only.
   my_houses:
@@ -111,6 +122,9 @@ streams:
       - SELECT * FROM egg_collections WHERE house_id IN my_house_ids AND is_recent = true
       - SELECT * FROM weight_samples WHERE house_id IN my_house_ids AND is_recent = true
       - SELECT * FROM attachments WHERE house_id IN my_house_ids AND is_recent = true
+      - SELECT * FROM cleaning_records WHERE house_id IN my_house_ids AND is_recent = true
+      - SELECT * FROM manure_records WHERE house_id IN my_house_ids AND is_recent = true
+      - SELECT * FROM litter_records WHERE house_id IN my_house_ids AND is_recent = true
 
   my_batches:
     auto_subscribe: true

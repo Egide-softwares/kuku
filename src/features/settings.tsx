@@ -1,4 +1,4 @@
-import { CalendarCheck, ChevronRight, Download, HeartPulse, Layers, ListChecks, LogOut, RefreshCw, Users } from 'lucide-react';
+import { Bell, BellOff, CalendarCheck, ChartColumn, ChevronRight, Download, HeartPulse, History, Layers, ListChecks, LogOut, RefreshCw, SprayCan, Users, Wheat } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -13,7 +13,9 @@ import { languages } from '@/i18n';
 import { setPin } from '@/lib/accounts';
 import { errorText } from '@/lib/format';
 import { isInstalled, isIos, useInstall } from '@/lib/install';
+import { pushState, turnOffPush, turnOnPush, type PushState } from '@/lib/push';
 import { applyTheme, readTheme, type Theme } from '@/lib/theme';
+import { TwoStepCard } from './two-step';
 
 export function Settings({ onSwitch }: { onSwitch: () => void }) {
   const { t, i18n } = useTranslation();
@@ -42,10 +44,15 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
       <nav aria-label={t('nav.more')} className="divide-y overflow-hidden rounded-2xl border bg-card md:hidden">
         {[
           { to: '/batches', icon: Layers, label: t('nav.batches'), show: true },
+          { to: '/feed', icon: Wheat, label: t('nav.feed'), show: farm.can('house.all') },
           { to: '/health', icon: HeartPulse, label: t('nav.health'), show: farm.can('house.all') },
+          { to: '/care', icon: SprayCan, label: t('nav.care'), show: true },
           { to: '/plans', icon: CalendarCheck, label: t('nav.plans'), show: farm.can('house.all') },
+          { to: '/reports', icon: ChartColumn, label: t('nav.reports'), show: farm.can('reports.view') },
           { to: '/people', icon: Users, label: t('nav.people'), show: farm.can('house.manage') },
+          { to: '/alerts', icon: Bell, label: t('nav.alerts'), show: true },
           { to: '/approvals', icon: ListChecks, label: t('nav.approvals'), show: farm.can('batch.close.request') },
+          { to: '/history', icon: History, label: t('history.title'), show: farm.can('audit.view') },
           { to: '/sync', icon: RefreshCw, label: t('sync.title'), show: true },
         ].filter((i) => i.show).map((i) => (
           <Link key={i.to} to={i.to} className="flex min-h-14 items-center gap-3 px-4 font-semibold">
@@ -80,7 +87,7 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
             </div>
             {languages.length > 1 && (
               <Field label={t('settings.language')}>
-                {(p) => <Select {...p} value={i18n.language} onChange={(e) => void i18n.changeLanguage(e.target.value)}>{languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}</Select>}
+                {(p) => <Select {...p} value={i18n.language} onChange={(e) => { void i18n.changeLanguage(e.target.value); void client.from('profiles').update({ language: e.target.value }).eq('id', farm.userId); }}>{languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}</Select>}
               </Field>
             )}
             {farm.all.length > 1 && (
@@ -89,6 +96,7 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
               </Field>
             )}
           </Card>
+          <PushCard />
           {!isInstalled() && (install || isIos) && (
             <Card className="grid gap-3">
               <h2 className="text-lg font-bold">{t('settings.install')}</h2>
@@ -99,6 +107,7 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
         </div>
 
         {farm.can('users.manage') && <FarmCard key={farm.id} />}
+        <TwoStepCard />
 
         <Card className="grid gap-4">
           <div>
@@ -114,7 +123,10 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
             <Button variant="danger" onClick={() => setSheet('out')}><LogOut aria-hidden />{t('settings.signOut')}</Button>
           </div>
         </Card>
-        <Link to="/sync" className="hidden min-h-11 items-center gap-2 font-semibold text-brand md:inline-flex"><RefreshCw className="size-4" aria-hidden />{t('sync.title')}</Link>
+        <div className="hidden flex-wrap gap-x-6 md:flex">
+          <Link to="/sync" className="inline-flex min-h-11 items-center gap-2 font-semibold text-brand"><RefreshCw className="size-4" aria-hidden />{t('sync.title')}</Link>
+          {farm.can('audit.view') && <Link to="/history" className="inline-flex min-h-11 items-center gap-2 font-semibold text-brand"><History className="size-4" aria-hidden />{t('history.title')}</Link>}
+        </div>
       </div>
 
       {sheet === 'pin' && <PinSheet onClose={() => setSheet(null)} onSave={async (pin) => {
@@ -146,6 +158,48 @@ function PinSheet({ onClose, onSave }: { onClose: () => void; onSave: (pin: stri
         <Button type="submit" size="lg" disabled={pin.length < 4}>{t('common.save')}</Button>
       </form>
     </Sheet>
+  );
+}
+
+/** Alerts as messages on this phone. */
+function PushCard() {
+  const { t } = useTranslation();
+  const farm = useFarm();
+  const { client } = useSession();
+  const [state, setState] = useState<PushState>();
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let left = false;
+    void pushState(client).then((s) => { if (!left) setState(s); });
+    return () => { left = true; };
+  }, [client]);
+  if (!state) return null;
+  const run = (what: () => Promise<PushState | void>) => async () => {
+    setBusy(true);
+    try {
+      const next = await what();
+      if (next) setState(next);
+    } catch (error) {
+      toast.error(errorText(t, error));
+    }
+    setBusy(false);
+  };
+  return (
+    <Card data-testid="push" data-state={state} className="grid gap-3">
+      <h2 className="flex items-center gap-2 text-lg font-bold"><Bell className="size-5 text-brand" aria-hidden />{t('push.title')}</h2>
+      <p className="text-soft">{t(state === 'on' ? 'push.shared' : state === 'off' ? 'push.text' : `push.${state}`)}</p>
+      {state === 'off' && <Button className="justify-self-start" busy={busy} onClick={run(() => turnOnPush(client))}><Bell aria-hidden />{t('push.turnOn')}</Button>}
+      {state === 'on' && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" busy={busy} onClick={run(async () => {
+            const { error } = await client.rpc('test_push', { p_farm: farm.id });
+            if (error) throw error;
+            toast.success(t('push.testSent'));
+          })}>{t('push.test')}</Button>
+          <Button variant="ghost" disabled={busy} onClick={run(async () => { await turnOffPush(client); return 'off'; })}><BellOff aria-hidden />{t('push.turnOff')}</Button>
+        </div>
+      )}
+    </Card>
   );
 }
 

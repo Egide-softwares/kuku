@@ -17,10 +17,11 @@ export function makeRun() {
   return { run, id, password, fill, email: (user) => `${user.toLowerCase()}-${run}@example.test` };
 }
 
+/** In the farm's time zone, so that current_date is the farm's day also between midnight and 2 am. */
 export function psql(sql, args = []) {
   const result = spawnSync(
     'docker',
-    ['compose', 'exec', '-T', 'db', 'psql', '-U', 'postgres', '-X', '-q', '-v', 'ON_ERROR_STOP=1', ...args],
+    ['compose', 'exec', '-T', '-e', 'PGTZ=Africa/Kigali', 'db', 'psql', '-U', 'postgres', '-X', '-q', '-v', 'ON_ERROR_STOP=1', ...args],
     { input: sql, encoding: 'utf8', maxBuffer: 1e8 },
   );
   if (result.status !== 0) throw new Error(result.stderr || result.stdout || String(result.error));

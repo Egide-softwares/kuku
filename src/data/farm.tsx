@@ -8,7 +8,7 @@ export type Permission =
   | 'users.manage' | 'house.manage' | 'house.all' | 'batch.open' | 'batch.close.request'
   | 'approval.decide' | 'record.enter' | 'record.correct.any' | 'record.correct.own_same_day' | 'stock.adjust'
   | 'feedplan.edit' | 'feedplan.activate' | 'medplan.draft' | 'medplan.activate' | 'vet.record' | 'treatment.start'
-  | 'medication.give' | 'withdrawal.shorten';
+  | 'medication.give' | 'withdrawal.shorten' | 'alerts.manage' | 'reports.view' | 'audit.view';
 
 interface MyFarm {
   id: string;

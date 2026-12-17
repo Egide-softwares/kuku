@@ -4,13 +4,16 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
+import { CleanFirst } from '@/components/clean-first';
 import { DeathsChart } from '@/components/day-charts';
 import { MovementList } from '@/components/movement-list';
 import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Select, Sheet } from '@/components/ui';
 import { placeBatch, transferBirds } from '@/data/actions';
+import { useCleaning } from '@/data/care';
 import { useFarm, useWho } from '@/data/farm';
-import { useBatches, useHouses, useMovements, useOpenPlacements, type BatchView } from '@/data/queries';
+import { useBatches, useHouses, useMovements, useOpenPlacements, type BatchView, type HouseView } from '@/data/queries';
 import { useSession } from '@/data/session';
+import { mustClean } from '@/domain/cleaning';
 import { ageOf } from '@/domain/dates';
 import { errorText, useFormat } from '@/lib/format';
 import { BatchHealth, BatchPlan } from './batch-health';
@@ -183,7 +186,9 @@ function TransferSheet({ batch, onClose }: SheetProps) {
   const [reason, setReason] = useState('');
   const from = placements.find((p) => p.house_id === fromId) ?? placements[0];
   const targets = houses.filter((h) => h.id !== from?.house_id && h.status !== 'out_of_use' && (!h.batch_id || h.batch_id === batch.id));
-  const to = targets.find((h) => h.id === toId) ?? targets[0];
+  const cleaning = useCleaning();
+  const dirty = (h: HouseView) => mustClean(cleaning.get(h.id), h.last_batch, batch.id);
+  const to = targets.find((h) => h.id === toId && !dirty(h)) ?? targets.find((h) => !dirty(h));
   const n = Number(quantity);
   const after = (to?.batch_id ? to.live : 0) + n;
   const over = !!to && n > 0 && after > to.capacity!;
@@ -191,7 +196,7 @@ function TransferSheet({ batch, onClose }: SheetProps) {
   if (!from) return null;
   return (
     <Sheet open onOpenChange={onClose} title={t('batches.transferTitle')}>
-      {!to ? <p className="text-soft">{t('batches.noFreeHouse')}</p> : (
+      {!to ? <div className="grid gap-3"><p className="text-soft">{t('batches.noFreeHouse')}</p><CleanFirst houses={targets} cleaning={cleaning} batch={batch.id} /></div> : (
         <form className="grid gap-4" onSubmit={async (e) => {
           e.preventDefault();
           if (!n || tooMany) return;
@@ -207,9 +212,10 @@ function TransferSheet({ batch, onClose }: SheetProps) {
               {(p) => <Select {...p} value={from.house_id!} onChange={(e) => setFrom(e.target.value)}>{placements.map((x) => <option key={x.id} value={x.house_id!}>{x.house}</option>)}</Select>}
             </Field>
             <Field label={t('batches.to')}>
-              {(p) => <Select {...p} value={to.id} onChange={(e) => setTo(e.target.value)}>{targets.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select>}
+              {(p) => <Select {...p} value={to.id} onChange={(e) => setTo(e.target.value)}>{targets.map((h) => <option key={h.id} value={h.id} disabled={dirty(h)}>{h.name}{dirty(h) && `, ${t('care.cleaning.option')}`}</option>)}</Select>}
             </Field>
           </div>
+          <CleanFirst houses={targets} chosen={to} cleaning={cleaning} batch={batch.id} />
           <Field label={t('batches.howMany')} error={tooMany ? t('batches.tooMany', { count: from.live }) : undefined}>
             {(p) => (
               <div className="flex gap-2">
@@ -239,12 +245,14 @@ function PlaceSheet({ batch, birds, onClose }: SheetProps & { birds: number }) {
   const [houseId, setHouse] = useState('');
   const [quantity, setQuantity] = useState(String(birds));
   const [reason, setReason] = useState('');
-  const house = free.find((h) => h.id === houseId) ?? free[0];
+  const cleaning = useCleaning();
+  const dirty = (h: HouseView) => mustClean(cleaning.get(h.id), h.last_batch, batch.id);
+  const house = free.find((h) => h.id === houseId && !dirty(h)) ?? free.find((h) => !dirty(h));
   const n = Number(quantity);
   const over = !!house && n > house.capacity!;
   return (
     <Sheet open onOpenChange={onClose} title={t('batches.place')}>
-      {!house ? <p className="text-soft">{t('batches.noFreeHouse')}</p> : (
+      {!house ? <div className="grid gap-3"><p className="text-soft">{t('batches.noFreeHouse')}</p><CleanFirst houses={free} cleaning={cleaning} batch={batch.id} /></div> : (
         <form className="grid gap-4" onSubmit={async (e) => {
           e.preventDefault();
           await placeBatch(db, who, batch.id, { houseId: house.id, quantity: n, overCapacityReason: over ? reason.trim() : undefined });
@@ -252,8 +260,9 @@ function PlaceSheet({ batch, birds, onClose }: SheetProps & { birds: number }) {
           onClose();
         }}>
           <Field label={t('batches.house')}>
-            {(p) => <Select {...p} value={house.id} onChange={(e) => setHouse(e.target.value)}>{free.map((h) => <option key={h.id} value={h.id}>{h.name} ({h.capacity})</option>)}</Select>}
+            {(p) => <Select {...p} value={house.id} onChange={(e) => setHouse(e.target.value)}>{free.map((h) => <option key={h.id} value={h.id} disabled={dirty(h)}>{h.name} ({h.capacity}){dirty(h) && `, ${t('care.cleaning.option')}`}</option>)}</Select>}
           </Field>
+          <CleanFirst houses={free} chosen={house} cleaning={cleaning} batch={batch.id} />
           <Field label={t('batches.howMany')}>
             {(p) => <Input {...p} inputMode="numeric" required value={quantity} onChange={(e) => setQuantity(e.target.value.replace(/\D/g, ''))} />}
           </Field>

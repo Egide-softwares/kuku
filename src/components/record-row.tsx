@@ -10,7 +10,7 @@ import { Badge, Button, Field, Input, Sheet } from './ui';
 
 /** One line of a history: what happened, when, by whom, and whether it was corrected, flagged or still waits to sync. */
 export function RecordRow({ row, icon: Icon, incoming, title, detail, at, onEdit, testId }: {
-  row: { is_corrected: number; corrects_id: string | null; received_at: string | null; review_flags: string | null; person: string | null };
+  row: { approval_status?: string | null; is_corrected: number; corrects_id: string | null; received_at: string | null; review_flags: string | null; person: string | null };
   icon: LucideIcon;
   incoming: boolean;
   title: ReactNode;
@@ -22,13 +22,14 @@ export function RecordRow({ row, icon: Icon, incoming, title, detail, at, onEdit
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <li data-testid={testId} className={cn('flex gap-3 py-3 first:pt-0 last:pb-0', !!row.is_corrected && 'opacity-60')}>
+    <li data-testid={testId} className={cn('flex gap-3 py-3 first:pt-0 last:pb-0', (!!row.is_corrected || row.approval_status === 'rejected') && 'opacity-60')}>
       <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', incoming ? 'bg-brand-tint text-brand' : 'bg-sunken text-soft')}><Icon className="size-5" aria-hidden /></span>
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
-          <span className={cn(!!row.is_corrected && 'line-through')}>{title}</span>
+          <span className={cn((!!row.is_corrected || row.approval_status === 'rejected') && 'line-through')}>{title}</span>
           {!!row.is_corrected && <Badge>{t('movement.corrected')}</Badge>}
           {row.corrects_id && <Badge>{t('movement.correction')}</Badge>}
+          {row.approval_status && row.approval_status !== 'none' && <Badge tone={row.approval_status === 'pending' ? 'warn' : row.approval_status === 'approved' ? 'brand' : 'danger'}>{t(`stock.statuses.${row.approval_status}`)}</Badge>}
           {!row.received_at && <Badge tone="warn"><CloudUpload aria-hidden />{t('movement.waiting')}</Badge>}
           {readFlags(row.review_flags).map((f) => <Badge key={f} tone="danger"><Flag aria-hidden />{t(`movement.flags.${f}`)}</Badge>)}
         </p>

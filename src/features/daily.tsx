@@ -6,12 +6,15 @@ import { toast } from 'sonner';
 import { Back } from '@/components/back';
 import { readFlags } from '@/components/movement-list';
 import { AmountInput, CAUSES, Chips, CountField, Photos, SaveBar, SavedScreen, toNumber, useHighDeaths, usePhotoDrafts } from '@/components/recording';
-import { Badge, Button, Card, Field, Input, Page, Sheet, Textarea } from '@/components/ui';
+import { Badge, Button, Card, Field, Input, Page, Select, Sheet, Textarea } from '@/components/ui';
 import { correctDay, recordDay } from '@/data/actions';
 import { useCanCorrect, useFarm } from '@/data/farm';
+import { useFeedTypes, useLastFeed } from '@/data/feed';
+import { useTargets } from '@/data/health';
 import { useChecks, useHouses, type CheckView, type HouseView } from '@/data/queries';
 import { useSession } from '@/data/session';
 import { addDays, ageOf } from '@/domain/dates';
+import { feedTarget, isLittleFeed } from '@/domain/feed';
 import { useFormat } from '@/lib/format';
 
 /** Limits the server also holds, so a typing mistake is caught before it is saved. */
@@ -61,6 +64,9 @@ function DailyForm({ house, already, onSaved }: { house: HouseView; already: num
   const [culled, setCulled] = useState('');
   const [cause, setCause] = useState('');
   const [feed, setFeed] = useState('');
+  const choice = useFeedChoice(house.id);
+  const format = useFormat();
+  const { data: targets } = useTargets(house.breed_id);
   const [water, setWater] = useState('');
   const [temp, setTemp] = useState('');
   const [remarks, setRemarks] = useState('');
@@ -68,7 +74,11 @@ function DailyForm({ house, already, onSaved }: { house: HouseView; already: num
   const [busy, setBusy] = useState(false);
   const lost = Number(died || 0) + Number(culled || 0);
   const bad = { feed: !measured(feed), water: !measured(water), temp: !measured(temp, 0, 60) };
-  const ready = died !== '' && !bad.feed && !bad.water && !bad.temp;
+  const kg = toNumber(feed);
+  const noType = !!kg && choice.missing;
+  const target = feedTarget(targets, house.hatch_date!, farm.today, house.live);
+  const little = !!kg && !!target && farm.today > (house.placed_on ?? '') && isLittleFeed(kg, target.least, farm.settings.low_feed_pct);
+  const ready = died !== '' && !bad.feed && !bad.water && !bad.temp && !noType;
 
   async function save() {
     if (!ready || busy) return;
@@ -77,7 +87,7 @@ function DailyForm({ house, already, onSaved }: { house: HouseView; already: num
       await photos.keep();
       await recordDay(db, { farmId: farm.id, userId: farm.userId, today: farm.today }, {
         batch_id: house.batch_id!, house_id: house.id, died: Number(died), culled: Number(culled || 0), cause: lost ? cause || undefined : undefined,
-        feed_kg: toNumber(feed), water_l: toNumber(water), temp_c: toNumber(temp), remarks: remarks.trim() || undefined,
+        feed_kg: kg, feed_type_id: kg ? choice.id : undefined, water_l: toNumber(water), temp_c: toNumber(temp), remarks: remarks.trim() || undefined,
         photos: photos.ids,
       });
       onSaved({ died: Number(died), culled: Number(culled || 0) });
@@ -109,20 +119,32 @@ function DailyForm({ house, already, onSaved }: { house: HouseView; already: num
         {lost > house.live && <p className="rounded-xl bg-warn-tint p-3 font-medium text-warn">{t('record.exceeds', { count: house.live })}</p>}
       </Card>
       <Card className="grid grid-cols-1 content-start gap-4">
-        <Measures {...{ feed, setFeed, water, setWater, temp, setTemp, bad }} />
+        <Measures {...{ feed, setFeed, water, setWater, temp, setTemp, bad, choice }} />
+        {target && (little
+          ? <p data-testid="little-feed" className="rounded-xl bg-warn-tint p-3 font-medium text-warn">{t('feed.little', { from: format.number(target.from) })}</p>
+          : <p className="-mt-1 text-sm text-soft" data-testid="feed-guide">{t('feed.hint', { birds: format.number(house.live), range: format.range(target.from, target.to, 'kg') })}</p>)}
         <Field label={`${t('daily.remarks')} (${t('common.optional')})`}>
           {(p) => <Textarea {...p} maxLength={2000} className="min-h-20" value={remarks} onChange={(e) => setRemarks(e.target.value)} />}
         </Field>
         {photos.picker}
       </Card>
-      <SaveBar className="lg:col-span-2" busy={busy} disabled={!ready}>{t(ready ? 'daily.save' : died === '' ? 'daily.enterDeaths' : 'daily.checkNumbers')}</SaveBar>
+      <SaveBar className="lg:col-span-2" busy={busy || photos.busy} disabled={!ready}>{t(ready ? 'daily.save' : died === '' ? 'daily.enterDeaths' : noType ? 'feed.choose' : 'daily.checkNumbers')}</SaveBar>
     </form>
   );
 }
 
-function Measures({ feed, setFeed, water, setWater, temp, setTemp, bad }: {
+/** The feed this house ate last, until the person picks another. Nothing to pick on a farm without feed types. */
+function useFeedChoice(houseId: string, first?: string | null) {
+  const { data: types } = useFeedTypes();
+  const last = useLastFeed(houseId);
+  const [chosen, choose] = useState(first ?? undefined);
+  const id = chosen ?? last ?? (types.length === 1 ? types[0]!.id : undefined);
+  return { id, types, choose, missing: types.length > 0 && !id };
+}
+
+function Measures({ feed, setFeed, water, setWater, temp, setTemp, bad, choice }: {
   feed: string; setFeed: (v: string) => void; water: string; setWater: (v: string) => void; temp: string; setTemp: (v: string) => void;
-  bad: { feed: boolean; water: boolean; temp: boolean };
+  bad: { feed: boolean; water: boolean; temp: boolean }; choice: ReturnType<typeof useFeedChoice>;
 }) {
   const { t } = useTranslation();
   const error = (is: boolean) => (is ? t('recording.badNumber') : undefined);
@@ -130,6 +152,16 @@ function Measures({ feed, setFeed, water, setWater, temp, setTemp, bad }: {
     <div className="grid grid-cols-2 gap-3">
       <Field label={t('daily.feed')} error={error(bad.feed)}>{(p) => <AmountInput {...p} unit="kg" value={feed} onChange={(e) => setFeed(e.target.value)} />}</Field>
       <Field label={t('daily.water')} error={error(bad.water)}>{(p) => <AmountInput {...p} unit="L" value={water} onChange={(e) => setWater(e.target.value)} />}</Field>
+      {choice.types.length > 0 && (
+        <Field label={t('feed.which')} className="max-sm:col-span-2 max-sm:order-first">
+          {(p) => (
+            <Select {...p} className="h-14" value={choice.id ?? ''} onChange={(e) => choice.choose(e.target.value || undefined)}>
+              {!choice.id && <option value="">{t('feed.choose')}</option>}
+              {choice.types.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </Select>
+          )}
+        </Field>
+      )}
       <Field label={t('daily.temp')} error={error(bad.temp)}>{(p) => <AmountInput {...p} unit="°C" value={temp} onChange={(e) => setTemp(e.target.value)} />}</Field>
     </div>
   );
@@ -158,7 +190,7 @@ export function CheckList({ checks, showDay, showHouse }: { checks: CheckView[];
               </p>
               <p className="num text-sm">
                 {[
-                  c.feed_kg != null && `${t('daily.feedShort')} ${format.number(c.feed_kg)} kg`,
+                  c.feed_kg != null && `${t('daily.feedShort')} ${format.number(c.feed_kg)} kg${c.feed ? ` (${c.feed})` : ''}`,
                   c.water_l != null && `${t('daily.waterShort')} ${format.number(c.water_l)} L`,
                   c.temp_c != null && `${format.number(c.temp_c)} °C`,
                 ].filter(Boolean).join(' · ') || t('daily.notMeasured')}
@@ -184,24 +216,26 @@ function CorrectDaySheet({ check, onClose }: { check: CheckView; onClose: () => 
   const { db } = useSession();
   const text = (n: number | null) => (n == null ? '' : String(n));
   const [feed, setFeed] = useState(text(check.feed_kg));
+  const choice = useFeedChoice(check.house_id!, check.feed_type_id);
   const [water, setWater] = useState(text(check.water_l));
   const [temp, setTemp] = useState(text(check.temp_c));
   const [remarks, setRemarks] = useState(check.remarks ?? '');
   const [why, setWhy] = useState('');
   const bad = { feed: !measured(feed), water: !measured(water), temp: !measured(temp, 0, 60) };
-  const valid = !bad.feed && !bad.water && !bad.temp && why.trim().length > 0;
+  const kg = toNumber(feed);
+  const valid = !bad.feed && !bad.water && !bad.temp && !(kg && choice.missing) && why.trim().length > 0;
   return (
     <Sheet open onOpenChange={onClose} title={t('daily.correct')} description={t('daily.correctText')}>
       <form className="grid grid-cols-1 gap-4" onSubmit={async (e) => {
         e.preventDefault();
         if (!valid) return;
         await correctDay(db, { farmId: farm.id, userId: farm.userId, today: farm.today }, check, {
-          feed_kg: toNumber(feed), water_l: toNumber(water), temp_c: toNumber(temp), remarks: remarks.trim() || undefined, why: why.trim(),
+          feed_kg: kg, feed_type_id: kg ? choice.id : undefined, water_l: toNumber(water), temp_c: toNumber(temp), remarks: remarks.trim() || undefined, why: why.trim(),
         });
         toast.success(t('common.saved'));
         onClose();
       }}>
-        <Measures {...{ feed, setFeed, water, setWater, temp, setTemp, bad }} />
+        <Measures {...{ feed, setFeed, water, setWater, temp, setTemp, bad, choice }} />
         <Field label={t('daily.remarks')}>{(p) => <Textarea {...p} maxLength={2000} className="min-h-20" value={remarks} onChange={(e) => setRemarks(e.target.value)} />}</Field>
         <Field label={t('movement.why')}>{(p) => <Input {...p} value={why} onChange={(e) => setWhy(e.target.value)} />}</Field>
         <Button type="submit" size="lg" disabled={!valid}>{t('common.save')}</Button>

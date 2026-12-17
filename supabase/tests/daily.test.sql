@@ -80,7 +80,7 @@ select is(pg_temp.available(), 1000, 'and the store goes down');
 select lives_ok($$select pg_temp.store('adjusted_down', 10, p_reason => 'Counted', p_id => '{{S2}}')$$, 'a small difference');
 select is((select review_flags from egg_movements where id = '{{S2}}'), '{}'::text[], 'is not flagged');
 select lives_ok($$select pg_temp.store('adjusted_down', 100, p_reason => 'Counted', p_id => '{{S3}}')$$, 'a difference over 5 percent');
-select is((select review_flags from egg_movements where id = '{{S3}}'), array['large_adjustment'], 'is flagged');
+select is((select approval_status from egg_movements where id = '{{S3}}'), 'pending', 'waits for the owner');
 select lives_ok($$select pg_temp.store('out', 5000, 'sold', p_id => '{{S4}}')$$, 'more than the store has');
 select is((select review_flags from egg_movements where id = '{{S4}}'), array['exceeds_store'], 'is saved and flagged');
 select pg_temp.act('{{V}}');

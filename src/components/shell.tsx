@@ -1,7 +1,9 @@
 import { useQuery } from '@powersync/react';
-import { CalendarCheck, CircleCheck, ClipboardPen, CloudOff, CloudUpload, Egg, HeartPulse, House, LayoutGrid, Layers, ListChecks, Settings, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
+import { Bell, CalendarCheck, ChartColumn, CircleCheck, ClipboardPen, CloudOff, CloudUpload, Egg, HeartPulse, House, LayoutGrid, Layers, ListChecks, Settings, SprayCan, TriangleAlert, Users, Wheat, type LucideIcon } from 'lucide-react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMatch, Link, NavLink, Outlet } from 'react-router';
+import { useMatch, useNavigate, Link, NavLink, Outlet } from 'react-router';
+import { useUnread } from '@/data/alerts';
 import { useFarm } from '@/data/farm';
 import { useSync, type SyncState } from '@/data/queries';
 import { cn } from '@/lib/utils';
@@ -43,14 +45,28 @@ export function Shell() {
   const farm = useFarm();
   const { data } = useQuery<{ n: number }>(`SELECT COUNT(*) AS n FROM approvals WHERE status = 'pending' AND farm_id = ?`, [farm.id]);
   const pending = farm.can('approval.decide') ? (data[0]?.n ?? 0) : 0;
+  const unread = useUnread().length;
+  const navigate = useNavigate();
+  // A push message was tapped while the app was open.
+  useEffect(() => {
+    const open = (e: MessageEvent<{ open?: string }>) => {
+      if (e.data?.open) void navigate(new URL(e.data.open).pathname);
+    };
+    navigator.serviceWorker?.addEventListener('message', open);
+    return () => navigator.serviceWorker?.removeEventListener('message', open);
+  }, [navigate]);
   const items = [
     { to: '/', icon: LayoutGrid, label: t('nav.home'), show: true },
     { to: '/houses', icon: House, label: t('nav.houses'), show: true },
     { to: '/record', icon: ClipboardPen, label: t('nav.record'), show: farm.can('record.enter'), main: true },
     { to: '/eggs', icon: Egg, label: t('nav.eggs'), show: true },
     { to: '/batches', icon: Layers, label: t('nav.batches'), show: true, wide: true },
+    { to: '/feed', icon: Wheat, label: t('nav.feed'), show: farm.can('house.all'), wide: true },
     { to: '/health', icon: HeartPulse, label: t('nav.health'), show: farm.can('house.all'), wide: true },
+    { to: '/care', icon: SprayCan, label: t('nav.care'), show: true, wide: true },
     { to: '/plans', icon: CalendarCheck, label: t('nav.plans'), show: farm.can('house.all'), wide: true },
+    { to: '/reports', icon: ChartColumn, label: t('nav.reports'), show: farm.can('reports.view'), wide: true },
+    { to: '/alerts', icon: Bell, label: t('nav.alerts'), show: true, wide: true, count: unread },
     { to: '/people', icon: Users, label: t('nav.people'), show: farm.can('house.manage'), wide: true },
     { to: '/approvals', icon: ListChecks, label: t('nav.approvals'), show: farm.can('batch.close.request'), wide: true, count: pending },
     { to: '/settings', icon: Settings, label: t('nav.settings'), show: true },
@@ -65,7 +81,7 @@ export function Shell() {
         <Link to="/" className="mx-auto mt-2 lg:mx-0" aria-label={t('nav.home')}>
           <Logo className="max-lg:text-[length:0] max-lg:gap-0" />
         </Link>
-        <nav aria-label={t('nav.main')} className="grid gap-1">
+        <nav aria-label={t('nav.main')} className="-mx-1 grid min-h-0 content-start gap-1 overflow-y-auto px-1 [scrollbar-width:none]">
           {items.map((i) => (
             <NavLink
               key={i.to}
@@ -95,8 +111,15 @@ export function Shell() {
             <img src="/icon.svg" alt="" className="size-8 rounded-lg ring-1 ring-white/15" />
             <span className="truncate font-display font-bold">{farm.name}</span>
           </Link>
-          <SyncPill />
+          <span className="flex shrink-0 items-center gap-1.5">
+            <Link to="/alerts" data-testid="bell" aria-label={unread ? `${t('nav.alerts')}: ${unread}` : t('nav.alerts')} className="relative grid size-11 place-items-center rounded-full bg-white/10">
+              <Bell className="size-5" aria-hidden />
+              {unread > 0 && <Count n={unread} className="absolute -top-0.5 -right-0.5" />}
+            </Link>
+            <SyncPill />
+          </span>
         </header>
+        {import.meta.env.VITE_APP_STAGE === 'test' && <p className="bg-yolk px-4 py-1 text-center text-sm font-semibold text-yolk-ink">{t('app.test')}</p>}
         <main className={cn('flex-1 md:pb-10', !entering && 'pb-28')}>
           <Outlet />
         </main>

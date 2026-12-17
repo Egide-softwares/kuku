@@ -7,10 +7,11 @@ import { Badge, Button, Card, Empty, Page } from '@/components/ui';
 import { useFarm } from '@/data/farm';
 import { useApprovals } from '@/data/queries';
 import { useSession } from '@/data/session';
+import { readParams, stockChange } from '@/domain/alert-text';
 import { errorText, useFormat } from '@/lib/format';
 
 export function Approvals() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const format = useFormat();
   const farm = useFarm();
   const { client } = useSession();
@@ -28,10 +29,12 @@ export function Approvals() {
       {!isLoading && !data.length && <Empty icon={<ListChecks />} title={t('approvals.none')}>{t('approvals.noneText')}</Empty>}
       <ul className="grid max-w-3xl gap-3">
         {data.map((a) => (
-          <li key={a.id}>
+          <li key={a.id} data-testid="approval">
             <Card className="flex flex-wrap items-center gap-4">
               <div className="min-w-0 flex-1 basis-60">
-                <Link to={`/batches/${a.target_id}`} className="text-lg font-bold hover:underline">{t('approvals.close', { code: a.batch_code })}</Link>
+                {a.action_type === 'stock.adjust'
+                  ? <p className="text-lg font-bold">{t('approvals.stock', { what: stockChange(t, i18n.language, readParams(a.payload)) })}</p>
+                  : <Link to={`/batches/${a.target_id}`} className="text-lg font-bold hover:underline">{t('approvals.close', { code: a.batch_code })}</Link>}
                 <p>{a.reason}</p>
                 <p className="text-sm text-soft">{t('approvals.askedBy', { name: a.person ?? '—' })} · {format.day(a.requested_at!)}</p>
               </div>

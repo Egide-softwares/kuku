@@ -4,11 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Back } from '@/components/back';
+import { CleanFirst } from '@/components/clean-first';
 import { Button, Card, Field, Input, Page, Segmented, Select } from '@/components/ui';
 import { openBatch } from '@/data/actions';
+import { useCleaning } from '@/data/care';
 import { useFarm } from '@/data/farm';
-import { useBatches, useHouses } from '@/data/queries';
+import { useBatches, useHouses, type HouseView } from '@/data/queries';
 import { useSession } from '@/data/session';
+import { mustClean } from '@/domain/cleaning';
 import { addDays, ageOf } from '@/domain/dates';
 
 interface Form {
@@ -36,6 +39,8 @@ export function OpenBatch() {
   const { data: houses } = useHouses();
   const { data: batches } = useBatches();
   const free = houses.filter((h) => !h.batch_id && h.status !== 'out_of_use');
+  const cleaning = useCleaning();
+  const dirty = (h: HouseView) => mustClean(cleaning.get(h.id), h.last_batch);
   const { register, handleSubmit, control, getValues, setValue, formState: { errors, isSubmitting } } = useForm<Form>({
     defaultValues: {
       code: '', source: '', arrival_type: 'day_old', hatch_date: farm.today, arrival_date: farm.today, estimated: false, weight: '',
@@ -43,7 +48,7 @@ export function OpenBatch() {
     },
   });
   const form = { ...getValues(), ...useWatch({ control }) };
-  const house = free.find((h) => h.id === form.house_id);
+  const house = free.find((h) => h.id === form.house_id && !dirty(h));
   const over = !!house && form.opening_count > house.capacity!;
 
   const save = handleSubmit(async (f) => {
@@ -104,12 +109,13 @@ export function OpenBatch() {
           </Field>
           <Field label={t('batches.house')}>
             {(p) => (
-              <Select {...p} value={form.house_id} onChange={(e) => setValue('house_id', e.target.value)}>
+              <Select {...p} value={house?.id ?? ''} onChange={(e) => setValue('house_id', e.target.value)}>
                 <option value="">{t('batches.placeLater')}</option>
-                {free.map((h) => <option key={h.id} value={h.id}>{h.name} ({h.capacity})</option>)}
+                {free.map((h) => <option key={h.id} value={h.id} disabled={dirty(h)}>{h.name} ({h.capacity}){dirty(h) && `, ${t('care.cleaning.option')}`}</option>)}
               </Select>
             )}
           </Field>
+          <div className="grid content-start gap-3 empty:hidden sm:col-span-2"><CleanFirst houses={free} chosen={house} cleaning={cleaning} /></div>
           {over && (
             <Field className="sm:col-span-2" label={t('batches.reasonOver')} hint={t('batches.overBy', { after: form.opening_count, capacity: house.capacity })}>
               {(p) => <Input {...p} required pattern=".*\S.*" {...register('reason')} />}

@@ -6,7 +6,9 @@ import { NumberPad } from '@/components/number-pad';
 import { Button, Field, Input } from '@/components/ui';
 import { activate, adoptGuestSession, checkPin, guest, listAccounts, MAX_WRONG_PINS, type Account } from '@/lib/accounts';
 import { errorText } from '@/lib/format';
+import { needsCode } from '@/lib/two-step';
 import { cn } from '@/lib/utils';
+import { EnterCode } from './two-step';
 
 export function AuthFrame({ children, notice }: { children: ReactNode; notice?: string }) {
   const { t } = useTranslation();
@@ -30,7 +32,7 @@ export function AuthFrame({ children, notice }: { children: ReactNode; notice?: 
   );
 }
 
-type Mode = 'in' | 'up' | 'forgot' | 'sent';
+type Mode = 'in' | 'up' | 'forgot' | 'sent' | 'code';
 
 export function SignIn({ email: initial = '', notice, onDone, onBack }: {
   email?: string;
@@ -54,6 +56,7 @@ export function SignIn({ email: initial = '', notice, onDone, onBack }: {
       if (mode === 'in') {
         const { error } = await guest.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        if (await needsCode(guest)) return setMode('code');
         onDone(await adoptGuestSession());
       } else if (mode === 'up') {
         const { data, error } = await guest.auth.signUp({
@@ -82,6 +85,7 @@ export function SignIn({ email: initial = '', notice, onDone, onBack }: {
     setError('');
   };
 
+  if (mode === 'code') return <EnterCode onBack={() => go('in')} onDone={async () => onDone(await adoptGuestSession())} />;
   if (mode === 'sent') {
     return (
       <AuthFrame>

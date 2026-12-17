@@ -79,6 +79,7 @@ export interface DailyInput {
   culled: number;
   cause?: string;
   feed_kg?: number;
+  feed_type_id?: string;
   water_l?: number;
   temp_c?: number;
   remarks?: string;
@@ -103,7 +104,7 @@ export const recordDay = (db: CommonPowerSyncDatabase, who: Who, d: DailyInput) 
     const now = new Date().toISOString();
     const id = await insert(tx, 'daily_checks', who, {
       batch_id, house_id, check_date: who.today, deaths_entered: 1,
-      feed_kg: d.feed_kg, water_l: d.water_l, temp_c: d.temp_c, remarks: d.remarks, recorded_at: now,
+      feed_kg: d.feed_kg, feed_type_id: d.feed_type_id, water_l: d.water_l, temp_c: d.temp_c, remarks: d.remarks, recorded_at: now,
     });
     for (const type of ['died', 'culled'] as const) {
       if (d[type]) await addMovement(tx, who, { batch_id, house_id, type, quantity: d[type], cause: d.cause, daily_check_id: id });
@@ -117,7 +118,7 @@ export const correctDay = (
   db: CommonPowerSyncDatabase,
   who: Who,
   original: CheckRow,
-  change: Pick<DailyInput, 'feed_kg' | 'water_l' | 'temp_c' | 'remarks'> & { why: string },
+  change: Pick<DailyInput, 'feed_kg' | 'feed_type_id' | 'water_l' | 'temp_c' | 'remarks'> & { why: string },
 ) =>
   insert(db, 'daily_checks', who, {
     batch_id: original.batch_id,
@@ -125,6 +126,7 @@ export const correctDay = (
     check_date: original.check_date,
     deaths_entered: original.deaths_entered,
     feed_kg: change.feed_kg,
+    feed_type_id: change.feed_type_id,
     water_l: change.water_l,
     temp_c: change.temp_c,
     remarks: change.remarks,
@@ -181,24 +183,31 @@ export const correctEggs = (
     correction_reason: change.why,
   });
 
-/** Eggs leaving the store, breaking in it, or counted again. Eggs coming in follow the collections. */
+/**
+ * Eggs leaving the store, breaking in it, or counted again. Eggs coming in follow the collections. `waits` only
+ * shows the change as waiting for the owner until the server has answered: the server decides.
+ */
 export const moveEggs = (
   db: CommonPowerSyncDatabase,
   who: Who,
-  m: { type: 'out' | 'broken' | 'adjusted_up' | 'adjusted_down' | 'discarded'; quantity: number; destination?: string; reason?: string },
-) => insert(db, 'egg_movements', who, { ...m, recorded_at: new Date().toISOString() });
+  m: { type: 'out' | 'broken' | 'adjusted_up' | 'adjusted_down' | 'discarded'; quantity: number; destination?: string; reason?: string; waits?: boolean },
+) => {
+  const { waits, ...values } = m;
+  return insert(db, 'egg_movements', who, { ...values, approval_status: waits ? 'pending' : 'none', recorded_at: new Date().toISOString() });
+};
 
 export const correctEggMovement = (
   db: CommonPowerSyncDatabase,
   who: Who,
   original: EggMovementRow,
-  change: { quantity: number; why: string },
+  change: { quantity: number; why: string; waits?: boolean },
 ) =>
   insert(db, 'egg_movements', who, {
     type: original.type,
     quantity: change.quantity,
     destination: original.destination,
     reason: original.reason,
+    approval_status: change.waits ? 'pending' : 'none',
     recorded_at: new Date().toISOString(),
     corrects_id: original.id,
     correction_reason: change.why,

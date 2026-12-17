@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Kuku",
-    "tagline": "Your layer farm, day to day"
+    "tagline": "Your layer farm, day to day",
+    "test": "Test version. Nothing here is real."
   },
   "common": {
     "close": "Close",
@@ -38,7 +39,11 @@
     "more": "More",
     "main": "Main menu",
     "plans": "Plans",
-    "health": "Health"
+    "health": "Health",
+    "feed": "Feed",
+    "alerts": "Alerts",
+    "care": "Farm care",
+    "reports": "Reports"
   },
   "roles": {
     "owner": "Owner",
@@ -116,7 +121,16 @@
     "noAssignedText": "Ask your manager to assign you a house. It appears here once this phone syncs.",
     "pendingApprovals_one": "{{count}} request waits for your decision",
     "pendingApprovals_other": "{{count}} requests wait for your decision",
-    "held": "Eggs on hold: {{batches}}"
+    "held": "Eggs on hold: {{batches}}",
+    "alerts": "Needs attention",
+    "stock": "Stock",
+    "eggsStore": "Eggs in the store",
+    "reviewManure_one": "{{count}} manure record to check",
+    "reviewManure_other": "{{count}} manure records to check",
+    "reviewLitter_one": "Wet litter: {{count}} record",
+    "reviewLitter_other": "Wet litter: {{count}} records",
+    "reviewVisitors_one": "{{count}} visitor had contact with other poultry",
+    "reviewVisitors_other": "{{count}} visitors had contact with other poultry"
   },
   "houses": {
     "title": "Houses",
@@ -149,7 +163,8 @@
     "workers": "Workers",
     "noWorkers": "No worker assigned",
     "overCapacity": "Over capacity",
-    "negative": "Below zero: a record may still be on another phone"
+    "negative": "Below zero: a record may still be on another phone",
+    "one": "House"
   },
   "batches": {
     "title": "Batches",
@@ -224,7 +239,8 @@
       "overview": "Overview",
       "plan": "Plan",
       "health": "Health"
-    }
+    },
+    "one": "Batch"
   },
   "record": {
     "title": "Record",
@@ -290,7 +306,10 @@
       "large_adjustment": "Large change",
       "over_capacity": "Over capacity",
       "batch_closed": "Batch was closed",
-      "no_lot": "No lot number"
+      "no_lot": "No lot number",
+      "low_feed": "Little feed",
+      "wet_litter": "Wet litter",
+      "poultry_contact": "Contact with other poultry"
     }
   },
   "recording": {
@@ -330,7 +349,8 @@
     "savedText": "{{house}}: {{died}} died, {{culled}} culled.",
     "losses": "{{died}} died, {{culled}} culled",
     "correct": "Correct daily record",
-    "correctText": "The first version stays in the history. Correct deaths under Birds."
+    "correctText": "The first version stays in the history. Correct deaths under Birds.",
+    "feedType": "Which feed?"
   },
   "eggs": {
     "collect": "Collect eggs",
@@ -469,7 +489,7 @@
   "approvals": {
     "title": "Approvals",
     "none": "Nothing to decide",
-    "noneText": "Requests to close a batch appear here.",
+    "noneText": "Requests to close a batch and large stock changes appear here.",
     "close": "Close batch {{code}}",
     "askedBy": "Asked by {{name}}",
     "approve": "Approve",
@@ -481,7 +501,8 @@
       "rejected": "Rejected",
       "cancelled": "Cancelled"
     },
-    "waitingOwner": "Waiting for the owner"
+    "waitingOwner": "Waiting for the owner",
+    "stock": "Change stock: {{what}}"
   },
   "sync": {
     "title": "Sync",
@@ -571,7 +592,6 @@
     "PF010": "This invitation is no longer open.",
     "PF011": "This person is not in the farm.",
     "PF012": "This was already decided.",
-    "PF013": "This kind of request is not ready yet.",
     "PF014": "Work from a plan is skipped with a reason, not cancelled.",
     "PF015": "Record the dose instead. That marks it as done.",
     "PF016": "Medicine was already given. Stop the treatment instead.",
@@ -582,7 +602,10 @@
     "PF021": "The plan has no items yet.",
     "PF022": "This plan does not fit this batch.",
     "PF023": "The new advice does not give a shorter period.",
-    "PF024": "Some earlier doses are not confirmed yet."
+    "PF024": "Some earlier doses are not confirmed yet.",
+    "PF025": "This house was not cleaned since the last batch. Finish its checklist first.",
+    "PF026": "Choose a period of at most 400 days.",
+    "22007": "Some values are not allowed."
   },
   "plans": {
     "title": "Plans",
@@ -850,6 +873,632 @@
     "addVetFirst": "Add the vet first.",
     "forDays_one": "{{count}} day",
     "forDays_other": "{{count}} days",
-    "withdrawal": "Withdrawal: eggs {{eggs}} days, meat {{meat}} days"
+    "withdrawal": "Withdrawal: eggs {{eggs}} days, meat {{meat}} days",
+    "minStock": "Warn below",
+    "minStockHint": "Empty: only when a planned day finds none.",
+    "low": "Running low"
+  },
+  "alerts": {
+    "title": "Alerts",
+    "none": "Nothing needs attention",
+    "noneText": "Alerts appear here, and as a message on phones that have messages turned on.",
+    "open": "Needs attention",
+    "earlier": "Earlier",
+    "what": "What to do",
+    "escalated": "Nobody has acted yet: {{title}}",
+    "toOwner": "Passed on to the owner",
+    "act": "I will take care of it",
+    "taken": "{{name}} takes care of it",
+    "over": "No longer needed",
+    "go": {
+      "tasks": "Open tasks",
+      "approvals": "Open approvals",
+      "record": "Open daily record",
+      "batch": "Open batch",
+      "feed": "Open feed",
+      "health": "Open medicines",
+      "sync": "Open sync"
+    },
+    "settings": "Alert settings",
+    "settingsText": "Who gets which message, and from when. Messages that can wait are sent in the morning. Many deaths are sent at any hour.",
+    "on": "On",
+    "tell": "Tell",
+    "escalate": "Pass on to the owner the next morning if nobody acts",
+    "people": {
+      "owner": "Owner",
+      "manager": "Manager",
+      "worker": "Worker"
+    },
+    "someone": "Choose at least one person.",
+    "rules": {
+      "vaccination_soon": "Vaccination coming up",
+      "vaccination_prep": "Prepare a vaccination",
+      "task_due": "Tasks of the day",
+      "window_closing": "Last day for a vaccination",
+      "medicine_late": "Vaccination or medicine missed",
+      "record_missing": "No daily record by the evening",
+      "high_deaths": "Many deaths in a day",
+      "deaths_doubled": "Deaths doubled within 2 days",
+      "laying_drop": "Fewer eggs",
+      "water_drop": "Less water used",
+      "low_weight": "Birds below target weight",
+      "feed_change_soon": "Feed change coming",
+      "feed_low": "Feed running low",
+      "medicine_low": "Medicine running low",
+      "medicine_expiring": "Medicine close to expiry",
+      "withdrawal_ended": "Withdrawal period over",
+      "approval_needed": "A request waits",
+      "sync_refused": "Records the server refused",
+      "sync_stuck": "Records stuck on a phone",
+      "backup_late": "No recent backup"
+    },
+    "limits": {
+      "vaccination_soon": "Days before",
+      "vaccination_prep": "Days before",
+      "deaths_doubled": "Times as many",
+      "laying_drop": "Points lower in 3 days",
+      "water_drop": "% less in a day",
+      "low_weight": "% below target",
+      "feed_change_soon": "Days before",
+      "feed_low": "Days of feed left",
+      "medicine_expiring": "Days before",
+      "sync_stuck": "Hours waiting",
+      "backup_late": "Days without a backup"
+    },
+    "vaccination_soon": {
+      "title": "Vaccination coming up",
+      "text": "{{title}} for {{where}} on {{date}}.",
+      "do": "Check that the vaccine is in stock and stays cold."
+    },
+    "vaccination_prep": {
+      "title": "Prepare the vaccination",
+      "text": "{{title}} for {{where}} on {{date}}.",
+      "do": "Check the vaccine, its expiry date and the tools, and agree who gives it."
+    },
+    "task_due": {
+      "title_one": "{{count}} task today",
+      "title_other": "{{count}} tasks today",
+      "text_one": "{{title}}.",
+      "text_other": "{{title}}, and more."
+    },
+    "window_closing": {
+      "title": "Last day for a vaccination",
+      "text": "{{title}} for {{where}} has to be given today.",
+      "do": "Do it today, or ask the vet about a new date."
+    },
+    "medicine_late": {
+      "title": "Not given yet",
+      "text": "{{title}} for {{where}} was due by {{date}}.",
+      "do": "Give it now if it is still in time. Otherwise ask the vet about a new date."
+    },
+    "record_missing": {
+      "title": "Daily record missing",
+      "text": "{{where}} has no daily record for {{date}}.",
+      "do": "Fill it in, also when nothing special happened."
+    },
+    "high_deaths": {
+      "title": "Many deaths",
+      "text_one": "{{count}} bird died in {{where}} on {{date}}.",
+      "text_other": "{{count}} birds died in {{where}} on {{date}}.",
+      "do": "Isolate sick birds, check water and ventilation, and call the vet."
+    },
+    "deaths_doubled": {
+      "title": "Deaths doubled",
+      "text": "{{count}} deaths in {{where}} on {{date}}, against {{before}} two days earlier.",
+      "do": "Isolate sick birds, check water and ventilation, and call the vet."
+    },
+    "laying_drop": {
+      "title": "Fewer eggs",
+      "text": "{{where}} fell from {{before}}% to {{now}}% laying in 3 days.",
+      "do": "Check feed, water, light and signs of illness."
+    },
+    "water_drop": {
+      "title": "Less water used",
+      "text": "{{where}} used {{now}} L on {{date}}, {{percent}}% less than the day before.",
+      "do": "Check the drinkers and lines first, then look for illness."
+    },
+    "low_weight": {
+      "title": "Birds are light",
+      "text": "{{where}} weighed {{grams}} g on {{date}}, {{percent}}% below target.",
+      "do": "Look at feed quality and feeder space. Wait with the next feed change."
+    },
+    "feed_change_soon": {
+      "title": "Feed change coming",
+      "text": "{{title}} for {{where}}, likely around {{date}}.",
+      "do": "Have the next feed ready, and weigh the birds before you change."
+    },
+    "feed_low": {
+      "title": "Feed running low",
+      "text": "{{left}} kg of {{title}} left, enough for {{days}} days.",
+      "do": "Order feed now."
+    },
+    "medicine_low": {
+      "title": "Medicine running low",
+      "text": "{{left}} {{unit}} of {{title}} left.",
+      "do": "Order it before the next planned day."
+    },
+    "medicine_expiring": {
+      "title": "Medicine close to expiry",
+      "text": "{{title}}, lot {{lot}}, expires on {{date}}.",
+      "do": "Use this lot first, or replace it."
+    },
+    "withdrawal_ended": {
+      "title": "Withdrawal period over",
+      "text_eggs": "{{title}} for {{where}}: new eggs can be sold again.",
+      "text_meat": "{{title}} for {{where}}: birds can be sold for meat again.",
+      "do": "Eggs that were put on hold stay apart."
+    },
+    "approval_needed": {
+      "title": "A request waits for you",
+      "text_close": "{{person}} asks to close batch {{batch}}. {{reason}}",
+      "text_stock": "{{person}} asks to change the stock. {{change}}. {{reason}}"
+    },
+    "sync_refused": {
+      "title": "Records were not accepted",
+      "text": "The server refused records from {{person}}'s phone on {{date}}. Nothing is lost.",
+      "do": "Look at them under Sync, enter what is right again, and mark them as sorted."
+    },
+    "sync_stuck": {
+      "title": "Records are stuck on a phone",
+      "text_one": "{{count}} record on {{person}}'s phone has been waiting since {{date}}.",
+      "text_other": "{{count}} records on {{person}}'s phone have been waiting since {{date}}.",
+      "do": "Ask for the phone, open the app with good internet, and do not sign out before everything is sent."
+    },
+    "backup_late": {
+      "title": "No recent backup",
+      "text": "The last backup that worked is from {{date}}.",
+      "do": "Tell the person who looks after the app."
+    }
+  },
+  "push": {
+    "title": "Messages on this device",
+    "text": "Get alerts on this phone, also when the app is closed.",
+    "turnOn": "Turn on messages",
+    "turnOff": "Turn off",
+    "on": "Messages are on",
+    "test": "Send a test",
+    "testSent": "Sent. It arrives within a few seconds.",
+    "testTitle": "Messages work",
+    "testText": "Alerts from the farm will arrive here.",
+    "blocked": "Messages are blocked for this app. Allow notifications in the phone's settings, then come back.",
+    "unsupported": "This browser cannot receive messages. Use Chrome on Android, or the installed app on an iPhone.",
+    "ios": "On an iPhone, add the app to the home screen first and open it from there.",
+    "shared": "Everyone who turns messages on here gets theirs on this phone, also while another person uses it."
+  },
+  "feed": {
+    "title": "Feed",
+    "add": "Add feed",
+    "edit": "Edit feed",
+    "name": "Name",
+    "stage": "For which birds?",
+    "stages": {
+      "starter": "Starter",
+      "grower": "Grower",
+      "pullet": "Pullet",
+      "pre_lay": "Pre-lay",
+      "layer": "Layer"
+    },
+    "bag": "Weight of a bag",
+    "none": "No feed yet",
+    "noneText": "Add each feed you buy. Daily records then take it from the stock.",
+    "bags_one": "about {{count}} bag",
+    "bags_other": "about {{count}} bags",
+    "daysLeft_one": "Enough for {{count}} day",
+    "daysLeft_other": "Enough for {{count}} days",
+    "notUsed": "Days left show after a full day of use",
+    "perDay": "{{kg}} kg a day",
+    "below": "Below zero: a delivery may not be recorded yet",
+    "receive": "Receive feed",
+    "howMany": "How many bags?",
+    "orKg": "Total weight",
+    "expiry": "Expiry date",
+    "change": "Change stock",
+    "wasted": "Thrown away",
+    "count": "Count again",
+    "counted": "How much is there?",
+    "quantity": "How much?",
+    "why": "Reason",
+    "more": "{{kg}} kg more than expected",
+    "less": "{{kg}} kg less than expected",
+    "same": "This matches the stock.",
+    "history": "Feed history",
+    "moves": {
+      "received": "Received",
+      "used": "Eaten",
+      "wasted": "Thrown away",
+      "adjusted_up": "Counted more",
+      "adjusted_down": "Counted less"
+    },
+    "correctKg": "Right weight, kg",
+    "today": "Today's feed",
+    "todayText": "From the breed's guide and the live birds. It is a guide: hungry birds get more.",
+    "given": "{{kg}} kg given",
+    "notGiven": "Not recorded yet",
+    "noTarget": "No target for this age",
+    "hint": "Guide for {{birds}} birds: {{range}}",
+    "little": "That is less than the guide of {{from}} kg. Check the birds, the water and the feeders. It will be saved and flagged.",
+    "which": "Which feed?",
+    "choose": "Choose the feed",
+    "unknown": "Feed type not recorded"
+  },
+  "stock": {
+    "needsApproval": "This is a large change. It counts once the owner approves it.",
+    "statuses": {
+      "pending": "Waits for the owner",
+      "approved": "Approved",
+      "rejected": "Refused"
+    },
+    "sent": "Saved. The owner decides."
+  },
+  "care": {
+    "title": "Farm care",
+    "tabs": {
+      "cleaning": "Cleaning",
+      "manure": "Manure",
+      "litter": "Litter",
+      "visitors": "Visitors"
+    },
+    "entry": "Manure, litter, cleaning and visitors",
+    "allHouses": "All houses",
+    "house": "House",
+    "correct": "Correct this record",
+    "cancel": "Take this record back",
+    "why": "Why?",
+    "history": "History",
+    "cleaning": {
+      "record": "Record cleaning",
+      "waiting": "Houses to clean",
+      "progress": "{{done}} of {{all}} steps",
+      "ready": "Clean and ready for a new batch",
+      "empty_zero": "Empty since today",
+      "empty_one": "Empty for {{count}} day",
+      "empty_other": "Empty for {{count}} days",
+      "what": "What was done?",
+      "already": "done earlier",
+      "all": "Everything",
+      "product": "Disinfectant",
+      "productHint": "The name on the label",
+      "dilution": "Mixed how?",
+      "dilutionHint": "For example 1:100, or 100 ml in 10 litres",
+      "who": "Who did it?",
+      "remarks": "Remarks",
+      "by": "By {{name}}",
+      "must": "Not cleaned yet: {{houses}}",
+      "mustText": "A new batch can go in once every cleaning step is done.",
+      "clean": "Clean this house",
+      "short_one": "{{house}} was empty for only {{count}} day. Two weeks is usual between batches.",
+      "short_other": "{{house}} was empty for only {{count}} days. Two weeks is usual between batches.",
+      "short_zero": "{{house}} was emptied today. Two weeks is usual between batches.",
+      "option": "not cleaned",
+      "steps": {
+        "litter_out": "Litter and manure out",
+        "washed": "Walls, floor and equipment washed",
+        "water_lines": "Feeders and water lines cleaned",
+        "repaired": "Repairs done",
+        "disinfected": "Disinfected",
+        "dried": "Dry, with fresh litter in"
+      }
+    },
+    "manure": {
+      "record": "Record manure",
+      "date": "Removed on",
+      "dateWrong": "Within the last 7 days",
+      "quantity": "How much?",
+      "unit": "Unit",
+      "units": {
+        "bags": "Bags",
+        "kg": "kg"
+      },
+      "amount": {
+        "bags_one": "{{count}} bag",
+        "bags_other": "{{count}} bags",
+        "kg": "{{count}} kg"
+      },
+      "storage": "Where is it stored?",
+      "destination": "Where did it go?",
+      "destinations": {
+        "own_crops": "Our own crops",
+        "given_away": "Given away",
+        "collected": "Collected"
+      },
+      "stored": "Still stored",
+      "week": "Last 7 days"
+    },
+    "litter": {
+      "record": "Record litter",
+      "action": "What was done?",
+      "actions": {
+        "checked": "Checked",
+        "topped_up": "Topped up",
+        "added": "New litter",
+        "changed": "All changed"
+      },
+      "material": "Material",
+      "materialHint": "For example wood shavings or rice husks",
+      "condition": "How is it now?",
+      "conditions": {
+        "dry": "Dry",
+        "damp": "Damp",
+        "wet": "Wet"
+      },
+      "wet": "Wet litter makes birds ill. Look for a leaking drinker and change the wet part."
+    },
+    "visitors": {
+      "record": "Record a visitor",
+      "name": "Name",
+      "purpose": "Why did they come?",
+      "purposeHint": "For example the vet, a feed delivery or an egg buyer",
+      "contact": "Near other poultry in the last days?",
+      "yes": "Yes",
+      "no": "No",
+      "contactWarn": "They can carry disease. Keep them out of the houses.",
+      "houses": "Which houses did they enter?",
+      "none": "No house entered",
+      "when": "When?",
+      "whens": {
+        "now": "Just now",
+        "hour": "1 hour ago",
+        "hours": "3 hours ago",
+        "day": "Yesterday"
+      },
+      "privacy": "Only managers, and whoever wrote a visit down, can read it. Visits leave phones after 90 days."
+    }
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "text": "Your records are safe on this device. Start again, and the app picks up where it was.",
+    "again": "Start again"
+  },
+  "upkeep": {
+    "phones": "Phones",
+    "phonesText": "The last time each phone reported. A phone without internet reports later.",
+    "noPhones": "No phone has reported yet.",
+    "seen": "Last seen: {{when}}",
+    "backup": "Backup",
+    "lastBackup": "The last backup that worked: {{when}}.",
+    "noBackup": "No backup has run yet.",
+    "backupFailed": "The latest try did not work.",
+    "errors": "Problems in the app",
+    "errorsText": "Sent by the phones by themselves. Show this to the person who looks after the app.",
+    "times_one": "{{count}} time",
+    "times_other": "{{count}} times"
+  },
+  "history": {
+    "title": "Change log",
+    "text": "Who entered and changed what. Nobody can change or delete this log.",
+    "person": "Person",
+    "everyone": "Everyone",
+    "kind": "About",
+    "everything": "Everything",
+    "kinds": {
+      "birds": "Daily work",
+      "batches": "Batches and houses",
+      "health": "Health and plans",
+      "care": "Feed, care and tasks",
+      "people": "People and settings"
+    },
+    "none": "Nothing yet",
+    "more": "Show more",
+    "online": "The change log is read from the server.",
+    "server": "By the app itself",
+    "former": "Someone who left",
+    "actions": {
+      "insert": "added",
+      "update": "changed",
+      "correct": "corrected",
+      "decide_approval": "decided",
+      "accept_invite": "joined",
+      "invite_member": "invited",
+      "change_member": "role or access changed",
+      "activate_plan": "activated",
+      "shorten_withdrawal": "withdrawal shortened",
+      "create_farm": "created",
+      "correct_batch_dates": "dates corrected",
+      "request_batch_close": "closing requested",
+      "apply_plan": "plan added"
+    },
+    "tables": {
+      "bird_movements": "Birds",
+      "daily_checks": "Daily record",
+      "egg_collections": "Eggs collected",
+      "egg_movements": "Egg store",
+      "weight_samples": "Weights",
+      "batches": "Batch",
+      "batch_placements": "Batch in a house",
+      "houses": "House",
+      "breeds": "Breed",
+      "breed_targets": "Breed guide",
+      "approvals": "Request",
+      "medicines": "Medicine",
+      "medicine_lots": "Medicine lot",
+      "medicine_movements": "Medicine stock",
+      "treatments": "Treatment",
+      "treatment_doses": "Dose",
+      "vet_contacts": "Vet",
+      "vet_consultations": "Vet advice",
+      "prior_vaccinations": "Earlier vaccination",
+      "plan_templates": "Plan",
+      "plan_rules": "Plan item",
+      "batch_plans": "Batch plan",
+      "batch_plan_rules": "Batch plan item",
+      "feed_types": "Feed",
+      "feed_movements": "Feed stock",
+      "cleaning_records": "Cleaning",
+      "manure_records": "Manure",
+      "litter_records": "Litter",
+      "visitors": "Visitor",
+      "tasks": "Task",
+      "attachments": "Photo",
+      "farms": "Farm",
+      "farm_members": "Person in the farm",
+      "farm_invites": "Invitation",
+      "house_assignments": "House assignment",
+      "alert_rules": "Alert setting",
+      "alerts": "Alert",
+      "sync_rejections": "Refused record"
+    },
+    "fields": {
+      "farm_id": "farm",
+      "user_id": "person",
+      "assigned_to": "for",
+      "good": "good",
+      "feed_kg": "feed kg",
+      "water_l": "water L",
+      "temp_c": "°C",
+      "deaths_entered": "deaths entered",
+      "two_step": "two-step login",
+      "is_on": "on",
+      "opening_count": "birds received",
+      "house_id": "house",
+      "to_house_id": "to house",
+      "batch_id": "batch",
+      "role_code": "role",
+      "average_g": "grams",
+      "given_by": "given by",
+      "done_by": "done by",
+      "requested_by": "asked by",
+      "decided_by": "decided by",
+      "acted_by": "taken on by",
+      "resolved_by": "sorted by"
+    }
+  },
+  "twoStep": {
+    "title": "Two-step login",
+    "on": "On",
+    "off": "Off",
+    "text": "After the password, sign-in asks for a code from an app on your phone. A stolen password alone then opens nothing.",
+    "onText": "Signing in asks for a code from your phone. Phones that were signed in before ask for it too.",
+    "turnOn": "Turn on two-step login",
+    "another": "Add another phone",
+    "spare": "Add a second phone as a spare. Without one, only the person who looks after the app can let you back in when this phone is lost.",
+    "added": "Phone added {{date}}",
+    "phone": "Phone",
+    "scan": "Open an authenticator app, such as Google Authenticator, scan this picture, then enter the code it shows.",
+    "picture": "Picture to scan with the authenticator app",
+    "byHand": "I cannot scan it",
+    "code": "6-digit code",
+    "wrong": "This code is not right. Wait for the next one and try again.",
+    "done": "Two-step login is on",
+    "enter": "Enter your code",
+    "enterText": "Open the authenticator app on your phone and enter the code for Kuku.",
+    "lost": "Lost that phone? Use your spare one, or ask the person who looks after the app.",
+    "again": "Sign in again. Two-step login was turned on for this account.",
+    "remove": "Remove this phone?",
+    "removeOne": "Its codes stop working. Your other phone still works.",
+    "removeLast": "This turns two-step login off. The password alone will open the farm.",
+    "nudge": "Protect the farm: turn on two-step login"
+  },
+  "reports": {
+    "title": "Reports",
+    "tabs": {
+      "production": "Production",
+      "batches": "Batches",
+      "health": "Health",
+      "work": "Work"
+    },
+    "period": "Period",
+    "periods": {
+      "7": "Last 7 days",
+      "30": "Last 30 days",
+      "90": "Last 90 days",
+      "month": "This month",
+      "last_month": "Last month",
+      "own": "Choose dates"
+    },
+    "wrongPeriod": "Choose a first day before the last one, at most 400 days apart.",
+    "allBatches": "All batches",
+    "online": "Reports are worked out on the server, so they need internet.",
+    "working": "Working it out…",
+    "again": "Try again",
+    "noData": "No records in this period.",
+    "chartHint": "Use the arrow keys to read each value.",
+    "guide": "guide",
+    "yours": "Your farm",
+    "guideLong": "Breed guide, dashed",
+    "birds": "Birds",
+    "died": "Died",
+    "culled": "Culled",
+    "good": "Good",
+    "eggs": "Eggs",
+    "layingPct": "Laying %",
+    "brokenPct": "Broken eggs %",
+    "feedKg": "Feed kg",
+    "feedG": "Feed, g per bird",
+    "water": "Water L",
+    "noRecord": "No record",
+    "perDozen": "Feed, kg per dozen",
+    "conversion": "Feed conversion",
+    "production": "Day by day",
+    "byHouse": "Day by day, each house",
+    "batches": "Batches",
+    "all": "Total",
+    "rows": "Rows",
+    "eachDay": "Each day",
+    "eachWeek": "Each week",
+    "eachHouse": "Each day and house",
+    "ageWeeks": "Age, weeks",
+    "mortality": "Mortality %",
+    "mortality5": "Mortality % from week 5",
+    "perHen": "Eggs per hen housed",
+    "weight": "Weight g",
+    "belowTarget": "% below target",
+    "batchesText": "Each batch from its first day to the end of the period. Compare day-old and month-old batches on mortality from week 5, because early chick losses are not in a month-old batch. Feed conversion appears once eggs are weighed.",
+    "feedStock": "Feed, kg",
+    "received": "Received",
+    "used": "Used",
+    "wasted": "Thrown away",
+    "stockNow": "In stock now",
+    "doses": "Medicine and vaccines given",
+    "noDoses": "Nothing was given in this period.",
+    "noTreatments": "No treatments.",
+    "reason": "Reason",
+    "eggsHeld": "Eggs held through",
+    "meatHeld": "No meat through",
+    "tasks": "Tasks",
+    "missed": "Missed, late and skipped tasks",
+    "noMissed": "Every task was done in time.",
+    "missing": "Days without a daily record",
+    "noMissing": "Every house has a record for every day.",
+    "noManure": "No manure was removed.",
+    "result": "Result",
+    "results": {
+      "done": "Done",
+      "late": "Late",
+      "missed": "Missed",
+      "skipped": "Skipped"
+    },
+    "csv": "Download for Excel",
+    "pdf": "PDF",
+    "savedFile": "Saved to your downloads",
+    "made": "Made on {{date}}",
+    "paper": "Paper sheet",
+    "paperText": "One week for one house, to fill in by hand beside the app. Its columns are the same as in the report by house.",
+    "paperFrom": "First day",
+    "paperMake": "Make the sheet",
+    "paperNote": "Write down what you counted before you enter it in the app. At the end of the week, compare this sheet with Reports, each day and house.",
+    "sign": "Name"
+  },
+  "summary": {
+    "button": "Summary for the vet",
+    "text": "Everything the vet needs to know about this batch, as a PDF to send.",
+    "title": "Batch {{code}}: health summary",
+    "file": "health",
+    "estimated": "estimate",
+    "deathsChart": "Deaths in each week of life",
+    "layingChart": "Laying % in each week of life",
+    "vaccines": "Vaccines given",
+    "noVaccines": "None on record.",
+    "supplier": "supplier's record",
+    "plan": "Planned, not done",
+    "noPlan": "Nothing is open.",
+    "item": "Item",
+    "status": "Status",
+    "medicines": "Treatments",
+    "vet": "Vet",
+    "target": "Target from, g",
+    "weeks": "Week by week",
+    "week": "Week",
+    "advice": "Advice",
+    "noAdvice": "No advice on record."
   }
 }

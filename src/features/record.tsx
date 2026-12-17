@@ -1,7 +1,7 @@
-import { Egg } from 'lucide-react';
+import { ChevronRight, Egg, SprayCan } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { Back } from '@/components/back';
 import { HouseCard } from '@/components/house-card';
 import { NumberPad } from '@/components/number-pad';
@@ -29,6 +29,13 @@ export function ChooseHouse() {
         </Empty>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{houses.map((h) => <HouseCard key={h.id} house={h} />)}</div>
+      {data.length > 0 && (
+        <Link to="/care" className="flex min-h-16 items-center gap-3 rounded-2xl border bg-card px-4 py-3 transition hover:border-ring">
+          <SprayCan className="size-6 shrink-0 text-brand" aria-hidden />
+          <span className="min-w-0 flex-1"><span className="block font-semibold">{t('care.title')}</span><span className="block text-sm text-soft">{t('care.entry')}</span></span>
+          <ChevronRight className="size-5 shrink-0 text-soft" aria-hidden />
+        </Link>
+      )}
     </Page>
   );
 }

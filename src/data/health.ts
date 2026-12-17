@@ -1,6 +1,7 @@
 import { useQuery } from '@powersync/react';
 import { addDays, farmDate } from '@/domain/dates';
 import type { Target } from '@/domain/health';
+import { COUNTED } from '@/domain/stock';
 import { useFarm } from './farm';
 import type { ConsultationRow, DoseRow, LotRow, MedicineRow, PlanItemRow, RuleRow, TargetRow, TemplateRow, TreatmentRow, VetRow, WeightRow } from './schema';
 
@@ -82,7 +83,7 @@ export function useLots(medicineId?: string) {
   const farm = useFarm();
   return useQuery<LotView>(
     `WITH moves AS (
-       SELECT id, lot_id, type, quantity, corrects_id FROM medicine_movements
+       SELECT id, lot_id, type, quantity, corrects_id FROM medicine_movements WHERE ${COUNTED}
        UNION ALL SELECT id, lot_id, 'used', quantity, NULL FROM treatment_doses d
        WHERE d.received_at IS NULL AND d.lot_id IS NOT NULL AND d.corrects_id IS NULL)
      SELECT l.*, m.name AS medicine, m.category, m.unit,

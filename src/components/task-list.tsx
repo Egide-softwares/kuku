@@ -123,7 +123,9 @@ function AddTask({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState('');
   const [due, setDue] = useState(farm.today);
   const [house, setHouse] = useState('');
-  const [person, setPerson] = useState(farm.userId);
+  const [chosen, setChosen] = useState<string>();
+  // Whoever works in that house is the likely person.
+  const person = chosen ?? assignments.find((a) => a.house_id === house && people.some((x) => x.user_id === a.user_id))?.user_id ?? farm.userId;
   const valid = title.trim().length > 0 && due >= farm.today;
   return (
     <Sheet open onOpenChange={onClose} title={t('tasks.add')}>
@@ -138,12 +140,7 @@ function AddTask({ onClose }: { onClose: () => void }) {
         <div className="grid grid-cols-2 gap-3">
           <Field label={`${t('batches.house')} (${t('common.optional')})`}>
             {(p) => (
-              <Select {...p} value={house} onChange={(e) => {
-                setHouse(e.target.value);
-                // Whoever works in that house is the likely person.
-                const worker = assignments.find((a) => a.house_id === e.target.value && people.some((x) => x.user_id === a.user_id));
-                if (worker) setPerson(worker.user_id);
-              }}>
+              <Select {...p} value={house} onChange={(e) => { setHouse(e.target.value); setChosen(undefined); }}>
                 <option value="">{t('tasks.noHouse')}</option>
                 {houses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
               </Select>
@@ -155,7 +152,7 @@ function AddTask({ onClose }: { onClose: () => void }) {
         </div>
         <Field label={t('tasks.who')}>
           {(p) => (
-            <Select {...p} value={person} onChange={(e) => setPerson(e.target.value)}>
+            <Select {...p} value={person} onChange={(e) => setChosen(e.target.value)}>
               {people.filter((x) => x.role_code !== 'viewer').map((x) => <option key={x.user_id} value={x.user_id}>{x.full_name}</option>)}
             </Select>
           )}

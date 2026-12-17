@@ -7,7 +7,7 @@
 --   grace@farm.test    Worker, House 3
 --   viewer@farm.test   Viewer
 -- Size follows the default in docs/open-questions-answers.md (about 2,000 birds, 3 workers), plus a third and
--- an empty fourth house to try access rules and transfers.
+-- an empty fourth house, half cleaned, to try access rules, transfers and cleaning.
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
                         raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -79,6 +79,15 @@ begin
   end loop;
 end $$;
 
+-- Feed for each age. The pullet feed is nearly finished, so the warning for it shows.
+insert into public.feed_types (id, farm_id, name, stage, bag_weight_kg, created_by)
+select gen_random_uuid(), f.id, x.name, x.stage, 50, (select id from auth.users where email = 'manager@farm.test')
+from public.farms f, (values ('Layer mash', 'layer'), ('Pullet mash', 'pullet'), ('Grower mash', 'grower')) x (name, stage)
+where f.name = 'Inkoko Demo Farm';
+insert into public.feed_movements (id, farm_id, feed_type_id, type, kg, bags, recorded_at, created_by)
+select gen_random_uuid(), farm_id, id, 'received', n * 50, n, now() - interval '15 days', created_by
+from (select *, case stage when 'layer' then 60 when 'pullet' then 28 else 20 end as n from public.feed_types) x;
+
 -- Two weeks of daily work. House 3 has no record for yesterday, so the missing-record notice shows.
 do $$
 declare
@@ -100,9 +109,10 @@ begin
     for v_day in reverse 14..1 loop
       continue when h.n = 3 and v_day = 1;
       v_at := date_trunc('day', now()) - make_interval(days => v_day) + interval '5 hours';
-      insert into public.daily_checks (id, farm_id, batch_id, house_id, check_date, deaths_entered, feed_kg, water_l, temp_c, remarks,
+      insert into public.daily_checks (id, farm_id, batch_id, house_id, check_date, deaths_entered, feed_type_id, feed_kg, water_l, temp_c, remarks,
                                        recorded_at, received_at, created_by)
       values (gen_random_uuid(), v_farm, h.batch_id, h.id, v_at::date, true,
+              (select id from public.feed_types where farm_id = v_farm and stage = (array['layer', 'pullet', 'grower'])[h.n]),
               round(h.live * (array[0.115, 0.095, 0.06])[h.n]), round(h.live * (array[0.23, 0.19, 0.12])[h.n]), 22 + (v_day * 3 + h.n) % 5,
               case when h.n = 1 and v_day = 4 then 'One drinker line leaked. Fixed before noon.' end, v_at, v_at + interval '10 minutes', h.user_id);
       continue when h.n <> 1;
@@ -127,6 +137,39 @@ begin
   from (values ('House 1', 'Clean the drinkers', 0, 'aline'), ('House 1', 'Change the footbath', -1, 'aline'),
                ('House 2', 'Weigh 20 birds', 0, 'eric'), ('House 3', 'Check the brooder temperature at night', 0, 'grace'),
                (null, 'Order egg trays', 2, 'manager')) t (house, title, due, person);
+end $$;
+
+-- Farm care. A batch left House 4 six days ago, and half of the cleaning is done, so the house refuses the next one for now.
+do $$
+declare
+  v_farm uuid := (select id from public.farms where name = 'Inkoko Demo Farm' order by created_at limit 1);
+  v_manager uuid := (select id from auth.users where email = 'manager@farm.test');
+  v_house uuid := (select id from public.houses where farm_id = v_farm and name = 'House 4');
+  v_batch uuid := gen_random_uuid();
+begin
+  insert into public.batches (id, farm_id, code, breed_id, source, arrival_type, hatch_date, arrival_date, opening_count, created_by)
+  values (v_batch, v_farm, 'ISA-OLD', (select id from public.breeds where farm_id = v_farm), 'Demo hatchery', 'day_old', current_date - 120, current_date - 120, 300, v_manager);
+  insert into public.batch_placements (id, farm_id, batch_id, house_id, start_date, end_date, created_by)
+  values (gen_random_uuid(), v_farm, v_batch, v_house, current_date - 120, current_date - 6, v_manager);
+  insert into public.bird_movements (id, farm_id, batch_id, house_id, type, quantity, cause, recorded_at, received_at, event_at, created_by) values
+    (gen_random_uuid(), v_farm, v_batch, v_house, 'placed', 300, null, now() - interval '120 days', now() - interval '120 days', now(), v_manager),
+    (gen_random_uuid(), v_farm, v_batch, v_house, 'removed', 300, 'sold', now() - interval '6 days', now() - interval '6 days', now(), v_manager);
+  update public.batches set status = 'closed', closed_date = current_date - 6 where id = v_batch;
+
+  insert into public.cleaning_records (id, farm_id, house_id, cleaned_on, checklist, done_by, recorded_at, created_by)
+  values (gen_random_uuid(), v_farm, v_house, current_date, '["litter_out", "washed", "water_lines"]',
+          (select id from auth.users where email = 'grace@farm.test'), now() - interval '4 days', v_manager);
+  insert into public.manure_records (id, farm_id, house_id, removed_on, quantity, unit, storage, destination, recorded_at, created_by)
+  select gen_random_uuid(), v_farm, h.id, current_date - x.ago, x.n, 'bags', x.storage, x.destination, now() - make_interval(days => x.ago), v_manager
+  from (values ('House 4', 5, 38, null, 'own_crops'), ('House 1', 3, 14, 'Shed behind House 2', null)) x (house, ago, n, storage, destination)
+  join public.houses h on h.farm_id = v_farm and h.name = x.house;
+  insert into public.litter_records (id, farm_id, house_id, action, material, condition, recorded_at, created_by)
+  select gen_random_uuid(), v_farm, h.id, x.action, x.material, x.condition, now() - make_interval(days => x.ago), v_manager
+  from (values ('House 3', 2, 'topped_up', 'Wood shavings', 'dry'), ('House 2', 1, 'checked', null, 'damp')) x (house, ago, action, material, condition)
+  join public.houses h on h.farm_id = v_farm and h.name = x.house;
+  insert into public.visitors (id, farm_id, name, purpose, recent_poultry_contact, entered_at, house_ids, recorded_at, created_by)
+  values (gen_random_uuid(), v_farm, 'Dr. Claire Example', 'Looked at the young birds', true, now() - interval '3 days',
+          array(select id from public.houses where farm_id = v_farm and name = 'House 3'), now() - interval '3 days', v_manager);
 end $$;
 
 -- Plans and health. The vaccination programme is made up for trying the app: its dates follow the timing windows

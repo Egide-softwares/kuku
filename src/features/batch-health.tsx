@@ -16,6 +16,7 @@ import { addDays } from '@/domain/dates';
 import { belowTarget } from '@/domain/health';
 import { errorText, useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { SummaryButton } from './batch-summary';
 import { StartTreatment, TreatmentList } from './health';
 import { useRuleText } from './plans';
 
@@ -141,7 +142,7 @@ function ItemSheet({ item, batch, onClose }: { item: PlanItem; batch: BatchView;
         }}>
           <Field label={t('batchPlan.givenOn')}>{(p) => <Input {...p} type="date" required min={batch.hatch_date!} max={farm.today} value={given} onChange={(e) => setGiven(e.target.value)} />}</Field>
           <div className="grid gap-1.5"><span className="text-sm font-semibold">{t('batchPlan.proof')} <span className="font-normal text-soft">({t('common.optional')})</span></span>{photos.picker}</div>
-          <Button type="submit" size="lg" disabled={!valid}>{t('batchPlan.confirm')}</Button>
+          <Button type="submit" size="lg" busy={photos.busy} disabled={!valid}>{t('batchPlan.confirm')}</Button>
           <Button variant="ghost" onClick={() => setChanging(true)}>{t('batchPlan.notGiven')}</Button>
         </form>
       </Sheet>
@@ -177,6 +178,7 @@ export function BatchHealth({ batch }: { batch: BatchView }) {
   const open = batch.status !== 'closed';
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-2"><p className="text-soft">{t('summary.text')}</p><SummaryButton batchId={batch.id} /></div>
       <Card>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold">{t('health.tabs.treatments')}</h2>

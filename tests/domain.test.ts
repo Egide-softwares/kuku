@@ -1,9 +1,15 @@
+import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
+import { CLEANING_STEPS, cleaningState, mustClean } from '@/domain/cleaning';
+import { alertText } from '@/domain/alert-text';
 import { addDays, ageOf, farmDate, minutesSince, utcShift } from '@/domain/dates';
 import { belowTarget, targetAt, withdrawalEnd } from '@/domain/health';
 import { brokenPercent, layingPercent, toTrays } from '@/domain/eggs';
+import { daysOfFeed, feedTarget, isLittleFeed } from '@/domain/feed';
 import { effective, liveCount, type Movement } from '@/domain/live-count';
 import { DEFAULT_SETTINGS, isHighDeaths, readSettings } from '@/domain/settings';
+import { needsApproval } from '@/domain/stock';
+import en from '@/i18n/locales/en.json';
 
 const move = (id: string, type: string, quantity: number, extra: Partial<Movement> = {}): Movement => ({
   id,
@@ -117,5 +123,78 @@ describe('health', () => {
     const now = new Date('2026-12-16T23:30:45Z');
     expect(utcShift('Africa/Kigali', now)).toBe('+120 minutes');
     expect(utcShift('America/New_York', now)).toBe('-300 minutes');
+  });
+});
+
+describe('feed', () => {
+  const guide = [{ age_week: 17, feed_g_min: 80, feed_g_max: 90 }, { age_week: 19, feed_g_min: 100, feed_g_max: 110 }]
+    .map((t) => ({ weight_g_min: null, weight_g_max: null, laying_pct: null, ...t }));
+
+  it('is live birds × target grams ÷ 1000', () => {
+    expect(feedTarget(guide, '2026-01-01', '2026-04-30', 500)).toEqual({ from: 40, to: 45, least: 40 }); // day 119 = week 17
+    expect(feedTarget(guide, '2026-01-01', '2026-05-07', 1000)).toMatchObject({ from: 90, to: 100 }); // halfway
+    expect(feedTarget(guide, '2026-01-01', '2026-01-10', 1000)).toBeNull();
+  });
+  it('counts the days of feed left', () => {
+    expect(daysOfFeed(700, 700, 7)).toBe(7);
+    expect(daysOfFeed(250, 200, 2)).toBe(2);
+    expect(daysOfFeed(-20, 200, 2)).toBe(0);
+    expect(daysOfFeed(700, null, 1)).toBeNull();
+  });
+  it('flags only a clearly lower amount', () => {
+    expect(isLittleFeed(36, 40, 10)).toBe(false);
+    expect(isLittleFeed(35.9, 40, 10)).toBe(true);
+  });
+});
+
+describe('a stock change that needs the owner', () => {
+  it('is over 5 percent or the fixed limit, whichever is smaller', () => {
+    expect(needsApproval(50, 2000, 50, DEFAULT_SETTINGS)).toBe(false);
+    expect(needsApproval(51, 2000, 50, DEFAULT_SETTINGS)).toBe(true);
+    expect(needsApproval(6, 100, 50, DEFAULT_SETTINGS)).toBe(true);
+    expect(needsApproval(5, 100, 50, DEFAULT_SETTINGS)).toBe(false);
+    expect(needsApproval(1, -5, null, DEFAULT_SETTINGS)).toBe(true);
+    expect(needsApproval(1, 1000, null, DEFAULT_SETTINGS, true)).toBe(true); // an antibiotic
+  });
+});
+
+describe('alert texts', () => {
+  const t = i18next.createInstance();
+  void t.init({ lng: 'en', resources: { en: { translation: en } }, interpolation: { escapeValue: false } });
+  it('fill in every value and never name a medicine to give', () => {
+    const params = { title: 'Fowl pox', house: 'House 1', batch: 'B1', date: '2026-12-20', count: 8, before: 4, now: 80, percent: 20, points: 6, grams: 900,
+      days: 3, left: 400, unit: 'kg', lot: 'L1', what: 'eggs' as const, action: 'stock.adjust', reason: 'Counted', person: 'Jean', item: 'Layer mash', type: 'adjusted_down', quantity: 60 };
+    for (const metric of Object.keys(en.alerts.rules)) {
+      const { title, text } = alertText(t.t, 'en', metric, params);
+      expect(`${title} ${text}`, metric).not.toMatch(/{{|alerts\.|undefined/);
+      expect(text, metric).not.toContain('  ');
+    }
+    expect(alertText(t.t, 'en', 'medicine_late', params).text).toBe('Fowl pox for House 1, B1 was due by Dec 20.');
+    expect(alertText(t.t, 'en', 'approval_needed', params).text).toBe('Jean asks to change the stock. Layer mash: -60 kg. Counted');
+    expect(alertText(t.t, 'en', 'high_deaths', params).advice).not.toMatch(/antibiotic|dose/i);
+  });
+});
+
+describe('cleaning between batches', () => {
+  const house = { id: 'h', empty_day: '2026-12-10' };
+  const record = (cleaned_on: string, steps: string[], cancelled = 0, house_id = 'h') => ({ house_id, cleaned_on, checklist: JSON.stringify(steps), cancelled });
+  const state = (...records: ReturnType<typeof record>[]) => cleaningState(house, records, '2026-12-16');
+
+  it('adds up the steps since the last batch left', () => {
+    const half = CLEANING_STEPS.slice(0, 3);
+    expect(state()).toEqual({ done: [], complete: false, daysEmpty: 6 });
+    expect(state(record('2026-12-10', half), record('2026-12-12', half))).toMatchObject({ done: half, complete: false });
+    expect(state(record('2026-12-10', half), record('2026-12-12', CLEANING_STEPS.slice(3)))).toMatchObject({ complete: true });
+  });
+  it('ignores cleaning from before, taken back, or of another house', () => {
+    expect(state(record('2026-12-09', CLEANING_STEPS), record('2026-12-11', CLEANING_STEPS, 1), record('2026-12-11', CLEANING_STEPS, 0, 'x'))!.done).toEqual([]);
+  });
+  it('asks nothing of a house that was never used, or of the batch that comes back', () => {
+    expect(cleaningState({ id: 'h', empty_day: null }, [], '2026-12-16')).toBeNull();
+    expect(mustClean(null, null)).toBe(false);
+    expect(mustClean(state(), 'a')).toBe(true);
+    expect(mustClean(state(), 'a', 'b')).toBe(true);
+    expect(mustClean(state(), 'a', 'a')).toBe(false);
+    expect(mustClean(state(record('2026-12-11', CLEANING_STEPS)), 'a', 'b')).toBe(false);
   });
 });

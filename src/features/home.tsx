@@ -1,17 +1,23 @@
-import { ChevronRight, Flag, House, ListChecks, TriangleAlert } from 'lucide-react';
+import { useQuery } from '@powersync/react';
+import { ChevronRight, Flag, House, ListChecks, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { AlertList, URGENT } from '@/components/alert-list';
 import { DeathsChart, EggsChart } from '@/components/day-charts';
 import { HouseCard } from '@/components/house-card';
 import { MovementList, readFlags } from '@/components/movement-list';
 import { TaskList } from '@/components/task-list';
 import { Button, Card, Empty } from '@/components/ui';
+import { useAlerts } from '@/data/alerts';
+import { useCareFlags, useCleaning } from '@/data/care';
 import { useFarm } from '@/data/farm';
-import { eggsIn, useApprovals, useChecks, useCollections, useDailyDeaths, useDailyEggs, useEggMovements, useHouses, useMovements } from '@/data/queries';
+import { useFeeds } from '@/data/feed';
+import { eggsIn, useApprovals, useChecks, useCollections, useDailyDeaths, useDailyEggs, useEggMovements, useEggStore, useHouses, useMovements } from '@/data/queries';
 import { useSession } from '@/data/session';
 import { addDays, farmDate } from '@/domain/dates';
 import { layingPercent } from '@/domain/eggs';
 import { useFormat } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { CheckList } from './daily';
 import { CollectionList } from './eggs';
 
@@ -30,7 +36,18 @@ export function Home() {
   const { data: checks, isLoading: checking } = useChecks({ from: addDays(farm.today, -6) });
   const { data: store } = useEggMovements(50);
 
+  const { data: me } = useQuery<{ two_step: number }>('SELECT two_step FROM farm_members WHERE farm_id = ? AND user_id = ?', [farm.id, farm.userId]);
+  const cleaning = useCleaning();
+  const careFlags = useCareFlags();
+  const { data: feeds } = useFeeds();
+  const eggStore = useEggStore();
+  // Requests have their own line. The urgent ones come first.
+  const alerts = useAlerts().data.filter((a) => a.open && a.mine && a.metric !== 'approval_needed')
+    .sort((a, b) => Number(URGENT.has(b.metric)) - Number(URGENT.has(a.metric)));
+
   const occupied = houses.filter((h) => h.batch_id);
+  // An empty house that still needs cleaning is work too.
+  const working = houses.filter((h) => h.batch_id || (h.status !== 'out_of_use' && cleaning.get(h.id)?.complete === false));
   const live = occupied.reduce((sum, h) => sum + h.live, 0);
   // Young hens in a laying house count once their first eggs are collected.
   const hens = occupied.filter((h) => collections.some((e) => e.house_id === h.id && !e.is_corrected && eggsIn(e) > 0)).reduce((sum, h) => sum + h.live, 0);
@@ -76,6 +93,22 @@ export function Home() {
         </Link>
       )}
 
+      {farm.can('users.manage') && me[0] && !me[0].two_step && (
+        <Link to="/settings#two-step" data-testid="two-step-nudge" className="flex min-h-14 items-center gap-3 rounded-2xl border bg-card px-4 py-3 font-semibold">
+          <ShieldCheck className="size-5 shrink-0 text-brand" aria-hidden /><span className="flex-1">{t('twoStep.nudge')}</span><ChevronRight className="size-5 shrink-0 text-soft" aria-hidden />
+        </Link>
+      )}
+
+      {alerts.length > 0 && (
+        <Card data-testid="home-alerts">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">{t('home.alerts')} <span className="num font-normal text-soft">{alerts.length}</span></h2>
+            <Link to="/alerts" className="inline-flex min-h-11 items-center gap-1 font-semibold text-brand">{t('common.seeAll')}<ChevronRight className="size-4" aria-hidden /></Link>
+          </div>
+          <AlertList alerts={alerts.slice(0, 3)} />
+        </Card>
+      )}
+
       {missed.length > 0 && (
         <p role="status" data-testid="missed" className="flex items-center gap-3 rounded-2xl bg-warn-tint px-4 py-3 font-semibold text-warn">
           <TriangleAlert className="size-5 shrink-0" aria-hidden />{t('home.missed', { houses: missed.map((h) => h.name).join(', ') })}
@@ -100,7 +133,7 @@ export function Home() {
               <Link to="/houses" className="inline-flex min-h-11 items-center gap-1 font-semibold text-brand">{t('common.seeAll')}<ChevronRight className="size-4" aria-hidden /></Link>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {(occupied.length ? occupied : houses).map((h) => <HouseCard key={h.id} house={h} />)}
+              {(working.length ? working : houses).map((h) => <HouseCard key={h.id} house={h} />)}
             </div>
           </section>
           {!farm.can('house.all') && <TaskList />}
@@ -115,9 +148,28 @@ export function Home() {
                 <EggsChart />
               </Card>
             )}
+            {farm.can('house.all') && (
+              <Card data-testid="home-stock">
+                <h2 className="mb-1 text-lg font-bold">{t('home.stock')}</h2>
+                <ul className="divide-y">
+                  {[
+                    ...feeds.map((f) => ({ to: '/feed', name: f.name, amount: `${format.number(Math.round(f.available))} kg`, low: f.daysLeft !== null && f.daysLeft < 7, note: f.daysLeft === null ? '' : t('feed.daysLeft', { count: f.daysLeft }) })),
+                    { to: '/eggs', name: t('home.eggsStore'), amount: format.number(eggStore.available), low: eggStore.available < 0, note: '' },
+                  ].map((s) => (
+                    <li key={s.name}>
+                      <Link to={s.to} className="flex min-h-14 items-center gap-3 py-2">
+                        <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{s.name}</span>{s.note && <span className={cn('block text-sm', s.low ? 'font-semibold text-danger' : 'text-soft')}>{s.note}</span>}</span>
+                        <span className={cn('num font-bold', s.low && 'text-danger')}>{s.amount}</span>
+                        <ChevronRight className="size-4 text-soft" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
             <Card>
               <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Flag className="size-5 text-danger" aria-hidden />{t('home.review')}</h2>
-              {flagged.length + oddChecks.length + oddEggs.length + oddStore === 0 && <p className="text-soft">{t('home.reviewEmpty')}</p>}
+              {flagged.length + oddChecks.length + oddEggs.length + oddStore + careFlags.length === 0 && <p className="text-soft">{t('home.reviewEmpty')}</p>}
               <div className="grid grid-cols-1 gap-4">
                 {flagged.length > 0 && <MovementList movements={flagged} />}
                 {oddChecks.length > 0 && <CheckList checks={oddChecks} showDay showHouse />}
@@ -127,6 +179,14 @@ export function Home() {
                     <span className="flex-1">{t('home.reviewStore', { count: oddStore })}</span><ChevronRight className="size-5 text-soft" aria-hidden />
                   </Link>
                 )}
+                {careFlags.map(({ kind, n }) => {
+                  const [tab, text] = ({ manure_records: ['manure', 'home.reviewManure'], litter_records: ['litter', 'home.reviewLitter'], visitors: ['visitors', 'home.reviewVisitors'] } as const)[kind];
+                  return (
+                    <Link key={kind} to={`/care?tab=${tab}`} className="flex min-h-12 items-center gap-3 rounded-xl bg-sunken px-3 py-2 font-semibold">
+                      <span className="flex-1">{t(text, { count: n })}</span><ChevronRight className="size-5 text-soft" aria-hidden />
+                    </Link>
+                  );
+                })}
               </div>
             </Card>
           </div>

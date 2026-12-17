@@ -32,6 +32,8 @@ export class Device {
     const device = new Device(db, client, data.user.id, run);
     await device.online();
     await db.waitForFirstSync(AbortSignal.timeout(30_000));
+    // The first sync may be from just before the test farm was replicated. WX was removed and gets nothing.
+    if (user !== 'WX') await until(async () => (await device.ids(`SELECT id FROM farm_members WHERE user_id = '${data.user.id}'`)).length > 0, 'the farm is on the phone');
     return device;
   }
 

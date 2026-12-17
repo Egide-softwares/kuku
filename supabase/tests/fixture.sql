@@ -58,7 +58,11 @@ insert into public.batches (id, farm_id, code, breed_id, source, arrival_type, h
 
 -- Two closed batches: one long ago (no longer recent), one this week with a transfer from H1 to H2.
 insert into public.batch_placements (id, farm_id, batch_id, house_id, start_date, end_date, created_by) values
-  ('{{POLD}}', '{{F1}}', '{{BOLD}}', '{{H1}}', current_date - 500, current_date - 40, '{{O}}'),
+  ('{{POLD}}', '{{F1}}', '{{BOLD}}', '{{H1}}', current_date - 500, current_date - 40, '{{O}}');
+-- A house is cleaned before the next batch comes in. Each cleaning is the whole checklist.
+insert into public.cleaning_records (id, farm_id, house_id, cleaned_on, checklist, product, dilution, done_by, recorded_at, created_by) values
+  ('{{CLOLD}}', '{{F1}}', '{{H1}}', current_date, app.cleaning_steps(), 'Virkon', '1:100', '{{W1}}', now() - interval '39 days', '{{W1}}');
+insert into public.batch_placements (id, farm_id, batch_id, house_id, start_date, end_date, created_by) values
   ('{{P0A}}',  '{{F1}}', '{{B0}}',   '{{H1}}', current_date - 39, current_date - 5, '{{O}}'),
   ('{{P0B}}',  '{{F1}}', '{{B0}}',   '{{H2}}', current_date - 39, current_date - 5, '{{O}}');
 insert into public.bird_movements (id, farm_id, batch_id, house_id, to_house_id, type, quantity, recorded_at, event_at, created_by) values
@@ -69,6 +73,9 @@ insert into public.bird_movements (id, farm_id, batch_id, house_id, to_house_id,
   ('{{MTRANSFER}}', '{{F1}}', '{{B0}}', '{{H1}}', '{{H2}}', 'transfer', 100, now() - interval '20 days', now(), '{{O}}');
 update public.batches set status = 'closed', closed_date = current_date - 5 where id = '{{B0}}';
 
+insert into public.cleaning_records (id, farm_id, house_id, cleaned_on, checklist, product, dilution, done_by, recorded_at, created_by) values
+  ('{{CL1}}', '{{F1}}', '{{H1}}', current_date, app.cleaning_steps(), 'Virkon', '1:100', '{{W1}}', now() - interval '4 days', '{{W1}}'),
+  ('{{CL2}}', '{{F1}}', '{{H2}}', current_date, app.cleaning_steps(), 'Virkon', '1:100', '{{W2}}', now() - interval '4 days', '{{W2}}');
 insert into public.batch_placements (id, farm_id, batch_id, house_id, start_date, created_by) values
   ('{{P1}}', '{{F1}}', '{{B1}}', '{{H1}}', current_date - 4, '{{O}}'),
   ('{{P2}}', '{{F1}}', '{{B2}}', '{{H2}}', current_date - 4, '{{O}}'),
@@ -157,3 +164,29 @@ insert into public.treatment_doses (id, farm_id, treatment_id, batch_id, medicin
   ('{{DS9}}', '{{F2}}', '{{TR9}}', '{{B9}}', '{{MED9}}', 500, '{{O2}}', now() - interval '10 days', now() - interval '10 days', '{{O2}}');
 update public.treatments set status = 'stopped', change_reason = 'Finished' where id in ('{{TR1}}', '{{TR2}}', '{{TR9}}');
 select app.refresh_windows();
+-- Feed and alerts. House 1 eats layer feed. Nothing here is low or late.
+insert into public.feed_types (id, farm_id, name, stage, bag_weight_kg, created_by) values
+  ('{{FT1}}', '{{F1}}', 'Layer mash', 'layer', 50, '{{M}}'), ('{{FT2}}', '{{F1}}', 'Pullet mash', 'pullet', 25, '{{M}}'),
+  ('{{FT9}}', '{{F2}}', 'Layer mash', 'layer', 50, '{{O2}}');
+insert into public.feed_movements (id, farm_id, feed_type_id, type, kg, bags, move_date, recorded_at, created_by) values
+  ('{{FM1}}', '{{F1}}', '{{FT1}}', 'received', 2000, 40, current_date - 5, now() - interval '5 days', '{{M}}'),
+  ('{{FM9}}', '{{F2}}', '{{FT9}}', 'received', 500, 10, current_date - 5, now() - interval '5 days', '{{O2}}');
+select app.raise_alert('{{F1}}', 'water_drop', 'fixture', '{"percent": 20}', '{{B1}}', '{{H1}}'),
+       app.raise_alert('{{F1}}', 'vaccination_prep', 'fixture', '{"title": "Pox"}', '{{B1}}', '{{H1}}', null, '{{W1}}'),
+       app.raise_alert('{{F2}}', 'water_drop', 'fixture', '{"percent": 20}', '{{B9}}', '{{H9}}');
+-- Farm care: something too old for a worker's phone, something recent in each house, and another farm.
+insert into public.manure_records (id, farm_id, house_id, removed_on, quantity, unit, storage, destination, recorded_at, created_by) values
+  ('{{MNOLD}}', '{{F1}}', '{{H1}}', current_date - 60, 20, 'bags', null, 'own_crops', now() - interval '60 days', '{{W1}}'),
+  ('{{MN1}}',   '{{F1}}', '{{H1}}', current_date - 2, 12, 'bags', 'Shed', null, now() - interval '2 days', '{{W1}}'),
+  ('{{MN2}}',   '{{F1}}', '{{H2}}', current_date - 2, 150, 'kg', null, 'given_away', now() - interval '2 days', '{{W2}}'),
+  ('{{MN9}}',   '{{F2}}', '{{H9}}', current_date - 2, 5, 'bags', null, 'collected', now() - interval '2 days', '{{O2}}');
+insert into public.litter_records (id, farm_id, house_id, action, material, condition, recorded_at, created_by) values
+  ('{{LT1}}', '{{F1}}', '{{H1}}', 'topped_up', 'Wood shavings', 'dry', now() - interval '2 days', '{{W1}}'),
+  ('{{LT2}}', '{{F1}}', '{{H2}}', 'checked', null, 'damp', now() - interval '2 days', '{{W2}}'),
+  ('{{LT9}}', '{{F2}}', '{{H9}}', 'added', 'Rice husks', 'dry', now() - interval '2 days', '{{O2}}');
+insert into public.visitors (id, farm_id, name, purpose, recent_poultry_contact, entered_at, house_ids, recorded_at, created_by) values
+  ('{{VSOLD}}', '{{F1}}', 'Long ago', 'Repairs', false, now() - interval '100 days', '{}', now() - interval '100 days', '{{M}}'),
+  ('{{VSM}}', '{{F1}}', 'Vet visit', 'Check', false, now() - interval '2 days', array['{{H2}}']::uuid[], now() - interval '2 days', '{{M}}'),
+  ('{{VSW}}', '{{F1}}', 'Feed driver', 'Delivery', false, now() - interval '2 days', '{}', now() - interval '2 days', '{{W1}}'),
+  ('{{VS9}}', '{{F2}}', 'Other farm', 'Visit', false, now() - interval '2 days', '{}', now() - interval '2 days', '{{O2}}');
+select app.refresh_care_windows();

@@ -7,6 +7,9 @@ export function useFormat() {
   const farm = useFarm();
   const lang = i18n.language;
   const number = (n: number) => new Intl.NumberFormat(lang).format(n);
+  /** Always the same number of decimals, for columns and charts. */
+  const fixed = (n: number, digits: number) => new Intl.NumberFormat(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+  const range = (from: number, to: number, unit: string) => `${number(from)}${to > from ? `–${number(to)}` : ''} ${unit}`;
   /** A calendar date that has no time, such as a hatch date. */
   const date = (d: string | null | undefined) =>
     d ? new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`)) : '—';
@@ -20,7 +23,7 @@ export function useFormat() {
     if (d === addDays(farm.today, -1)) return t('common.yesterday');
     return d.slice(0, 4) === farm.today.slice(0, 4) ? shortDate(d) : date(d);
   };
-  return { number, date, shortDate, time, day };
+  return { number, fixed, range, date, shortDate, time, day };
 }
 
 /** Turns a server error into words. Our own rules have codes starting with PF. */

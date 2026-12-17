@@ -19,6 +19,8 @@
     "backend:down": "docker compose down",
     "backend:reset": "docker compose down -v && pnpm backend:up && pnpm seed",
     "backend:logs": "docker compose logs -f --tail=100",
+    "backup": "docker compose run --rm backup node backup.ts --now",
+    "backup:test": "node scripts/test-restore.mjs",
     "seed": "node scripts/seed.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -41,6 +43,8 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "i18next": "^27.2.13",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.93.0",
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",
@@ -59,6 +63,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
     "@vitejs/plugin-react": "^6.3.1",
     "better-sqlite3": "^13.2.0",
     "eslint": "^10.17.0",
@@ -71,6 +76,7 @@
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
+    "web-push": "^4.0.0",
     "workbox-build": "^7.4.1",
     "workbox-window": "^7.4.1"
   }
