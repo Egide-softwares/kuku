@@ -14,7 +14,7 @@ import { useFarm } from '@/data/farm';
 import { useFeeds } from '@/data/feed';
 import { eggsIn, useApprovals, useChecks, useCollections, useDailyDeaths, useDailyEggs, useEggMovements, useEggStore, useHouses, useMovements } from '@/data/queries';
 import { useSession } from '@/data/session';
-import { addDays, farmDate } from '@/domain/dates';
+import { addDays, dayStart } from '@/domain/dates';
 import { layingPercent } from '@/domain/eggs';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -27,14 +27,14 @@ export function Home() {
   const farm = useFarm();
   const { account } = useSession();
   const { data: houses, isLoading } = useHouses();
-  const { data: flagged } = useMovements({ flagged: true, limit: 5 });
-  const { data: approvals } = useApprovals();
+  const { data: flagged } = useMovements({ flagged: true, since: dayStart(addDays(farm.today, -7), farm.time_zone), limit: 5 });
+  const { data: approvals } = useApprovals({ pending: true });
   const deaths = useDailyDeaths(1)[0]!.value;
   const eggs = useDailyEggs(1)[0]!.value;
   const { data: collections } = useCollections({ from: addDays(farm.today, -6) });
   const yesterday = addDays(farm.today, -1);
   const { data: checks, isLoading: checking } = useChecks({ from: addDays(farm.today, -6) });
-  const { data: store } = useEggMovements(50);
+  const { data: store } = useEggMovements({ flagged: true, since: dayStart(addDays(farm.today, -6), farm.time_zone) });
 
   const { data: me } = useQuery<{ two_step: number }>('SELECT two_step FROM farm_members WHERE farm_id = ? AND user_id = ?', [farm.id, farm.userId]);
   const cleaning = useCleaning();
@@ -42,7 +42,7 @@ export function Home() {
   const { data: feeds } = useFeeds();
   const eggStore = useEggStore();
   // Requests have their own line. The urgent ones come first.
-  const alerts = useAlerts().data.filter((a) => a.open && a.mine && a.metric !== 'approval_needed')
+  const alerts = useAlerts({ open: true }).data.filter((a) => a.mine && a.metric !== 'approval_needed')
     .sort((a, b) => Number(URGENT.has(b.metric)) - Number(URGENT.has(a.metric)));
 
   const occupied = houses.filter((h) => h.batch_id);
@@ -58,8 +58,8 @@ export function Home() {
   const isFlagged = (r: { review_flags: string | null; is_corrected?: number }) => !r.is_corrected && readFlags(r.review_flags).length > 0;
   const oddChecks = checks.filter(isFlagged);
   const oddEggs = collections.filter(isFlagged);
-  const oddStore = store.filter((m) => isFlagged(m) && farmDate(m.recorded_at!, farm.time_zone) >= addDays(farm.today, -6)).length;
-  const pending = farm.can('approval.decide') ? approvals.filter((a) => a.status === 'pending').length : 0;
+  const oddStore = store.length;
+  const pending = farm.can('approval.decide') ? approvals.length : 0;
   const hour = Number(new Intl.DateTimeFormat('en', { hour: 'numeric', hourCycle: 'h23', timeZone: farm.time_zone }).format(new Date()));
   const greeting = hour < 12 ? 'home.morning' : hour < 18 ? 'home.afternoon' : 'home.evening';
 
@@ -175,14 +175,14 @@ export function Home() {
                 {oddChecks.length > 0 && <CheckList checks={oddChecks} showDay showHouse />}
                 {oddEggs.length > 0 && <CollectionList collections={oddEggs} showHouse />}
                 {oddStore > 0 && (
-                  <Link to="/eggs" className="flex min-h-12 items-center gap-3 rounded-xl bg-sunken px-3 py-2 font-semibold">
+                  <Link to="/eggs?store-kind=review&store-period=7" className="flex min-h-12 items-center gap-3 rounded-xl bg-sunken px-3 py-2 font-semibold">
                     <span className="flex-1">{t('home.reviewStore', { count: oddStore })}</span><ChevronRight className="size-5 text-soft" aria-hidden />
                   </Link>
                 )}
                 {careFlags.map(({ kind, n }) => {
                   const [tab, text] = ({ manure_records: ['manure', 'home.reviewManure'], litter_records: ['litter', 'home.reviewLitter'], visitors: ['visitors', 'home.reviewVisitors'] } as const)[kind];
                   return (
-                    <Link key={kind} to={`/care?tab=${tab}`} className="flex min-h-12 items-center gap-3 rounded-xl bg-sunken px-3 py-2 font-semibold">
+                    <Link key={kind} to={`/care?tab=${tab}&show=review&period=7`} className="flex min-h-12 items-center gap-3 rounded-xl bg-sunken px-3 py-2 font-semibold">
                       <span className="flex-1">{t(text, { count: n })}</span><ChevronRight className="size-5 text-soft" aria-hidden />
                     </Link>
                   );

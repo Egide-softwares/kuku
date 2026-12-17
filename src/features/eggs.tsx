@@ -5,15 +5,16 @@ import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { Back } from '@/components/back';
 import { EggsChart } from '@/components/day-charts';
+import { ClosedRecords, FilterBy, ListEnd, ListFilters, useListFilter, type Period } from '@/components/list-filters';
 import { CorrectSheet, RecordRow } from '@/components/record-row';
 import { AmountInput, CountField, DESTINATIONS, SaveBar, SavedScreen, toNumber } from '@/components/recording';
 import { Button, Card, Empty, Field, Input, Page, Segmented, Sheet } from '@/components/ui';
 import { correctEggMovement, correctEggs, moveEggs, recordEggs } from '@/data/actions';
 import { useCanCorrect, useFarm } from '@/data/farm';
 import { useWithdrawals } from '@/data/health';
-import { eggsIn, useCollections, useEggMovements, useEggStore, useHouses, type CollectionView, type EggMovementView } from '@/data/queries';
+import { eggsIn, useCollections, useEggMovements, useEggStore, useHouses, type CollectionView, type EggMovementView, type HouseView } from '@/data/queries';
 import { useSession } from '@/data/session';
-import { addDays, minutesSince } from '@/domain/dates';
+import { minutesSince } from '@/domain/dates';
 import { brokenPercent, toTrays, TRAY } from '@/domain/eggs';
 import { isCounted, needsApproval } from '@/domain/stock';
 import { useFormat } from '@/lib/format';
@@ -167,7 +168,6 @@ export function Eggs() {
   const { t } = useTranslation();
   const farm = useFarm();
   const { data: houses } = useHouses();
-  const { data: collections } = useCollections({ from: addDays(farm.today, -6) });
   const collectIn = farm.can('record.enter') ? houses.filter((h) => h.batch_id && h.type === 'laying') : [];
   return (
     <Page title={t('nav.eggs')}>
@@ -188,11 +188,34 @@ export function Eggs() {
           {farm.can('house.all') && <StoreHistory />}
         </div>
         <Card>
-          <h2 className="mb-4 text-lg font-bold">{t('eggs.collections')}</h2>
-          <CollectionList collections={collections} showHouse />
+          <h2 className="mb-3 text-lg font-bold">{t('eggs.collections')}</h2>
+          <Collections houses={houses} />
         </Card>
       </div>
     </Page>
+  );
+}
+
+const YEAR: Period[] = ['7', '30', '90', '365', 'own'];
+
+function Collections({ houses }: { houses: HouseView[] }) {
+  const { t } = useTranslation();
+  const farm = useFarm();
+  const all = farm.can('house.all');
+  const filter = useListFilter(all ? YEAR : ['7', `${farm.settings.history_days}`]);
+  const laying = houses.filter((h) => h.type === 'laying');
+  const houseId = laying.find((h) => h.id === filter.get('house'))?.id;
+  const { data, isLoading } = useCollections({ houseId, from: filter.from ?? '2000-01-01', until: filter.until, flagged: filter.get('show') === 'review', limit: filter.limit });
+  return (
+    <>
+      <ListFilters filter={filter} label={t('eggs.collections')} className="mb-4">
+        {laying.length > 1 && <FilterBy filter={filter} by="house" label={t('filters.house')} all={t('filters.houses')} options={laying.map((h) => ({ value: h.id, label: h.name! }))} />}
+        <FilterBy filter={filter} by="show" label={t('filters.which')} all={t('filters.records')} options={[{ value: 'review', label: t('filters.review') }]} />
+      </ListFilters>
+      {data.length > 0 && <CollectionList collections={data.slice(0, filter.size)} showHouse />}
+      <ListEnd filter={filter} count={data.length} waiting={isLoading} none={<Empty icon={<Egg />} title={t('eggs.none')}>{t('eggs.noneText')}</Empty>} />
+      <ClosedRecords filter={filter} houseId={houseId} />
+    </>
   );
 }
 
@@ -290,15 +313,20 @@ function StoreHistory() {
   const canCorrect = useCanCorrect();
   const { db } = useSession();
   const who = { farmId: farm.id, userId: farm.userId, today: farm.today };
-  const { data: movements } = useEggMovements(20);
+  const filter = useListFilter(['all', '7', '30', '90', '365', 'own'], 'store', 20);
+  const kind = filter.get('kind');
+  const { data: movements, isLoading } = useEggMovements({ ...filter, type: kind === 'review' ? undefined : kind, flagged: kind === 'review' });
   const store = useEggStore();
   const [editing, setEditing] = useState<EggMovementView | null>(null);
   return (
     <Card>
-      <h2 className="mb-4 text-lg font-bold">{t('eggs.history')}</h2>
-      {!movements.length && <p className="py-6 text-center text-soft">{t('movement.none')}</p>}
+      <h2 className="mb-3 text-lg font-bold">{t('eggs.history')}</h2>
+      <ListFilters filter={filter} label={t('eggs.history')} className="mb-4">
+        <FilterBy filter={filter} by="kind" label={t('filters.kind')} all={t('filters.kinds')}
+          options={[{ value: 'review', label: t('filters.review') }, ...Object.keys(STORE_ICONS).map((k) => ({ value: k, label: t(`eggs.moves.${k}`) }))]} />
+      </ListFilters>
       <ul className="divide-y">
-        {movements.map((m) => (
+        {movements.slice(0, filter.size).map((m) => (
           <RecordRow key={m.id} testId="egg-movement" row={m} icon={STORE_ICONS[m.type ?? ''] ?? Scale} incoming={m.type === 'in' || m.type === 'adjusted_up'}
             title={<>{t(`eggs.moves.${m.type}`)} <span className="num">{format.number(m.quantity ?? 0)}</span></>}
             detail={[m.batch_code, m.destination && t(`record.destinations.${m.destination}`, { defaultValue: m.destination }), m.reason, m.correction_reason]}
@@ -307,6 +335,7 @@ function StoreHistory() {
             onEdit={m.type !== 'in' && m.approval_status !== 'rejected' && farm.can('stock.adjust') && canCorrect(m) ? () => setEditing(m) : undefined} />
         ))}
       </ul>
+      <ListEnd filter={filter} count={movements.length} waiting={isLoading} />
       {editing && (
         <CorrectSheet key={editing.id} fields={[{ key: 'quantity', label: t('movement.right'), value: editing.quantity ?? 0 }]} onClose={() => setEditing(null)}
           onSave={(v, why) => {

@@ -39,6 +39,11 @@ export function createFarm() {
   return run;
 }
 
+/** Gives the test farm years of records, as if the app had been in use for long. */
+export function addYears(run, days = 1100) {
+  psql(run.fill(readFileSync('supabase/tests/years.sql', 'utf8').replaceAll('{{DAYS}}', String(days))), ['--single-transaction']);
+}
+
 /** Reads one JSON value as a given user, with RLS in force. */
 export function readAs(userId, sql) {
   const claims = JSON.stringify({ sub: userId, role: 'authenticated' });

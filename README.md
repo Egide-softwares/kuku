@@ -34,9 +34,11 @@ The demo accounts are listed at the top of [supabase/seed.sql](supabase/seed.sql
 | `pnpm test` | Live count, dates, high-death rule, egg arithmetic, breed and feed targets, withdrawal dates, alert texts, the cleaning checklist, the formulas of the reports, CSV |
 | `pnpm test:db` | Every role against every table, and every database rule |
 | `pnpm test:sync` | What each role's device receives, the acceptance tests, a day and a treatment offline, feed stock, alerts, farm care, one week in Reports against paper records, two-step login, an encrypted push message from start to end, and photo access on real sync clients |
-| `pnpm test:e2e` | The acceptance tests, a worker's day, eggs, tasks, plans, treatments, feed, alerts, farm care, reports and their files, two-step login and the main journeys in Chrome, phone size |
+| `pnpm test:e2e` | The acceptance tests, a worker's day, eggs, tasks, plans, treatments, feed, alerts, farm care, reports and their files, filters on a farm with three years of records, two-step login and the main journeys in Chrome, phone size |
 | `pnpm backup:test` | Makes a backup, restores it into a second, empty backend and compares every table, report and photo. Takes about a minute and removes the second backend again |
 | `pnpm test:e2e:show` | The same, then opens a report where each test can be replayed step by step (macOS and Linux) |
+
+`addYears` in `tests/fixture.mjs` gives a test farm three years of records, to see how lists behave on an old farm.
 
 All but the first two rows need the backend running. They add their own test farms to the local database, because records cannot be deleted. `pnpm backend:reset` clears them. The browser tests reuse an app already running on port 4173, so run `pnpm build` first if you have one open.
 
@@ -60,6 +62,7 @@ Then open http://localhost:4173 in Chrome on the phone. An iPhone needs a deploy
 - `powersync/sync-streams.yaml`: which rows each device receives. A change to who sees what is always made both here and in the RLS policies. `pnpm test:sync` compares them.
 - `src/domain`: live count and farm rules, without any interface.
 - `src/data`: local tables, queries, writes, upload queue.
+- `src/components/list-filters.tsx`: the period and other filters above long lists, and "Show more". The choice is kept in the page's address, so it is still there after a reload or going back. A new list that grows with the farm should use it, with an index for its order in `src/data/schema.ts`.
 - `src/features`: one file per screen. `src/components`: shared parts.
 - `backup`: saves and restores records and photos, every night.
 - `push`: the small program that sends waiting push messages. It shares its texts with the app.
@@ -104,6 +107,7 @@ Guides: [training.md](docs/training.md) for each role and for the weeks beside t
 | Eggs per hen housed | eggs divided by the birds on the day of the first egg | `app.report_batch_totals` |
 | Mortality from week 5 | deaths from day 28 on, divided by the birds alive then | `app.report_batch_totals` |
 | Days and weeks | up to 31 days each day, beyond that each week. At most 400 days | `src/domain/reports.ts` and `farm_report` |
+| Long lists | 20 to 50 records at a time. Collections open on 7 days, a house on 14, alerts and the change log on 30, visitors on 90, other lists on all time | `useListFilter` in each screen |
 | Records stuck on a phone, no backup | alerts after 12 hours to managers, and after 2 days to the owner | Alert settings |
 | Backups | every night at 2:00, one for each of the last 14 days | `docker-compose.yml` |
 | Two-step login | offered to owners and managers, the owner is reminded on Home. Not forced | `src/features/two-step.tsx` |
@@ -121,6 +125,7 @@ Guides: [training.md](docs/training.md) for each role and for the weeks beside t
 - Reports and the change log are read from the server and need internet, because phones hold only recent history.
 - A correction of a daily record covers feed, water, temperature and remarks. Deaths are corrected as bird records.
 - The server keeps `empty_since` on each house, because a worker's phone holds no past placements. A used house becomes "ready" through its checklist, not by choosing it.
+- A phone holds daily records of open batches only. When an owner or manager picks a period with older batches in it, the Eggs and house pages fetch theirs, which needs internet once.
 - Litter can also be "checked", to record its condition without changing it. Manure that is still stored has no destination yet.
 - People join by invitation: the owner invites an email address, the person signs up with it and accepts.
 - A removed person's phone may connect once more, only to report waiting records and then clear itself. A phone that never reconnects keeps its copy, as the plan accepts.
@@ -138,5 +143,6 @@ Guides: [training.md](docs/training.md) for each role and for the weeks beside t
 - A phone that lost its second step needs a spare phone or somebody with access to the database.
 - The restore was tested on this stack, not yet with a hosted Supabase project.
 - Backups are not encrypted by the app. Keep them on an encrypted disk.
+- Periods for workers stop at the 14 days their phones keep, and at 30 days for alerts and 90 for visitors for everyone.
 - Flagged records cannot be marked as reviewed yet. They leave the home screen after 7 days.
 - The tests have passed in browsers on a computer, not yet by hand on real phones. The plan's test for stage 2, a worker finishing a house in under a minute on their own phone, is still to be done.

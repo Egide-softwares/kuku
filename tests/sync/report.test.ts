@@ -6,7 +6,7 @@ import { oldestWaiting, reportDevice } from '@/data/report-device';
 import type { CheckRow, CollectionRow } from '@/data/schema';
 import { addDays } from '@/domain/dates';
 import { figures, type FarmReport } from '@/domain/reports';
-import { createFarm, readAs, rows, type Run } from '../fixture.mjs';
+import { createFarm, psql, readAs, rows, type Run } from '../fixture.mjs';
 import { totp } from '../totp';
 import { Device, until } from './device';
 
@@ -42,6 +42,18 @@ it('acceptance: one week in Reports matches the paper records', async () => {
   await manager.offline();
   for (const [i, [died, culled, good, broken, dirty, feed_kg, water_l]] of PAPER.entries()) {
     const day = addDays(first, i);
+    if (i === 0) {
+      // The server takes records of the last 7 days, so this day went up on its own evening.
+      const { batch_id: b, house_id: h } = at;
+      psql(`insert into egg_collections (id, farm_id, batch_id, house_id, collected_at, good, broken, dirty, recorded_at, created_by)
+              select gen_random_uuid(), '${run.id('F1')}', '${b}', '${h}', x.t, x.good, x.broken, x.dirty, x.t, '${manager.userId}'
+              from (values (timestamptz '${day} 09:00Z', ${Math.floor(good / 2)}, ${broken}, 0), (timestamptz '${day} 21:30Z', ${good - Math.floor(good / 2)}, 0, ${dirty})) x (t, good, broken, dirty);
+            insert into daily_checks (id, farm_id, batch_id, house_id, check_date, deaths_entered, feed_kg, water_l, recorded_at, created_by)
+              values (gen_random_uuid(), '${run.id('F1')}', '${b}', '${h}', '${day}', true, ${feed_kg}, ${water_l}, '${day} 15:00Z', '${manager.userId}');
+            insert into bird_movements (id, farm_id, batch_id, house_id, type, quantity, recorded_at, event_at, created_by)
+              values (gen_random_uuid(), '${run.id('F1')}', '${b}', '${h}', 'died', ${died}, '${day} 15:00Z', '${day} 15:00Z', '${manager.userId}');`);
+      continue;
+    }
     const who = { farmId: run.id('F1'), userId: manager.userId, today: day };
     const clock = (utc: string) => vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${day}T${utc}Z`) });
     // Half of the eggs before lunch, the rest late in the evening: 23:30 in Kigali is still the same day.

@@ -1,4 +1,4 @@
-import { EGGS_HELD_SQL } from './health';
+import { HELD_DAYS_SQL } from './health';
 import { COUNTED } from './stock';
 
 export const TRAY = 30;
@@ -18,11 +18,12 @@ export const brokenPercent = (broken: number, all: number) => (all > 0 ? (broken
  */
 export const EGG_STORE_SQL = `
   WITH zone AS (SELECT ? AS shift),
-  moves AS (
+  held AS MATERIALIZED (${HELD_DAYS_SQL}),
+  moves AS MATERIALIZED (
     SELECT id, farm_id, type, quantity, IFNULL(hold_status, CASE WHEN type = 'discarded' THEN 'on_hold' ELSE 'free' END) AS hold_status, corrects_id
     FROM egg_movements m WHERE ${COUNTED} AND (type <> 'in' OR NOT EXISTS (SELECT 1 FROM egg_collections c WHERE c.id = m.id))
     UNION ALL
-    SELECT e.id, e.farm_id, 'in', e.good + e.dirty, CASE WHEN ${EGGS_HELD_SQL} THEN 'on_hold' ELSE 'free' END, e.corrects_id
+    SELECT e.id, e.farm_id, 'in', e.good + e.dirty, CASE WHEN EXISTS (SELECT 1 FROM held h WHERE h.batch_id = e.batch_id AND date(e.collected_at, zone.shift) BETWEEN h.first AND h.last) THEN 'on_hold' ELSE 'free' END, e.corrects_id
     FROM egg_collections e, zone
   )
   SELECT IFNULL(SUM(CASE WHEN hold_status <> 'free' THEN 0

@@ -2,7 +2,7 @@ import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { CLEANING_STEPS, cleaningState, mustClean } from '@/domain/cleaning';
 import { alertText } from '@/domain/alert-text';
-import { addDays, ageOf, farmDate, minutesSince, utcShift } from '@/domain/dates';
+import { addDays, ageOf, dayStart, farmDate, minutesSince, utcShift } from '@/domain/dates';
 import { belowTarget, targetAt, withdrawalEnd } from '@/domain/health';
 import { brokenPercent, layingPercent, toTrays } from '@/domain/eggs';
 import { daysOfFeed, feedTarget, isLittleFeed } from '@/domain/feed';
@@ -123,6 +123,12 @@ describe('health', () => {
     const now = new Date('2026-12-16T23:30:45Z');
     expect(utcShift('Africa/Kigali', now)).toBe('+120 minutes');
     expect(utcShift('America/New_York', now)).toBe('-300 minutes');
+  });
+  it('knows when a farm day begins, for comparing with the times in records', () => {
+    expect(dayStart('2026-12-17', 'Africa/Kigali')).toBe('2026-12-16T22:00');
+    expect(dayStart('2026-12-17', 'America/New_York')).toBe('2026-12-17T05:00');
+    expect('2026-12-16T22:00:00.000000Z' >= dayStart('2026-12-17', 'Africa/Kigali')).toBe(true);
+    expect('2026-12-16T21:59:59.999Z' >= dayStart('2026-12-17', 'Africa/Kigali')).toBe(false);
   });
 });
 

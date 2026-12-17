@@ -4,6 +4,7 @@ import type { Target } from '@/domain/health';
 import { COUNTED } from '@/domain/stock';
 import { useFarm } from './farm';
 import type { ConsultationRow, DoseRow, LotRow, MedicineRow, PlanItemRow, RuleRow, TargetRow, TemplateRow, TreatmentRow, VetRow, WeightRow } from './schema';
+import { where } from './where';
 
 const current = (table: string, alias: string) => `NOT EXISTS (SELECT 1 FROM ${table} c WHERE c.corrects_id = ${alias}.id)`;
 
@@ -106,13 +107,15 @@ export interface AdviceView extends ConsultationRow {
   batch_code: string | null;
   has_photo: number;
 }
-export function useAdvice(batchId?: string) {
+export function useAdvice(filter: { batchId?: string; from?: string | null; to?: string | null; limit?: number } = {}) {
   const farm = useFarm();
+  const only = where(['c.farm_id = ?', farm.id], !!filter.batchId && ['c.batch_id = ?', filter.batchId],
+    !!filter.from && ['c.consulted_on >= ?', filter.from], !!filter.to && ['c.consulted_on <= ?', filter.to]);
   return useQuery<AdviceView>(
     `SELECT c.*, v.name AS vet, m.name AS medicine, b.code AS batch_code, EXISTS (SELECT 1 FROM attachments a WHERE a.linked_id = c.id) AS has_photo
      FROM vet_consultations c LEFT JOIN vet_contacts v ON v.id = c.vet_id LEFT JOIN medicines m ON m.id = c.medicine_id LEFT JOIN batches b ON b.id = c.batch_id
-     WHERE c.farm_id = ? AND (? IS NULL OR c.batch_id = ?) ORDER BY c.consulted_on DESC, c.recorded_at DESC`,
-    [farm.id, batchId ?? null, batchId ?? null],
+     WHERE ${only.sql} ORDER BY c.consulted_on DESC, c.recorded_at DESC LIMIT ?`,
+    [...only.args, filter.limit ?? -1],
   );
 }
 
@@ -124,16 +127,19 @@ export interface TreatmentView extends TreatmentRow {
   given: number;
   due: number;
 }
-export function useTreatments(batchId?: string) {
+/** A period holds every treatment that ran, or still held eggs or meat, on one of its days. */
+export function useTreatments(filter: { batchId?: string; from?: string | null; to?: string | null; limit?: number }) {
   const farm = useFarm();
+  const only = where(['t.farm_id = ?', farm.id], !!filter.batchId && ['t.batch_id = ?', filter.batchId],
+    !!filter.from && ["MAX(t.end_date, IFNULL(t.egg_withdrawal_end, ''), IFNULL(t.meat_withdrawal_end, '')) >= ?", filter.from], !!filter.to && ['t.start_date <= ?', filter.to]);
   return useQuery<TreatmentView>(
     `SELECT t.*, m.name AS medicine, m.category, b.code AS batch_code, c.document_status,
        (SELECT COUNT(*) FROM tasks k WHERE k.treatment_id = t.id AND k.status = 'done') AS given,
        (SELECT COUNT(*) FROM tasks k WHERE k.treatment_id = t.id AND k.status <> 'cancelled') AS due
      FROM treatments t LEFT JOIN medicines m ON m.id = t.medicine_id LEFT JOIN batches b ON b.id = t.batch_id
      LEFT JOIN vet_consultations c ON c.id = t.consultation_id
-     WHERE t.farm_id = ? AND (? IS NULL OR t.batch_id = ?) ORDER BY t.start_date DESC, t.recorded_at DESC`,
-    [farm.id, batchId ?? null, batchId ?? null],
+     WHERE ${only.sql} ORDER BY t.start_date DESC, t.recorded_at DESC LIMIT ?`,
+    [...only.args, filter.limit ?? -1],
   );
 }
 

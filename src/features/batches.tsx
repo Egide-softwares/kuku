@@ -6,6 +6,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { CleanFirst } from '@/components/clean-first';
 import { DeathsChart } from '@/components/day-charts';
+import { FilterBy, ListEnd, ListFilters, useListFilter } from '@/components/list-filters';
 import { MovementList } from '@/components/movement-list';
 import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Select, Sheet } from '@/components/ui';
 import { placeBatch, transferBirds } from '@/data/actions';
@@ -15,6 +16,7 @@ import { useBatches, useHouses, useMovements, useOpenPlacements, type BatchView,
 import { useSession } from '@/data/session';
 import { mustClean } from '@/domain/cleaning';
 import { ageOf } from '@/domain/dates';
+import { MOVEMENT_TYPES } from '@/domain/live-count';
 import { errorText, useFormat } from '@/lib/format';
 import { BatchHealth, BatchPlan } from './batch-health';
 
@@ -26,30 +28,41 @@ export function Batches() {
   const format = useFormat();
   const farm = useFarm();
   const { data: batches, isLoading } = useBatches();
+  const filter = useListFilter(['all', '90', '365', 'own'], '', 20);
+  const closed = filter.get('view') === 'closed';
+  // Closed ones add up over the years, so they have a list of their own, with the last one closed at the top.
+  const rows = !closed ? batches.filter((b) => b.status !== 'closed')
+    : batches.filter((b) => b.status === 'closed' && (!filter.from || b.closed_date! >= filter.from) && (!filter.to || b.closed_date! <= filter.to)).sort((a, b) => (a.closed_date! < b.closed_date! ? 1 : -1));
   const add = farm.can('batch.open') && <Button asChild><Link to="/batches/new"><Plus aria-hidden />{t('batches.open')}</Link></Button>;
   return (
     <Page title={t('batches.title')} action={batches.length > 0 && add}>
       {!isLoading && !batches.length ? (
         <Empty icon={<Layers />} title={t('batches.none')} action={add}>{t('batches.noneText')}</Empty>
       ) : (
-        <ul className="grid gap-3">
-          {batches.map((b) => (
-            <li key={b.id}>
-              <Link to={`/batches/${b.id}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 rounded-2xl border bg-card p-4 transition hover:border-ring sm:grid-cols-[1.4fr_1fr_1fr_1fr_auto] sm:p-5">
-                <span className="min-w-0">
-                  <span className="flex flex-wrap items-center gap-2 text-lg font-bold">{b.code}<Badge tone={tone(b.status)}>{t(`batches.statuses.${b.status}`)}</Badge></span>
-                  <span className="block truncate text-sm text-soft">{[b.breed, b.houses].filter(Boolean).join(' · ')}</span>
-                </span>
-                <ChevronRight className="size-5 text-soft sm:order-last" aria-hidden />
-                <span className="col-span-2 grid grid-cols-3 gap-3 border-t pt-3 sm:col-span-3 sm:border-t-0 sm:pt-0">
-                  <Figure label={t('home.live')} value={format.number(b.live)} />
-                  <Figure label={t('batches.age')} value={t('batches.weeks', { count: ageOf(b.hatch_date!, b.closed_date ?? farm.today).weeks })} />
-                  <Figure label={t('batches.mortality')} value={mortality(b)} />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="grid gap-3">
+          <Segmented label={t('batches.show')} value={closed ? 'closed' : 'open'} onChange={(v) => filter.set('view', v === 'closed' ? v : '')}
+            options={(['open', 'closed'] as const).map((v) => ({ value: v, label: t(`batches.statuses.${v}`) }))} />
+          {closed && <ListFilters filter={filter} label={t('batches.title')} className="max-w-md" />}
+          <ul className="grid gap-3">
+            {rows.slice(0, closed ? filter.size : undefined).map((b) => (
+              <li key={b.id}>
+                <Link to={`/batches/${b.id}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 rounded-2xl border bg-card p-4 transition hover:border-ring sm:grid-cols-[1.4fr_1fr_1fr_1fr_auto] sm:p-5">
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-2 text-lg font-bold">{b.code}<Badge tone={tone(b.status)}>{t(`batches.statuses.${b.status}`)}</Badge></span>
+                    <span className="block truncate text-sm text-soft">{[b.breed, b.houses].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <ChevronRight className="size-5 text-soft sm:order-last" aria-hidden />
+                  <span className="col-span-2 grid grid-cols-3 gap-3 border-t pt-3 sm:col-span-3 sm:border-t-0 sm:pt-0">
+                    <Figure label={t('home.live')} value={format.number(b.live)} />
+                    <Figure label={t('batches.age')} value={t('batches.weeks', { count: ageOf(b.hatch_date!, b.closed_date ?? farm.today).weeks })} />
+                    <Figure label={t('batches.mortality')} value={mortality(b)} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {closed ? <ListEnd filter={filter} count={rows.length} waiting={isLoading} /> : !rows.length && !isLoading && <p className="py-6 text-center text-soft">{t('batches.noOpen')}</p>}
+        </div>
       )}
     </Page>
   );
@@ -75,7 +88,6 @@ export function BatchPage() {
   const farm = useFarm();
   const { data: batches, isLoading } = useBatches();
   const batch = batches.find((b) => b.id === id);
-  const { data: movements } = useMovements({ batchId: id });
   const { data: placements } = useOpenPlacements(id);
   const [sheet, setSheet] = useState<Open>(null);
   const [params, setParams] = useSearchParams();
@@ -148,8 +160,8 @@ export function BatchPage() {
             </Card>
           </div>
           <Card>
-            <h2 className="mb-4 text-lg font-bold">{t('houses.history')}</h2>
-            <MovementList movements={movements} />
+            <h2 className="mb-3 text-lg font-bold">{t('houses.history')}</h2>
+            <BatchHistory batch={batch} />
           </Card>
         </div>
       )}
@@ -158,6 +170,21 @@ export function BatchPage() {
       {sheet === 'close' && <CloseSheet batch={batch} onClose={() => setSheet(null)} />}
       {sheet === 'dates' && <DatesSheet batch={batch} onClose={() => setSheet(null)} />}
     </Page>
+  );
+}
+
+function BatchHistory({ batch }: { batch: BatchView }) {
+  const { t } = useTranslation();
+  const filter = useListFilter(batch.status === 'closed' ? ['all', 'own'] : ['all', '7', '30', '90', 'own']);
+  const { data, isLoading } = useMovements({ ...filter, batchId: batch.id, type: filter.get('kind') });
+  return (
+    <>
+      <ListFilters filter={filter} label={t('houses.history')} className="mb-4">
+        <FilterBy filter={filter} by="kind" label={t('filters.kind')} all={t('filters.kinds')} options={MOVEMENT_TYPES.map((k) => ({ value: k, label: t(`record.${k}`) }))} />
+      </ListFilters>
+      {data.length > 0 && <MovementList movements={data.slice(0, filter.size)} />}
+      <ListEnd filter={filter} count={data.length} waiting={isLoading} />
+    </>
   );
 }
 

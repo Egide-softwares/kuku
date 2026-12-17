@@ -1,9 +1,9 @@
 import { useQuery } from '@powersync/react';
 import { daysBetween } from '@/domain/dates';
 import { daysOfFeed, FEED_STOCK_SQL } from '@/domain/feed';
-import { COUNTED } from '@/domain/stock';
 import { useFarm } from './farm';
 import type { FeedMovementRow, FeedTypeRow } from './schema';
+import { during, flagged, notCorrected, where, type Slice } from './where';
 
 export interface FeedView extends FeedTypeRow {
   available: number;
@@ -42,13 +42,15 @@ export interface FeedMovementView extends FeedMovementRow {
   person: string | null;
   is_corrected: number;
 }
-export function useFeedMovements(limit: number) {
+export function useFeedMovements(filter: Slice & { feedId?: string; type?: string; flagged?: boolean }) {
   const farm = useFarm();
+  const only = where(['m.farm_id = ?', farm.id], ...during('m.recorded_at', filter), !!filter.feedId && ['m.feed_type_id = ?', filter.feedId],
+    !!filter.type && ['m.type = ?', filter.type], !!filter.flagged && [`${flagged('m')} AND ${notCorrected('feed_movements')}`]);
   return useQuery<FeedMovementView>(
     `SELECT m.*, f.name AS feed, h.name AS house, p.full_name AS person,
-            EXISTS (SELECT 1 FROM feed_movements c WHERE c.corrects_id = m.id AND ${COUNTED.replace('approval_status', 'c.approval_status')}) AS is_corrected
+            NOT (${notCorrected('feed_movements')}) AS is_corrected
      FROM feed_movements m JOIN feed_types f ON f.id = m.feed_type_id LEFT JOIN houses h ON h.id = m.house_id LEFT JOIN profiles p ON p.id = m.created_by
-     WHERE m.farm_id = ? ORDER BY m.recorded_at DESC LIMIT ?`,
-    [farm.id, limit],
+     WHERE ${only.sql} ORDER BY m.recorded_at DESC LIMIT ?`,
+    [...only.args, filter.limit ?? -1],
   );
 }

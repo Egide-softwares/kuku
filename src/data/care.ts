@@ -4,6 +4,7 @@ import { cleaningState, type Cleaned, type CleaningState } from '@/domain/cleani
 import { useFarm } from './farm';
 import { useHouses, type HouseView } from './queries';
 import type { CleaningRow, LitterRow, ManureRow, VisitorRow } from './schema';
+import { during, flagged, where, type Slice } from './where';
 
 interface CareRows {
   cleaning_records: CleaningRow;
@@ -15,16 +16,26 @@ export type CareTable = keyof CareRows;
 export type CareView<T extends CareTable> = CareRows[T] & { house: string | null; person: string | null; is_corrected: number };
 
 /** Every record of one kind, newest first, corrected ones included. */
-export function useCare<T extends CareTable>(table: T, houseId?: string) {
+export function useCare<T extends CareTable>(table: T, filter: Slice & { houseId?: string; flagged?: boolean }) {
   const farm = useFarm();
   const visits = table === 'visitors';
+  const only = where(['r.farm_id = ?', farm.id], ...during('r.recorded_at', filter),
+    !!filter.houseId && [visits ? "IFNULL(r.house_ids, '') LIKE '%' || ? || '%'" : 'r.house_id = ?', filter.houseId],
+    !!filter.flagged && [`${flagged('r')} AND NOT EXISTS (SELECT 1 FROM ${table} c WHERE c.corrects_id = r.id)`]);
   return useQuery<CareView<T>>(
     `SELECT r.*, ${visits ? 'NULL' : 'h.name'} AS house, p.full_name AS person, EXISTS (SELECT 1 FROM ${table} c WHERE c.corrects_id = r.id) AS is_corrected
      FROM ${table} r LEFT JOIN profiles p ON p.id = r.created_by ${visits ? '' : 'LEFT JOIN houses h ON h.id = r.house_id'}
-     WHERE r.farm_id = ? AND (? IS NULL OR ${visits ? "IFNULL(r.house_ids, '') LIKE '%' || ? || '%'" : 'r.house_id = ?'})
-     ORDER BY r.recorded_at DESC LIMIT 100`,
-    [farm.id, houseId ?? null, houseId ?? null],
+     WHERE ${only.sql} ORDER BY r.recorded_at DESC LIMIT ?`,
+    [...only.args, filter.limit ?? -1],
   );
+}
+
+/** The bags and kilograms of manure removed in the last 7 days, whatever the list below them shows. */
+export function useManureWeek(houseId?: string) {
+  const farm = useFarm();
+  const only = where(['r.farm_id = ?', farm.id], ['r.removed_on > ?', addDays(farm.today, -7)], !!houseId && ['r.house_id = ?', houseId],
+    ['IFNULL(r.cancelled, 0) = 0 AND NOT EXISTS (SELECT 1 FROM manure_records c WHERE c.corrects_id = r.id)']);
+  return useQuery<{ unit: string; n: number }>(`SELECT r.unit, SUM(r.quantity) AS n FROM manure_records r WHERE ${only.sql} GROUP BY r.unit ORDER BY r.unit`, only.args).data.filter((m) => m.n > 0);
 }
 
 /** Per house: what was cleaned since the last batch left. A house that was never used, or has birds inside, is not in it. */

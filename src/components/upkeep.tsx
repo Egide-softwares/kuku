@@ -1,5 +1,6 @@
 import { Bug, DatabaseBackup, Smartphone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useParts } from '@/components/list-filters';
 import { Badge, Card } from '@/components/ui';
 import { useFarm } from '@/data/farm';
 import { useOnline } from '@/data/reports';
@@ -19,6 +20,7 @@ export function UpkeepCards() {
   const farm = useFarm();
   const { client } = useSession();
   const { data } = useOnline<Upkeep>(`${farm.id}:upkeep`, () => client.rpc('farm_upkeep', { p_farm: farm.id }));
+  const [phones, more] = useParts(data?.phones ?? [], 10);
   if (!data) return null;
   const when = (at: string) => `${format.day(at)}, ${format.time(at)}`;
   return (
@@ -28,7 +30,7 @@ export function UpkeepCards() {
         <p className="mb-2 text-soft">{t('upkeep.phonesText')}</p>
         {!data.phones.length && <p>{t('upkeep.noPhones')}</p>}
         <ul className="divide-y">
-          {data.phones.slice(0, 30).map((p) => (
+          {phones.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 last:pb-0">
               <div className="min-w-0"><p className="font-semibold">{p.person}</p><p className="text-sm text-soft">{p.label}</p></div>
               <div className="text-right">
@@ -38,6 +40,7 @@ export function UpkeepCards() {
             </li>
           ))}
         </ul>
+        {more}
       </Card>
       <Card data-testid="backup">
         <h2 className="flex items-center gap-2 text-lg font-bold"><DatabaseBackup className="size-5 text-brand" aria-hidden />{t('upkeep.backup')}</h2>

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { WeighSheet } from '@/components/health-sheets';
+import { useParts } from '@/components/list-filters';
 import { CorrectSheet, RecordRow } from '@/components/record-row';
 import { usePhotoDrafts } from '@/components/recording';
 import { Badge, Button, Card, Empty, Field, Input, Sheet } from '@/components/ui';
@@ -171,9 +172,10 @@ function ItemSheet({ item, batch, onClose }: { item: PlanItem; batch: BatchView;
 export function BatchHealth({ batch }: { batch: BatchView }) {
   const { t } = useTranslation();
   const farm = useFarm();
-  const { data: treatments } = useTreatments(batch.id);
+  const { data: treatments } = useTreatments({ batchId: batch.id });
   const { data: doses } = useDoses(batch.id);
   const { data: placements } = useOpenPlacements(batch.id);
+  const [shownTreatments, moreTreatments] = useParts(treatments, 10);
   const [sheet, setSheet] = useState<'treat' | 'weigh' | null>(null);
   const open = batch.status !== 'closed';
   return (
@@ -184,7 +186,7 @@ export function BatchHealth({ batch }: { batch: BatchView }) {
           <h2 className="text-lg font-bold">{t('health.tabs.treatments')}</h2>
           {open && farm.can('treatment.start') && <Button variant="outline" onClick={() => setSheet('treat')}><HeartPulse aria-hidden />{t('health.start')}</Button>}
         </div>
-        {treatments.length ? <TreatmentList treatments={treatments} /> : <p className="text-soft">{t('health.none')}</p>}
+        {treatments.length ? <><TreatmentList treatments={shownTreatments} />{moreTreatments}</> : <p className="text-soft">{t('health.none')}</p>}
         <h2 className="mt-6 mb-3 text-lg font-bold">{t('health.given')}</h2>
         <Doses doses={doses} />
       </Card>
@@ -208,16 +210,18 @@ function Doses({ doses }: { doses: DoseView[] }) {
   const who = useWho();
   const { db } = useSession();
   const [editing, setEditing] = useState<DoseView | null>(null);
+  const [shown, more] = useParts(doses, 10);
   if (!doses.length) return <p className="text-soft">{t('health.noDoses')} <Link to="/" className="font-semibold text-brand">{t('tasks.title')}</Link></p>;
   return (
     <>
       <ul className="divide-y">
-        {doses.map((d) => (
+        {shown.map((d) => (
           <RecordRow key={d.id} testId="dose" row={d} icon={Syringe} incoming title={d.title ?? d.medicine}
             detail={[d.title !== d.medicine && d.medicine, t('health.doseLine', { birds: format.number(d.birds_treated!) }), d.quantity && `${format.number(d.quantity)} ${d.unit}`, d.lot, d.house, d.correction_reason]}
             at={d.given_at!} onEdit={canCorrect(d) && d.birds_treated! > 0 ? () => setEditing(d) : undefined} />
         ))}
       </ul>
+      {more}
       {editing && (
         <CorrectSheet key={editing.id} decimals description={t('health.correctDoseText')} onClose={() => setEditing(null)}
           fields={[{ key: 'birds', label: t('health.birdsTreated'), value: editing.birds_treated! }, { key: 'used', label: t('health.used'), value: editing.quantity ?? 0 }]}
@@ -236,11 +240,12 @@ function Weights({ batch }: { batch: BatchView }) {
   const { data } = useWeights(batch.id);
   const { data: targets } = useTargets(batch.breed_id);
   const [editing, setEditing] = useState<WeightView | null>(null);
+  const [shown, more] = useParts(data, 10);
   if (!data.length) return <p className="text-soft">{t('weights.none')}</p>;
   return (
     <>
       <ul className="divide-y">
-        {data.map((w) => {
+        {shown.map((w) => {
           const below = belowTarget(w.average_g!, targets, batch.hatch_date!, w.sample_date!);
           return (
             <RecordRow key={w.id} testId="weight" row={w} icon={Scale} incoming
@@ -251,6 +256,7 @@ function Weights({ batch }: { batch: BatchView }) {
           );
         })}
       </ul>
+      {more}
       {editing && (
         <CorrectSheet key={editing.id} decimals onClose={() => setEditing(null)}
           fields={[{ key: 'grams', label: `${t('weights.average')} (g)`, value: editing.average_g! }, { key: 'birds', label: t('weights.birds'), value: editing.birds_weighed! }]}

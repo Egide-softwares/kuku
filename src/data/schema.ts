@@ -112,7 +112,7 @@ const bird_movements = new Table(
     created_by: column.text,
     created_at: column.text,
   },
-  { indexes: { batch: ['batch_id'], house: ['house_id'], to_house: ['to_house_id'], corrects: ['corrects_id'] } },
+  { indexes: { events: ['farm_id', 'event_at'], batch: ['batch_id', 'recorded_at'], house: ['house_id'], to_house: ['to_house_id'], corrects: ['corrects_id'] } },
 );
 
 const daily_checks = new Table(
@@ -136,7 +136,7 @@ const daily_checks = new Table(
     created_by: column.text,
     created_at: column.text,
   },
-  { indexes: { house: ['house_id', 'check_date'], corrects: ['corrects_id'] } },
+  { indexes: { house: ['house_id', 'check_date'], newest: ['farm_id', 'check_date'], corrects: ['corrects_id'] } },
 );
 
 const egg_collections = new Table(
@@ -159,7 +159,7 @@ const egg_collections = new Table(
     created_by: column.text,
     created_at: column.text,
   },
-  { indexes: { house: ['house_id', 'collected_at'], corrects: ['corrects_id'] } },
+  { indexes: { house: ['house_id', 'collected_at'], newest: ['farm_id', 'collected_at'], corrects: ['corrects_id'] } },
 );
 
 const egg_movements = new Table(
@@ -180,7 +180,7 @@ const egg_movements = new Table(
     created_by: column.text,
     created_at: column.text,
   },
-  { indexes: { corrects: ['corrects_id'] } },
+  { indexes: { newest: ['farm_id', 'recorded_at'], corrects: ['corrects_id'] } },
 );
 
 const tasks = new Table({
@@ -202,7 +202,7 @@ const tasks = new Table({
   is_recent: column.integer,
   created_by: column.text,
   created_at: column.text,
-});
+}, { indexes: { treatment: ['treatment_id'], status: ['farm_id', 'status', 'due_date'] } });
 
 const attachments = new Table(
   {
@@ -357,7 +357,7 @@ const weight_samples = new Table({
   is_recent: column.integer,
   created_by: column.text,
   created_at: column.text,
-});
+}, { indexes: { batch: ['batch_id', 'sample_date'], corrects: ['corrects_id'] } });
 
 const treatments = new Table({
   farm_id: column.text,
@@ -380,7 +380,7 @@ const treatments = new Table({
   received_at: column.text,
   created_by: column.text,
   created_at: column.text,
-});
+}, { indexes: { batch: ['batch_id'] } });
 
 const treatment_doses = new Table({
   farm_id: column.text,
@@ -403,7 +403,7 @@ const treatment_doses = new Table({
   correction_reason: column.text,
   created_by: column.text,
   created_at: column.text,
-});
+}, { indexes: { batch: ['batch_id', 'given_at'], corrects: ['corrects_id'] } });
 
 const medicine_movements = new Table({
   farm_id: column.text,
@@ -464,7 +464,7 @@ const feed_movements = new Table(
     created_by: column.text,
     created_at: column.text,
   },
-  { indexes: { feed: ['feed_type_id'], corrects: ['corrects_id'] } },
+  { indexes: { newest: ['farm_id', 'recorded_at'], feed: ['feed_type_id'], corrects: ['corrects_id'] } },
 );
 
 const alert_rules = new Table({
@@ -531,7 +531,7 @@ const cleaning_records = new Table({
   done_by: column.text,
   remarks: column.text,
   ...careEvent,
-});
+}, { indexes: { newest: ['farm_id', 'recorded_at'], corrects: ['corrects_id'] } });
 
 const manure_records = new Table({
   farm_id: column.text,
@@ -543,7 +543,7 @@ const manure_records = new Table({
   storage: column.text,
   destination: column.text,
   ...careEvent,
-});
+}, { indexes: { newest: ['farm_id', 'recorded_at'], corrects: ['corrects_id'] } });
 
 const litter_records = new Table({
   farm_id: column.text,
@@ -553,7 +553,7 @@ const litter_records = new Table({
   material: column.text,
   condition: column.text,
   ...careEvent,
-});
+}, { indexes: { newest: ['farm_id', 'recorded_at'], corrects: ['corrects_id'] } });
 
 const visitors = new Table({
   farm_id: column.text,
@@ -563,7 +563,7 @@ const visitors = new Table({
   entered_at: column.text,
   house_ids: column.text,
   ...careEvent,
-});
+}, { indexes: { newest: ['farm_id', 'recorded_at'], corrects: ['corrects_id'] } });
 
 const approvals = new Table({
   farm_id: column.text,

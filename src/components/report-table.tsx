@@ -1,5 +1,6 @@
 import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useParts } from '@/components/list-filters';
 import { Button, Card } from '@/components/ui';
 import { toCsv, type Cell } from '@/domain/reports';
 import { useFormat } from '@/lib/format';
@@ -26,6 +27,10 @@ export const rightColumns = (table: ReportTableData) => table.columns.flatMap((c
 export function ReportTable({ table, period, action }: { table: ReportTableData; period: string; action?: React.ReactNode }) {
   const { t } = useTranslation();
   const show = useShow();
+  // The files hold every row. On the screen they come in parts, with the sum always in sight.
+  const total = table.total ? table.rows.at(-1) : undefined;
+  const [shown, more] = useParts(total ? table.rows.slice(0, -1) : table.rows, 50);
+  const rows = total ? [...shown, total] : shown;
   return (
     <Card className="grid min-w-0 grid-cols-1 gap-3" data-testid={`table-${table.key}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -45,8 +50,8 @@ export function ReportTable({ table, period, action }: { table: ReportTableData;
               <tr>{table.columns.map((c, i) => <th key={i} scope="col" className={cn('border-b px-2 py-2 text-left align-bottom font-semibold text-soft first:pl-0 last:pr-0', c.kind === 'number' && 'text-right')}>{c.label}</th>)}</tr>
             </thead>
             <tbody>
-              {table.rows.map((row, r) => (
-                <tr key={r} className={cn('border-b last:border-b-0', table.total && r === table.rows.length - 1 && 'font-bold')}>
+              {rows.map((row, r) => (
+                <tr key={r} className={cn('border-b last:border-b-0', total && r === rows.length - 1 && 'font-bold')}>
                   {row.map((cell, i) => {
                     const column = table.columns[i]!;
                     return <td key={i} className={cn('px-2 py-2.5 align-top first:pl-0 last:pr-0', !column.kind && 'min-w-28', column.kind === 'number' && 'num text-right whitespace-nowrap', (column.kind === 'date' || i === 0) && 'whitespace-nowrap')}>{show(cell, column)}</td>;
@@ -55,6 +60,7 @@ export function ReportTable({ table, period, action }: { table: ReportTableData;
               ))}
             </tbody>
           </table>
+          {more}
         </div>
       )}
     </Card>

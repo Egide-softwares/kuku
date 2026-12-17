@@ -1,8 +1,8 @@
 import { CloudOff, History as Icon } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Back } from '@/components/back';
-import { Button, Card, Empty, Field, Page, Select } from '@/components/ui';
+import { FilterBy, ListFilters, MoreButton, useListFilter } from '@/components/list-filters';
+import { Button, Card, Empty, Page } from '@/components/ui';
 import { useFarm } from '@/data/farm';
 import { useBatches, useHouses, usePeople } from '@/data/queries';
 import { useOnline } from '@/data/reports';
@@ -14,6 +14,7 @@ interface Entry { id: number; user_id: string | null; action: string; table_name
 // Fields the server fills in, and ids that mean nothing to a reader.
 const HIDDEN = /^(id|farm_id|created_by|created_at|received_at|recorded_at|event_at|is_recent|is_active|sees_all_houses|manages_houses|review_flags|corrects_id|.*_rule_id|payload|target_id|record_id|file_path|is_moved|copied_rule)$/;
 const PAGE = 50;
+const MOST = 1000;
 const KINDS = {
   birds: ['bird_movements', 'daily_checks', 'egg_collections', 'egg_movements', 'weight_samples'],
   batches: ['batches', 'batch_placements', 'houses', 'breeds', 'approvals'],
@@ -27,32 +28,31 @@ export function History() {
   const { t } = useTranslation();
   const farm = useFarm();
   const { client } = useSession();
-  const [person, setPerson] = useState('');
-  const [kind, setKind] = useState<keyof typeof KINDS | ''>('');
-  const [size, setSize] = useState(PAGE);
   const { data: people } = usePeople();
-  const { data, error, loading, again } = useOnline<Entry[]>([farm.id, person, kind, size].join(':'), () => {
+  const filter = useListFilter(['30', '7', '90', '365', 'all', 'own'], '', PAGE);
+  const person = people.find((p) => p.user_id === filter.get('person'))?.user_id;
+  const kind = (Object.keys(KINDS) as (keyof typeof KINDS)[]).find((k) => k === filter.get('kind'));
+  const { since, until, size } = filter;
+  const { data, error, loading, again } = useOnline<Entry[]>([farm.id, person, kind, since, until, size].join('|'), () => {
     let query = client.from('audit_log').select('id, user_id, action, table_name, old_value, new_value, at').eq('farm_id', farm.id);
     if (person) query = query.eq('user_id', person);
     if (kind) query = query.in('table_name', KINDS[kind]);
-    return query.order('at', { ascending: false }).order('id', { ascending: false }).limit(size);
+    if (since) query = query.gte('at', `${since}Z`);
+    if (until) query = query.lt('at', `${until}Z`);
+    return query.order('at', { ascending: false }).order('id', { ascending: false }).limit(size + 1);
   });
   return (
     <Page back={<Back to="/settings" />} title={t('history.title')} subtitle={<span className="block max-w-2xl">{t('history.text')}</span>}>
-      <div className="grid max-w-3xl grid-cols-2 gap-3">
-        <Field label={t('history.person')}>
-          {(p) => <Select {...p} value={person} onChange={(e) => { setPerson(e.target.value); setSize(PAGE); }}><option value="">{t('history.everyone')}</option>{people.map((x) => <option key={x.user_id} value={x.user_id}>{x.full_name}</option>)}</Select>}
-        </Field>
-        <Field label={t('history.kind')}>
-          {(p) => <Select {...p} value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setSize(PAGE); }}><option value="">{t('history.everything')}</option>{Object.keys(KINDS).map((k) => <option key={k} value={k}>{t(`history.kinds.${k}`)}</option>)}</Select>}
-        </Field>
-      </div>
+      <ListFilters filter={filter} label={t('history.title')} className="max-w-3xl">
+        <FilterBy filter={filter} by="person" label={t('history.person')} all={t('history.everyone')} options={people.map((x) => ({ value: x.user_id, label: x.full_name ?? '–' }))} />
+        <FilterBy filter={filter} by="kind" label={t('history.kind')} all={t('history.everything')} options={Object.keys(KINDS).map((k) => ({ value: k, label: t(`history.kinds.${k}`) }))} />
+      </ListFilters>
       <div className="grid max-w-3xl gap-4" aria-busy={loading}>
         {error ? <Empty icon={<CloudOff />} title={errorText(t, error)} action={<Button onClick={again}>{t('reports.again')}</Button>}>{t('history.online')}</Empty>
           : !data ? <p role="status" className="py-12 text-center text-soft">{t('reports.working')}</p>
-          : !data.length ? <Empty icon={<Icon />} title={t('history.none')} />
-          : <Card><ul className="divide-y">{data.map((e) => <Line key={e.id} entry={e} />)}</ul></Card>}
-        {!error && data && data.length === size && size < 1000 && <Button variant="outline" busy={loading} onClick={() => setSize(size + PAGE)}>{t('history.more')}</Button>}
+          : !data.length ? <Empty icon={<Icon />} title={t(filter.changed ? 'filters.none' : 'history.none')} action={filter.changed && <Button variant="outline" onClick={filter.clear}>{t('filters.clear')}</Button>} />
+          : <Card><ul className="divide-y">{data.slice(0, size).map((e) => <Line key={e.id} entry={e} />)}</ul></Card>}
+        {!error && data && data.length > size && (size < MOST ? <MoreButton busy={loading} onClick={filter.more} /> : <p className="text-center text-soft">{t('filters.tooMany', { count: MOST })}</p>)}
       </div>
     </Page>
   );

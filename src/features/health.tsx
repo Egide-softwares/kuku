@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { digits, isAmount, lotTone } from '@/components/health-sheets';
+import { FilterBy, ListEnd, ListFilters, useListFilter } from '@/components/list-filters';
 import { AmountInput, Chips, Photos, toNumber, usePhotoDrafts } from '@/components/recording';
 import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Select, Sheet, Textarea } from '@/components/ui';
 import { useFarm, useWho } from '@/data/farm';
@@ -48,10 +49,19 @@ export function Health() {
 
 function Treatments() {
   const { t } = useTranslation();
-  const { data, isLoading } = useTreatments();
-  if (isLoading) return null;
-  if (!data.length) return <Empty icon={<HeartPulse />} title={t('health.none')}>{t('health.noneText')}</Empty>;
-  return <Card><TreatmentList treatments={data} showBatch /></Card>;
+  const { data: batches } = useBatches();
+  const filter = useListFilter(['all', '7', '30', '90', '365', 'own']);
+  const { data, isLoading } = useTreatments({ ...filter, batchId: batches.find((b) => b.id === filter.get('batch'))?.id });
+  if (!filter.changed && !data.length) return isLoading ? null : <Empty icon={<HeartPulse />} title={t('health.none')}>{t('health.noneText')}</Empty>;
+  return (
+    <Card>
+      <ListFilters filter={filter} label={t('health.tabs.treatments')} className="mb-4 max-w-md">
+        <FilterBy filter={filter} by="batch" label={t('filters.batch')} all={t('filters.batches')} options={batches.map((b) => ({ value: b.id, label: b.code! }))} />
+      </ListFilters>
+      <TreatmentList treatments={data.slice(0, filter.size)} showBatch />
+      <ListEnd filter={filter} count={data.length} waiting={isLoading} />
+    </Card>
+  );
 }
 
 export function TreatmentList({ treatments, showBatch }: { treatments: TreatmentView[]; showBatch?: boolean }) {
@@ -217,7 +227,7 @@ function ShortenSheet({ treatment, onClose }: { treatment: TreatmentView; onClos
   const { t } = useTranslation();
   const format = useFormat();
   const { client } = useSession();
-  const { data } = useAdvice(treatment.batch_id!);
+  const { data } = useAdvice({ batchId: treatment.batch_id! });
   const [busy, setBusy] = useState('');
   const newer = data.filter((a) => a.medicine_id === treatment.medicine_id && a.id !== treatment.consultation_id && a.document_status === 'on_file' && !!a.received_at
     && a.received_at > (treatment.received_at ?? '9'));
@@ -417,11 +427,13 @@ function VetAdvice() {
   const format = useFormat();
   const farm = useFarm();
   const { data: vets } = useVets();
-  const { data: advice, isLoading } = useAdvice();
+  const { data: batches } = useBatches();
+  const filter = useListFilter(['all', '30', '90', '365', 'own'], '', 20);
+  const { data: advice, isLoading } = useAdvice({ ...filter, batchId: batches.find((b) => b.id === filter.get('batch'))?.id });
   const [editing, setEditing] = useState<VetRow | 'new' | null>(null);
   const [adding, setAdding] = useState<AdviceView | null>(null);
   const write = farm.can('vet.record');
-  if (isLoading) return null;
+  if (isLoading && !advice.length && !filter.changed) return null;
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_22rem] lg:gap-6">
       {farm.can('house.manage') && (
@@ -437,10 +449,13 @@ function VetAdvice() {
           {write && <Button variant="outline" onClick={() => setEditing('new')}><Plus aria-hidden />{t('health.addVet')}</Button>}
         </Card>
       )}
-      {!advice.length ? <Empty icon={<Stethoscope />} title={t('health.noAdviceYet')}>{t('health.noAdviceText')}</Empty> : (
+      {!advice.length && !filter.changed ? <Empty icon={<Stethoscope />} title={t('health.noAdviceYet')}>{t('health.noAdviceText')}</Empty> : (
         <Card>
+          <ListFilters filter={filter} label={t('health.tabs.vet')} className="mb-4 max-w-md">
+            <FilterBy filter={filter} by="batch" label={t('filters.batch')} all={t('filters.batches')} options={batches.map((b) => ({ value: b.id, label: b.code! }))} />
+          </ListFilters>
           <ul className="divide-y">
-            {advice.map((a) => (
+            {advice.slice(0, filter.size).map((a) => (
               <li key={a.id} data-testid="advice" className="grid gap-1.5 py-4 first:pt-0 last:pb-0">
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
                   {format.date(a.consulted_on)}<Badge>{t(`health.channels.${a.channel}`)}</Badge>
@@ -455,6 +470,7 @@ function VetAdvice() {
               </li>
             ))}
           </ul>
+          <ListEnd filter={filter} count={advice.length} waiting={isLoading} />
         </Card>
       )}
       {editing && <VetSheet key={editing === 'new' ? 'new' : editing.id} vet={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}

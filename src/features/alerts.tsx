@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { AlertList } from '@/components/alert-list';
 import { Back } from '@/components/back';
+import { FilterBy, ListEnd, ListFilters, useListFilter } from '@/components/list-filters';
 import { Button, Card, Empty, Input, Page } from '@/components/ui';
 import { changeRule, markRead, useAlertRules, useAlerts, useUnread } from '@/data/alerts';
 import { useFarm } from '@/data/farm';
@@ -15,20 +16,31 @@ export function Alerts() {
   const { t } = useTranslation();
   const farm = useFarm();
   const { db } = useSession();
-  const { data, isLoading } = useAlerts();
+  const { data: open, isLoading } = useAlerts({ open: true });
   const unread = useUnread();
   const ids = unread.map((n) => n.id).join(',');
   useEffect(() => {
     if (ids) void markRead(db, ids.split(','));
   }, [db, ids]);
-  const open = data.filter((a) => a.open);
-  const earlier = data.filter((a) => !a.open).slice(0, 30);
+  // Phones keep what is over for 30 days.
+  const filter = useListFilter(['30', '7', 'own'], '', 20);
+  const metric = RULES.find(([m]) => m === filter.get('kind'))?.[0];
+  const { data: earlier, isLoading: waiting } = useAlerts({ ...filter, open: false, metric });
   return (
     <Page title={t('alerts.title')} action={farm.can('alerts.manage') && <Button asChild variant="outline"><Link to="/alerts/settings"><Settings aria-hidden />{t('alerts.settings')}</Link></Button>}>
       <div className="grid max-w-3xl grid-cols-1 gap-5">
         {!isLoading && !open.length && <Empty icon={<BellRing />} title={t('alerts.none')}>{t('alerts.noneText')}</Empty>}
         {open.length > 0 && <Card><h2 className="mb-4 text-lg font-bold">{t('alerts.open')}</h2><AlertList alerts={open} /></Card>}
-        {earlier.length > 0 && <Card><h2 className="mb-4 text-lg font-bold">{t('alerts.earlier')}</h2><AlertList alerts={earlier} /></Card>}
+        {(earlier.length > 0 || filter.changed) && (
+          <Card>
+            <h2 className="mb-3 text-lg font-bold">{t('alerts.earlier')}</h2>
+            <ListFilters filter={filter} label={t('alerts.earlier')} className="mb-4">
+              <FilterBy filter={filter} by="kind" label={t('filters.kind')} all={t('filters.kinds')} options={RULES.map(([m]) => ({ value: m, label: t(`alerts.rules.${m}`) }))} />
+            </ListFilters>
+            <AlertList alerts={earlier.slice(0, filter.size)} />
+            <ListEnd filter={filter} count={earlier.length} waiting={waiting} />
+          </Card>
+        )}
       </div>
     </Page>
   );

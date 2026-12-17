@@ -21,6 +21,13 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
 
+/** The moment a farm day begins, in UTC and without seconds, to compare with the times in records. */
+export function dayStart(date: string, timeZone: string): string {
+  const midnight = Date.parse(`${date}T00:00:00Z`);
+  const ahead = parseInt(utcShift(timeZone, new Date(midnight)), 10);
+  return new Date(midnight - ahead * 60_000).toISOString().slice(0, 16);
+}
+
 /** Age counts from the hatch date. */
 export function ageOf(hatchDate: string, today: string) {
   const days = Math.max(0, daysBetween(hatchDate, today));

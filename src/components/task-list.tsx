@@ -9,6 +9,7 @@ import { useSession } from '@/data/session';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DoseSheet, WeighSheet } from './health-sheets';
+import { useParts } from './list-filters';
 import { Badge, Button, Card, Field, Input, Select, Sheet } from './ui';
 
 /** Late, due and coming tasks. People finish their own, managers see everyone's. */
@@ -22,13 +23,14 @@ export function TaskList() {
   const manage = farm.can('house.manage');
   const due = tasks.filter((x) => x.due_date! <= farm.today || x.status !== 'open');
   const coming = tasks.filter((x) => x.due_date! > farm.today && x.status === 'open');
+  const [shown, more] = useParts(due, 10);
   return (
     <Card>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lg font-bold"><ListTodo className="size-5 text-brand" aria-hidden />{t('tasks.title')}</h2>
         {manage && <Button variant="outline" size="sm" className="h-11" onClick={() => setAdding(true)}><Plus aria-hidden />{t('tasks.add')}</Button>}
       </div>
-      {due.length ? <ul className="divide-y">{due.map((x) => <Task key={x.id} task={x} onSkip={() => setSkipping(x)} onRecord={() => setRecording(x)} />)}</ul> : <p className="text-soft">{t('tasks.none')}</p>}
+      {due.length ? <><ul className="divide-y">{shown.map((x) => <Task key={x.id} task={x} onSkip={() => setSkipping(x)} onRecord={() => setRecording(x)} />)}</ul>{more}</> : <p className="text-soft">{t('tasks.none')}</p>}
       {coming.length > 0 && (
         <>
           <h3 className="mt-4 mb-1 text-sm font-semibold text-soft">{t('tasks.coming')}</h3>

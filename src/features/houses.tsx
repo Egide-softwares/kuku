@@ -8,6 +8,7 @@ import { Back } from '@/components/back';
 import { DeathsChart, EggsChart } from '@/components/day-charts';
 import { WeighSheet } from '@/components/health-sheets';
 import { CapacityBar, HouseCard } from '@/components/house-card';
+import { ClosedRecords, FilterBy, ListEnd, ListFilters, useListFilter, type ListFilter } from '@/components/list-filters';
 import { MovementList } from '@/components/movement-list';
 import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Select, Sheet } from '@/components/ui';
 import { addHouse, editHouse, type HouseInput } from '@/data/actions';
@@ -16,7 +17,7 @@ import { useFarm } from '@/data/farm';
 import { useWithdrawals } from '@/data/health';
 import { useAssignments, useChecks, useCollections, useHouses, useMovements, usePeople, type HouseView } from '@/data/queries';
 import { useSession } from '@/data/session';
-import { addDays } from '@/domain/dates';
+import { MOVEMENT_TYPES } from '@/domain/live-count';
 import { useFormat } from '@/lib/format';
 
 import { CheckList } from './daily';
@@ -102,17 +103,12 @@ export function HousePage() {
   const farm = useFarm();
   const { data: houses, isLoading } = useHouses();
   const house = houses.find((h) => h.id === id);
-  const { data: movements } = useMovements({ houseId: id, limit: 100 });
   const { data: assignments } = useAssignments();
   const { data: people } = usePeople();
   const cleaning = useCleaning().get(id);
   const [editing, setEditing] = useState(false);
   const [weighing, setWeighing] = useState(false);
   const hold = useWithdrawals().get(house?.batch_id ?? '');
-  const [view, setView] = useState<'days' | 'eggs' | 'birds'>('days');
-  const from = addDays(farm.today, -13);
-  const { data: checks } = useChecks({ houseId: id, from });
-  const { data: collections } = useCollections({ houseId: id, from });
   if (!house) return isLoading ? null : <Page title={t('houses.title')} back={<Back to="/houses" />}>{t('home.noAssignedText')}</Page>;
   const workers = assignments.filter((a) => a.house_id === id).map((a) => people.find((p) => p.user_id === a.user_id)?.full_name).filter(Boolean);
 
@@ -165,19 +161,50 @@ export function HousePage() {
             </Card>
           )}
         </div>
-        <Card>
-          <Segmented label={t('houses.history')} value={view} onChange={setView}
-            options={[{ value: 'days', label: t('daily.records') }, ...(house.type === 'laying' ? [{ value: 'eggs' as const, label: t('nav.eggs') }] : []), { value: 'birds', label: t('houses.birds') }]} />
-          <div className="mt-4">
-            {view === 'days' && (checks.length ? <CheckList checks={checks} showDay /> : <p className="py-6 text-center text-soft">{t('movement.none')}</p>)}
-            {view === 'eggs' && <CollectionList collections={collections} />}
-            {view === 'birds' &&
-          <MovementList movements={movements} showHouse={false} />}
-          </div>
-        </Card>
+        <HouseHistory house={house} />
       </div>
       {weighing && house.batch_id && <WeighSheet batchId={house.batch_id} houseId={id} onClose={() => setWeighing(false)} />}
       {editing && <HouseSheet house={house} houses={houses} onClose={() => setEditing(false)} />}
     </Page>
   );
+}
+
+type View = 'days' | 'eggs' | 'birds';
+
+/** What was recorded in this house. The three lists share one period. */
+function HouseHistory({ house }: { house: HouseView }) {
+  const { t } = useTranslation();
+  const farm = useFarm();
+  const all = farm.can('house.all');
+  const days = `${farm.settings.history_days}` as const;
+  const filter = useListFilter(all ? ['14', '7', '30', '90', '365', 'own'] : [days, '7']);
+  const views: View[] = house.type === 'laying' ? ['days', 'eggs', 'birds'] : ['days', 'birds'];
+  const view = views.find((v) => v === filter.get('view')) ?? 'days';
+  const View = { days: Days, eggs: EggsOf, birds: Birds }[view];
+  return (
+    <Card>
+      <Segmented label={t('houses.history')} value={view} onChange={(v) => filter.set('view', v === 'days' ? '' : v)}
+        options={views.map((v) => ({ value: v, label: t({ days: 'daily.records', eggs: 'nav.eggs', birds: 'houses.birds' }[v]) }))} />
+      <ListFilters filter={filter} label={t('houses.history')} className="my-4">
+        {view === 'birds' && <FilterBy filter={filter} by="kind" label={t('filters.kind')} all={t('filters.kinds')} options={MOVEMENT_TYPES.map((k) => ({ value: k, label: t(`record.${k}`) }))} />}
+      </ListFilters>
+      <View houseId={house.id} filter={filter} />
+      <ClosedRecords filter={filter} houseId={house.id} />
+    </Card>
+  );
+}
+
+type ListProps = { houseId: string; filter: ListFilter };
+
+function Days({ houseId, filter }: ListProps) {
+  const { data, isLoading } = useChecks({ houseId, from: filter.from ?? '2000-01-01', to: filter.to, limit: filter.limit });
+  return <>{data.length > 0 && <CheckList checks={data.slice(0, filter.size)} showDay />}<ListEnd filter={filter} count={data.length} waiting={isLoading} /></>;
+}
+function EggsOf({ houseId, filter }: ListProps) {
+  const { data, isLoading } = useCollections({ houseId, from: filter.from ?? '2000-01-01', until: filter.until, limit: filter.limit });
+  return <>{data.length > 0 && <CollectionList collections={data.slice(0, filter.size)} />}<ListEnd filter={filter} count={data.length} waiting={isLoading} /></>;
+}
+function Birds({ houseId, filter }: ListProps) {
+  const { data, isLoading } = useMovements({ ...filter, houseId, type: filter.get('kind') });
+  return <>{data.length > 0 && <MovementList movements={data.slice(0, filter.size)} showHouse={false} />}<ListEnd filter={filter} count={data.length} waiting={isLoading} /></>;
 }

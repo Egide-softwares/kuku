@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { isAmount } from '@/components/health-sheets';
+import { FilterBy, ListEnd, ListFilters, useListFilter } from '@/components/list-filters';
 import { CorrectSheet, RecordRow } from '@/components/record-row';
 import { AmountInput, Chips, toNumber } from '@/components/recording';
 import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Sheet } from '@/components/ui';
@@ -118,14 +119,20 @@ function History({ feeds }: { feeds: FeedView[] }) {
   const who = useWho();
   const { db } = useSession();
   const canCorrect = useCanCorrect();
-  const { data } = useFeedMovements(30);
+  const filter = useListFilter(['all', '7', '30', '90', '365', 'own']);
+  const kind = filter.get('kind');
+  const { data, isLoading } = useFeedMovements({ ...filter, feedId: feeds.find((f) => f.id === filter.get('feed'))?.id, type: kind === 'review' ? undefined : kind, flagged: kind === 'review' });
   const [editing, setEditing] = useState<FeedMovementView | null>(null);
   return (
     <Card>
-      <h2 className="mb-4 text-lg font-bold">{t('feed.history')}</h2>
-      {!data.length && <p className="py-6 text-center text-soft">{t('movement.none')}</p>}
+      <h2 className="mb-3 text-lg font-bold">{t('feed.history')}</h2>
+      <ListFilters filter={filter} label={t('feed.history')} className="mb-4">
+        {feeds.length > 1 && <FilterBy filter={filter} by="feed" label={t('filters.feed')} all={t('filters.feeds')} options={feeds.map((f) => ({ value: f.id, label: f.name! }))} />}
+        <FilterBy filter={filter} by="kind" label={t('filters.kind')} all={t('filters.kinds')}
+          options={[{ value: 'review', label: t('filters.review') }, ...Object.keys(ICONS).map((k) => ({ value: k, label: t(`feed.moves.${k}`) }))]} />
+      </ListFilters>
       <ul className="divide-y">
-        {data.map((m) => (
+        {data.slice(0, filter.size).map((m) => (
           <RecordRow key={m.id} testId="feed-movement" row={m} icon={ICONS[m.type!] ?? Wheat} incoming={m.type === 'received' || m.type === 'adjusted_up'}
             title={<>{t(`feed.moves.${m.type}`)} <span className="num">{format.number(m.kg!)} kg</span></>}
             detail={[m.feed, m.house, m.expiry_date && `${t('feed.expiry')} ${format.date(m.expiry_date)}`, m.reason, m.correction_reason]}
@@ -134,6 +141,7 @@ function History({ feeds }: { feeds: FeedView[] }) {
             onEdit={m.type !== 'used' && m.approval_status !== 'rejected' && farm.can('stock.adjust') && canCorrect(m) ? () => setEditing(m) : undefined} />
         ))}
       </ul>
+      <ListEnd filter={filter} count={data.length} waiting={isLoading} />
       {editing && (
         <CorrectSheet key={editing.id} decimals fields={[{ key: 'kg', label: t('feed.correctKg'), value: editing.kg! }]} onClose={() => setEditing(null)}
           onSave={(v, why) => {

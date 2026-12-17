@@ -38,10 +38,11 @@ export function Reports() {
   const period = PERIODS.find((p) => p === params.get('period')) ?? '7';
   const isDay = (d: string | null) => (d && /^\d{4}-\d\d-\d\d$/.test(d) ? d : null);
   const [from, to] = period === 'own' ? [isDay(params.get('from')) ?? addDays(farm.today, -7), isDay(params.get('to')) ?? addDays(farm.today, -1)] : daysOf(period, farm.today);
-  const set = (change: Record<string, string>) => setParams((p) => {
-    for (const [key, value] of Object.entries(change)) if (value) p.set(key, value); else p.delete(key);
-    return p;
-  }, { replace: true });
+  const set = (change: Record<string, string>) => {
+    const now = new URLSearchParams(window.location.search); // what was last drawn may be one choice behind
+    for (const [key, value] of Object.entries(change)) if (value) now.set(key, value); else now.delete(key);
+    setParams(now, { replace: true });
+  };
   const wrong = to < from || daysBetween(from, to) > 400 || from > farm.today;
   const [sheet, setSheet] = useState(false);
   return (

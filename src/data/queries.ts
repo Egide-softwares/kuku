@@ -1,11 +1,12 @@
 import { useQuery, useStatus } from '@powersync/react';
 import { useSyncExternalStore } from 'react';
-import { addDays, farmDate, utcShift } from '@/domain/dates';
+import { addDays, dayStart, farmDate, utcShift } from '@/domain/dates';
 import { LIVE_COUNTS_SQL } from '@/domain/live-count';
 import { useFarm } from './farm';
 import { EGG_STORE_SQL } from '@/domain/eggs';
 import type { ApprovalRow, AttachmentRow, BatchRow, CheckRow, CollectionRow, EggMovementRow, HouseRow, MovementRow, PlacementRow, RejectionRow, TaskRow } from './schema';
 import { useSession } from './session';
+import { during, flagged, notCorrected, where, type Slice } from './where';
 
 const EFFECTIVE = 'NOT EXISTS (SELECT 1 FROM bird_movements c WHERE c.corrects_id = m.id)';
 
@@ -78,30 +79,24 @@ export interface MovementView extends MovementRow {
 }
 
 /** Every movement, corrected ones included: history always shows both. */
-export function useMovements(filter: { batchId?: string; houseId?: string; flagged?: boolean; limit?: number }) {
+export function useMovements(filter: Slice & { batchId?: string; houseId?: string; type?: string; flagged?: boolean }) {
   const farm = useFarm();
-  const where = ['m.farm_id = ?'];
-  const args: unknown[] = [farm.id];
-  if (filter.batchId) {
-    where.push('m.batch_id = ?');
-    args.push(filter.batchId);
-  }
-  if (filter.houseId) {
-    where.push('(m.house_id = ? OR m.to_house_id = ?)');
-    args.push(filter.houseId, filter.houseId);
-  }
-  if (filter.flagged) {
-    where.push(`IFNULL(m.review_flags, '[]') NOT IN ('[]', '{}') AND ${EFFECTIVE} AND m.event_at >= ?`);
-    args.push(`${addDays(farm.today, -7)}T00:00:00Z`);
-  }
+  const only = where(
+    ['m.farm_id = ?', farm.id],
+    !!filter.batchId && ['m.batch_id = ?', filter.batchId],
+    !!filter.houseId && ['(m.house_id = ? OR m.to_house_id = ?)', filter.houseId, filter.houseId],
+    !!filter.type && ['m.type = ?', filter.type],
+    !!filter.flagged && [`${flagged('m')} AND ${EFFECTIVE}`],
+    ...during('m.recorded_at', filter),
+  );
   return useQuery<MovementView>(
     `SELECT m.*, h.name AS house, t.name AS to_house, b.code AS batch_code, p.full_name AS person,
             EXISTS (SELECT 1 FROM bird_movements c WHERE c.corrects_id = m.id) AS is_corrected
      FROM bird_movements m
      LEFT JOIN houses h ON h.id = m.house_id LEFT JOIN houses t ON t.id = m.to_house_id
      LEFT JOIN batches b ON b.id = m.batch_id LEFT JOIN profiles p ON p.id = m.created_by
-     WHERE ${where.join(' AND ')} ORDER BY m.recorded_at DESC LIMIT ?`,
-    [...args, filter.limit ?? 500],
+     WHERE ${only.sql} ORDER BY m.recorded_at DESC LIMIT ?`,
+    [...only.args, filter.limit ?? 500],
   );
 }
 
@@ -109,12 +104,10 @@ export function useMovements(filter: { batchId?: string; houseId?: string; flagg
 export function useDailyDeaths(days: number, filter: { houseId?: string; batchId?: string } = {}) {
   const farm = useFarm();
   const from = addDays(farm.today, -(days - 1));
+  const only = where(['farm_id = ?', farm.id], ['event_at >= ?', dayStart(from, farm.time_zone)], [`type = 'died' AND ${EFFECTIVE}`],
+    !!filter.houseId && ['house_id = ?', filter.houseId], !!filter.batchId && ['batch_id = ?', filter.batchId]);
   const { data } = useQuery<{ event_at: string; quantity: number }>(
-    `SELECT event_at, quantity FROM bird_movements m
-     WHERE farm_id = ? AND type = 'died' AND ${EFFECTIVE} AND event_at >= ?
-       AND (? IS NULL OR house_id = ?) AND (? IS NULL OR batch_id = ?)`,
-    [farm.id, `${addDays(from, -1)}T00:00:00Z`, filter.houseId ?? null, filter.houseId ?? null, filter.batchId ?? null, filter.batchId ?? null],
-  );
+    `SELECT event_at, quantity FROM bird_movements m WHERE ${only.sql}`, only.args);
   const totals = new Map<string, number>();
   for (const row of data) {
     const day = farmDate(row.event_at, farm.time_zone);
@@ -135,23 +128,28 @@ export interface CheckView extends CheckRow {
 }
 
 /** Daily records as they now stand, newest first, with the deaths and culls of the whole day. */
-export function useChecks(filter: { houseId?: string; from: string }) {
+export function useChecks(filter: { houseId?: string; from: string; to?: string | null; limit?: number }) {
   const farm = useFarm();
+  const only = where(['d.farm_id = ?', farm.id], ['d.check_date >= ?', filter.from], !!filter.to && ['d.check_date <= ?', filter.to],
+    !!filter.houseId && ['d.house_id = ?', filter.houseId], [current('daily_checks', 'd')]);
   const { data, isLoading } = useQuery<CheckView>(
     `SELECT d.*, h.name AS house, p.full_name AS person, f.name AS feed, 0 AS died, 0 AS culled
      FROM daily_checks d LEFT JOIN feed_types f ON f.id = d.feed_type_id LEFT JOIN houses h ON h.id = d.house_id LEFT JOIN profiles p ON p.id = d.created_by
-     WHERE d.farm_id = ? AND d.check_date >= ? AND (? IS NULL OR d.house_id = ?) AND ${current('daily_checks', 'd')}
-     ORDER BY d.check_date DESC, d.recorded_at DESC`,
-    [farm.id, filter.from, filter.houseId ?? null, filter.houseId ?? null],
+     WHERE ${only.sql} ORDER BY d.check_date DESC, d.recorded_at DESC LIMIT ?`,
+    [...only.args, filter.limit ?? -1],
   );
+  // Only for the days that are shown.
+  const lost = where(['farm_id = ?', farm.id], ['event_at >= ?', dayStart(data.at(-1)?.check_date ?? filter.from, farm.time_zone)],
+    ['event_at < ?', dayStart(addDays(data[0]?.check_date ?? filter.from, 1), farm.time_zone)],
+    !!filter.houseId && ['house_id = ?', filter.houseId], [`type IN ('died', 'culled') AND ${EFFECTIVE}`]);
   const { data: losses } = useQuery<{ house_id: string; type: string; quantity: number; event_at: string }>(
-    `SELECT house_id, type, quantity, event_at FROM bird_movements m
-     WHERE farm_id = ? AND type IN ('died', 'culled') AND event_at >= ? AND (? IS NULL OR house_id = ?) AND ${EFFECTIVE}`,
-    [farm.id, `${addDays(filter.from, -1)}T00:00:00Z`, filter.houseId ?? null, filter.houseId ?? null],
-  );
-  const total = (check: CheckView, type: string) =>
-    losses.reduce((sum, l) =>
-      l.type === type && l.house_id === check.house_id && farmDate(l.event_at, farm.time_zone) === check.check_date ? sum + l.quantity : sum, 0);
+    `SELECT house_id, type, quantity, event_at FROM bird_movements m WHERE ${lost.sql}`, lost.args);
+  const totals = new Map<string, number>();
+  for (const l of losses) {
+    const key = [l.type, l.house_id, farmDate(l.event_at, farm.time_zone)].join();
+    totals.set(key, (totals.get(key) ?? 0) + l.quantity);
+  }
+  const total = (check: CheckView, type: string) => totals.get([type, check.house_id, check.check_date].join()) ?? 0;
   return { data: data.map((d) => ({ ...d, died: total(d, 'died'), culled: total(d, 'culled') })), isLoading };
 }
 
@@ -162,16 +160,16 @@ export interface CollectionView extends CollectionRow {
 }
 
 /** Every collection since a farm day, corrected ones included. */
-export function useCollections(filter: { houseId?: string; from: string }) {
+export function useCollections(filter: { houseId?: string; from: string; until?: string | null; flagged?: boolean; limit?: number }) {
   const farm = useFarm();
-  const { data, isLoading } = useQuery<CollectionView>(
+  const only = where(['e.farm_id = ?', farm.id], ...during('e.collected_at', { since: dayStart(filter.from, farm.time_zone), until: filter.until }),
+    !!filter.houseId && ['e.house_id = ?', filter.houseId], !!filter.flagged && [`${flagged('e')} AND ${current('egg_collections', 'e')}`]);
+  return useQuery<CollectionView>(
     `SELECT e.*, h.name AS house, p.full_name AS person, NOT (${current('egg_collections', 'e')}) AS is_corrected
      FROM egg_collections e LEFT JOIN houses h ON h.id = e.house_id LEFT JOIN profiles p ON p.id = e.created_by
-     WHERE e.farm_id = ? AND e.collected_at >= ? AND (? IS NULL OR e.house_id = ?)
-     ORDER BY e.collected_at DESC, e.recorded_at DESC`,
-    [farm.id, `${addDays(filter.from, -1)}T00:00:00Z`, filter.houseId ?? null, filter.houseId ?? null],
+     WHERE ${only.sql} ORDER BY e.collected_at DESC, e.recorded_at DESC LIMIT ?`,
+    [...only.args, filter.limit ?? -1],
   );
-  return { data: data.filter((e) => farmDate(e.collected_at!, farm.time_zone) >= filter.from), isLoading };
 }
 
 export const eggsIn = (e: Pick<CollectionRow, 'good' | 'broken' | 'dirty'>) => (e.good ?? 0) + (e.broken ?? 0) + (e.dirty ?? 0);
@@ -205,13 +203,15 @@ export interface EggMovementView extends EggMovementRow {
   is_corrected: number;
 }
 
-export function useEggMovements(limit: number) {
+export function useEggMovements(filter: Slice & { type?: string; flagged?: boolean }) {
   const farm = useFarm();
+  const only = where(['m.farm_id = ?', farm.id], ...during('m.recorded_at', filter), !!filter.type && ['m.type = ?', filter.type],
+    !!filter.flagged && [`${flagged('m')} AND ${notCorrected('egg_movements')}`]);
   return useQuery<EggMovementView>(
-    `SELECT m.*, b.code AS batch_code, p.full_name AS person, EXISTS (SELECT 1 FROM egg_movements c WHERE c.corrects_id = m.id AND IFNULL(c.approval_status, 'none') IN ('none', 'approved')) AS is_corrected
+    `SELECT m.*, b.code AS batch_code, p.full_name AS person, NOT (${notCorrected('egg_movements')}) AS is_corrected
      FROM egg_movements m LEFT JOIN batches b ON b.id = m.batch_id LEFT JOIN profiles p ON p.id = m.created_by
-     WHERE m.farm_id = ? ORDER BY m.recorded_at DESC LIMIT ?`,
-    [farm.id, limit],
+     WHERE ${only.sql} ORDER BY m.recorded_at DESC LIMIT ?`,
+    [...only.args, filter.limit ?? -1],
   );
 }
 
@@ -279,14 +279,25 @@ export function useAssignments() {
   );
 }
 
-export function useApprovals() {
+export type ApprovalView = ApprovalRow & { batch_code: string | null; person: string | null };
+/** Requests that wait, and those that were decided, newest first. */
+export function useApprovals(filter: Slice & { pending: boolean; status?: string }) {
   const farm = useFarm();
-  return useQuery<ApprovalRow & { batch_code: string | null; person: string | null }>(
+  const only = where(['a.farm_id = ?', farm.id], [filter.pending ? "a.status = 'pending'" : "a.status <> 'pending'"],
+    !!filter.status && ['a.status = ?', filter.status], ...during('a.requested_at', filter));
+  return useQuery<ApprovalView>(
     `SELECT a.*, b.code AS batch_code, p.full_name AS person FROM approvals a
      LEFT JOIN batches b ON b.id = a.target_id LEFT JOIN profiles p ON p.id = a.requested_by
-     WHERE a.farm_id = ? ORDER BY a.status = 'pending' DESC, a.requested_at DESC`,
-    [farm.id],
+     WHERE ${only.sql} ORDER BY a.requested_at DESC LIMIT ?`,
+    [...only.args, filter.limit ?? -1],
   );
+}
+
+/** Batches that ended in the period, in one house or in any. Their daily records are not kept on the device. */
+export function useClosedBatches(filter: { houseId?: string; from: string; to: string }) {
+  const farm = useFarm();
+  const only = where(['p.farm_id = ?', farm.id], ['b.closed_date >= ?', filter.from], ['p.start_date <= ?', filter.to], !!filter.houseId && ['p.house_id = ?', filter.houseId]);
+  return useQuery<{ id: string }>(`SELECT DISTINCT b.id FROM batch_placements p JOIN batches b ON b.id = p.batch_id WHERE ${only.sql} ORDER BY b.id`, only.args);
 }
 
 export function useRejections() {

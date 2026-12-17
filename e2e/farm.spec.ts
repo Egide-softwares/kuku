@@ -186,7 +186,9 @@ test('no page is wider than a small phone', async ({ browser }) => {
   await signIn(page, run, 'O');
   for (const path of ['', 'houses', `houses/${run.id('H1')}`, 'batches', 'batches/new', `batches/${run.id('B1')}`,
     'record', `record/${run.id('H1')}`, `record/${run.id('H1')}/day`, `record/${run.id('H1')}/eggs`, 'eggs', 'health', 'health?tab=medicines', 'health?tab=vet', 'plans', `plans/${run.id('PT1')}`, `batches/${run.id('B1')}?tab=plan`,
-    `batches/${run.id('B1')}?tab=health`, 'people', 'approvals', 'sync', 'settings', 'feed', 'alerts', 'alerts/settings', 'reports', 'reports?period=30&tab=batches', 'reports?tab=health', 'reports?tab=work', 'history', 'care', 'care?tab=manure', 'care?tab=litter', 'care?tab=visitors']) {
+    `batches/${run.id('B1')}?tab=health`, 'people', 'approvals', 'sync', 'settings', 'feed', 'alerts', 'alerts/settings', 'reports', 'reports?period=30&tab=batches', 'reports?tab=health', 'reports?tab=work', 'history', 'care', 'care?tab=manure', 'care?tab=litter', 'care?tab=visitors',
+    // With every filter open.
+    'eggs?period=own&store-period=own', `houses/${run.id('H1')}?view=birds&period=own`, 'care?tab=manure&period=own', 'feed?period=own', 'health?period=own', 'alerts?period=own', 'batches?view=closed&period=own', 'history?period=own']) {
     await page.goto(`/${path}`);
     await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible();
     expect(page.url().replace(/^.*?:\d+/, '')).toBe(`/${path}`); // the page survives a reload

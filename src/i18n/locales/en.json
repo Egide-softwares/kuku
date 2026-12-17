@@ -240,7 +240,9 @@
       "plan": "Plan",
       "health": "Health"
     },
-    "one": "Batch"
+    "one": "Batch",
+    "show": "Show",
+    "noOpen": "No open batches"
   },
   "record": {
     "title": "Record",
@@ -387,7 +389,7 @@
     },
     "tooManyGraded": "Sizes add up to {{graded}}, but you entered {{total}} eggs.",
     "perDay": "Eggs per day",
-    "collections": "Last 7 days",
+    "collections": "Collections",
     "none": "No eggs yet",
     "noneText": "Collections appear here as soon as they are recorded.",
     "inStore": "Eggs in the store",
@@ -1278,7 +1280,6 @@
       "people": "People and settings"
     },
     "none": "Nothing yet",
-    "more": "Show more",
     "online": "The change log is read from the server.",
     "server": "By the app itself",
     "former": "Someone who left",
@@ -1500,5 +1501,37 @@
     "week": "Week",
     "advice": "Advice",
     "noAdvice": "No advice on record."
+  },
+  "filters": {
+    "of": "Filter: {{list}}",
+    "period": "Period",
+    "days_one": "Today",
+    "days_other": "Last {{count}} days",
+    "all": "All time",
+    "own": "Choose dates",
+    "from": "From",
+    "to": "To",
+    "wrong": "Choose a first day before the last one.",
+    "none": "No records match this choice.",
+    "clear": "Clear filters",
+    "more": "Show more",
+    "kind": "Kind",
+    "kinds": "All kinds",
+    "review": "Needs a look",
+    "house": "House",
+    "houses": "All houses",
+    "batch": "Batch",
+    "batches": "All batches",
+    "result": "Result",
+    "results": "All results",
+    "feed": "Feed",
+    "feeds": "All feeds",
+    "which": "Which records",
+    "records": "All records",
+    "closedOffline": "Records of closed batches come from the server. Connect to the internet to see them.",
+    "closedLoading": "Getting the records of closed batches…",
+    "tooMany": "Only the newest {{count}} are shown. Choose a shorter period to see the others.",
+    "nothing_one": "No records today.",
+    "nothing_other": "No records in the last {{count}} days."
   }
 }

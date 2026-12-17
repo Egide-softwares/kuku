@@ -1,17 +1,15 @@
 import { addDays, ageOf } from './dates';
 
 /**
- * Whether eggs of this batch and day are held: from the first day of medicine through the end of the
- * withdrawal period. app.egg_held() in the database holds the same rule. `e` is an egg_collections row and
- * `zone.shift` the farm's distance from UTC.
+ * The days on which a batch's eggs are held: from the first day of medicine through the end of the withdrawal
+ * period. app.egg_held() in the database holds the same rule. `zone.shift` is the farm's distance from UTC.
  */
-export const EGGS_HELD_SQL = `(
-  EXISTS (SELECT 1 FROM treatments t WHERE t.batch_id = e.batch_id AND t.status <> 'cancelled' AND t.egg_withdrawal_days > 0
-            AND date(e.collected_at, zone.shift) BETWEEN t.start_date AND t.egg_withdrawal_end)
-  OR EXISTS (SELECT 1 FROM treatment_doses d WHERE d.batch_id = e.batch_id AND d.birds_treated > 0
-            AND NOT EXISTS (SELECT 1 FROM treatment_doses c WHERE c.corrects_id = d.id)
-            AND d.egg_withdrawal_end > date(d.given_at, zone.shift)
-            AND date(e.collected_at, zone.shift) BETWEEN date(d.given_at, zone.shift) AND d.egg_withdrawal_end))`;
+export const HELD_DAYS_SQL = `
+  SELECT batch_id, start_date AS first, egg_withdrawal_end AS last FROM treatments WHERE status <> 'cancelled' AND egg_withdrawal_days > 0
+  UNION ALL
+  SELECT batch_id, date(given_at, zone.shift), egg_withdrawal_end FROM treatment_doses d, zone
+  WHERE birds_treated > 0 AND egg_withdrawal_end > date(given_at, zone.shift)
+    AND NOT EXISTS (SELECT 1 FROM treatment_doses c WHERE c.corrects_id = d.id)`;
 
 /** Last treatment date + withdrawal days. */
 export const withdrawalEnd = (lastDay: string, days: number) => addDays(lastDay, days);
