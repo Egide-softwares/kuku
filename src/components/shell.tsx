@@ -21,7 +21,7 @@ export function SyncPill({ className }: { className?: string }) {
       data-state={state}
       className={cn(
         'inline-flex min-h-11 items-center gap-2 shrink-0 rounded-full px-3.5 text-sm font-semibold transition max-md:whitespace-nowrap hover:brightness-110',
-        state === 'attention' ? 'bg-danger-tint text-danger' : state === 'ok' ? 'bg-white/10 text-shell-ink' : 'bg-yolk text-yolk-ink',
+        state === 'attention' ? 'bg-danger-tint text-danger' : state === 'ok' ? 'bg-veil text-shell-ink' : 'bg-yolk text-yolk-ink',
         className,
       )}
     >
@@ -34,7 +34,7 @@ export function SyncPill({ className }: { className?: string }) {
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-2.5 font-display text-xl font-bold', className)}>
-      <img src="/icon.svg" alt="" className="size-9 rounded-xl ring-1 ring-white/15" />
+      <img src="/icon.svg" alt="" className="size-9 rounded-xl ring-1 ring-white/40" />
       Kuku
     </span>
   );
@@ -87,7 +87,7 @@ export function Shell() {
               key={i.to}
               to={i.to}
               end={i.to === '/'}
-              className="relative flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold text-shell-soft transition hover:bg-white/5 hover:text-shell-ink aria-[current=page]:bg-white/10 aria-[current=page]:text-shell-ink max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:px-1 max-lg:py-2 max-lg:text-[.7rem]"
+              className="relative flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold text-shell-soft transition hover:bg-veil hover:text-shell-ink aria-[current=page]:bg-here aria-[current=page]:text-here-ink max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:px-1 max-lg:py-2 max-lg:text-[.7rem]"
             >
               <i.icon className="size-5 shrink-0" aria-hidden />
               {i.label}
@@ -108,11 +108,11 @@ export function Shell() {
         {/* Phones: slim top bar and bottom menu */}
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-shell px-4 pt-[max(.5rem,env(safe-area-inset-top))] pb-2 text-shell-ink md:hidden">
           <Link to="/" className="flex min-w-0 items-center gap-2.5">
-            <img src="/icon.svg" alt="" className="size-8 rounded-lg ring-1 ring-white/15" />
+            <img src="/icon.svg" alt="" className="size-8 rounded-lg ring-1 ring-white/40" />
             <span className="truncate font-display font-bold">{farm.name}</span>
           </Link>
           <span className="flex shrink-0 items-center gap-1.5">
-            <Link to="/alerts" data-testid="bell" aria-label={unread ? `${t('nav.alerts')}: ${unread}` : t('nav.alerts')} className="relative grid size-11 place-items-center rounded-full bg-white/10">
+            <Link to="/alerts" data-testid="bell" aria-label={unread ? `${t('nav.alerts')}: ${unread}` : t('nav.alerts')} className="relative grid size-11 place-items-center rounded-full bg-veil">
               <Bell className="size-5" aria-hidden />
               {unread > 0 && <Count n={unread} className="absolute -top-0.5 -right-0.5" />}
             </Link>
@@ -132,7 +132,7 @@ export function Shell() {
               key={i.to}
               to={i.to}
               end={i.to === '/'}
-              className="group flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold text-soft aria-[current=page]:text-brand"
+              className="group flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold text-soft aria-[current=page]:text-link"
             >
               <span
                 className={cn(

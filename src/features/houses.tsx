@@ -116,7 +116,7 @@ export function HousePage() {
     <Page
       back={<Back to="/houses" />}
       title={house.name}
-      subtitle={house.batch_id ? <Link className="font-semibold text-brand" to={`/batches/${house.batch_id}`}>{house.batch_code}</Link> : t('houses.noBatch')}
+      subtitle={house.batch_id ? <Link className="font-semibold text-link" to={`/batches/${house.batch_id}`}>{house.batch_code}</Link> : t('houses.noBatch')}
       action={
         <>
           {farm.can('house.manage') && <Button variant="outline" onClick={() => setEditing(true)}><Pencil aria-hidden />{t('common.edit')}</Button>}

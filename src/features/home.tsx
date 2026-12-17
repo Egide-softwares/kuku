@@ -65,13 +65,13 @@ export function Home() {
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-5 sm:px-6 lg:gap-6 lg:px-8 lg:py-8">
-      <section className="grid grid-cols-1 gap-6 rounded-3xl bg-shell p-5 text-shell-ink sm:p-7 lg:grid-cols-[1fr_auto] lg:items-end">
+      <section className="grid grid-cols-1 gap-6 hero rounded-3xl p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
           <h1 className="text-lg font-semibold text-shell-soft">{t(greeting, { name: account.name.split(' ')[0] })}</h1>
           <p className="num mt-3 font-display text-6xl leading-none font-bold tracking-tight sm:text-7xl" data-testid="farm-live">{format.number(live)}</p>
           <p className="mt-2 text-shell-soft">{t('home.live')} {t('home.inHouses', { count: occupied.length })}</p>
         </div>
-        <dl className="grid grid-cols-3 gap-4 border-t border-white/15 pt-5 lg:gap-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+        <dl className="grid grid-cols-3 gap-4 border-t border-veil pt-5 lg:gap-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
           {[
             [t('home.deathsToday'), format.number(deaths)],
             [t('home.eggsToday'), format.number(eggs)],
@@ -103,7 +103,7 @@ export function Home() {
         <Card data-testid="home-alerts">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold">{t('home.alerts')} <span className="num font-normal text-soft">{alerts.length}</span></h2>
-            <Link to="/alerts" className="inline-flex min-h-11 items-center gap-1 font-semibold text-brand">{t('common.seeAll')}<ChevronRight className="size-4" aria-hidden /></Link>
+            <Link to="/alerts" className="inline-flex min-h-11 items-center gap-1 font-semibold text-link">{t('common.seeAll')}<ChevronRight className="size-4" aria-hidden /></Link>
           </div>
           <AlertList alerts={alerts.slice(0, 3)} />
         </Card>
@@ -130,7 +130,7 @@ export function Home() {
           <section className="grid grid-cols-1 gap-3">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold">{t('nav.houses')}</h2>
-              <Link to="/houses" className="inline-flex min-h-11 items-center gap-1 font-semibold text-brand">{t('common.seeAll')}<ChevronRight className="size-4" aria-hidden /></Link>
+              <Link to="/houses" className="inline-flex min-h-11 items-center gap-1 font-semibold text-link">{t('common.seeAll')}<ChevronRight className="size-4" aria-hidden /></Link>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {(working.length ? working : houses).map((h) => <HouseCard key={h.id} house={h} />)}

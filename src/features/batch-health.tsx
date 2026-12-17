@@ -24,7 +24,7 @@ import { useRuleText } from './plans';
 // What one batch has coming, what it was given, and how it grows.
 
 const ICON = { scheduled: CalendarClock, supplier_to_confirm: CircleHelp, done: CircleCheck, skipped: SkipForward } as const;
-const ICON_TONE: Record<string, string> = { supplier_to_confirm: 'bg-warn-tint text-warn', done: 'bg-brand text-brand-ink', scheduled: 'bg-brand-tint text-brand' };
+const ICON_TONE: Record<string, string> = { supplier_to_confirm: 'bg-warn-tint text-warn', done: 'bg-leaf text-leaf-ink', scheduled: 'bg-brand-tint text-brand' };
 
 export function BatchPlan({ batch }: { batch: BatchView }) {
   const { t } = useTranslation();
@@ -211,7 +211,7 @@ function Doses({ doses }: { doses: DoseView[] }) {
   const { db } = useSession();
   const [editing, setEditing] = useState<DoseView | null>(null);
   const [shown, more] = useParts(doses, 10);
-  if (!doses.length) return <p className="text-soft">{t('health.noDoses')} <Link to="/" className="font-semibold text-brand">{t('tasks.title')}</Link></p>;
+  if (!doses.length) return <p className="text-soft">{t('health.noDoses')} <Link to="/" className="font-semibold text-link">{t('tasks.title')}</Link></p>;
   return (
     <>
       <ul className="divide-y">

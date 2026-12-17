@@ -78,7 +78,7 @@ function Cleaning({ houses, houseId, filter }: TabProps) {
                       const done = state.done.includes(s);
                       return (
                         <li key={s} className={cn('flex items-center gap-2', !done && 'text-soft')}>
-                          <span className={cn('grid size-5 shrink-0 place-items-center rounded-full border', done && 'border-brand bg-brand text-card')} aria-hidden>{done && <Check className="size-3.5" />}</span>
+                          <span className={cn('grid size-5 shrink-0 place-items-center rounded-full border', done && 'border-brand bg-leaf text-leaf-ink')} aria-hidden>{done && <Check className="size-3.5" />}</span>
                           {t(`care.cleaning.steps.${s}`)}{done && <span className="sr-only">: {t('common.done')}</span>}
                         </li>
                       );
@@ -387,7 +387,7 @@ function VisitorSheet({ houses, houseId, original, onClose }: SheetProps<'visito
         <div className="flex flex-wrap gap-2">
           {houses.map((h) => (
             <button key={h.id} type="button" aria-pressed={entered.includes(h.id)} onClick={() => setEntered((all) => (all.includes(h.id) ? all.filter((x) => x !== h.id) : [...all, h.id]))}
-              className="min-h-11 rounded-full border bg-card px-4 font-medium transition aria-pressed:border-brand aria-pressed:bg-brand-tint aria-pressed:text-brand">{h.name}</button>
+              className="min-h-11 rounded-full border bg-card px-4 font-medium transition aria-pressed:border-brand aria-pressed:bg-brand-tint aria-pressed:text-link">{h.name}</button>
           ))}
         </div>
       </fieldset>

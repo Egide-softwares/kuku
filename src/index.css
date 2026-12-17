@@ -5,48 +5,71 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Shell green and yolk, from the two things the farm is about: the house and the egg. */
+/*
+ * One lively green with white words on it, yolk for recording, and a little lime to make things stand out on the green.
+ * brand is that green for icons, borders and charts, link for words, leaf for filled buttons, shell for the menu and the top bar.
+ * They are separate because dark mode needs paler greens for words, but not for what is filled.
+ */
 :root {
-  --bg: #f5f7f3;
+  --lime: #caf880;
+  --leaf: #0e7d45;
+  --leaf-ink: #ffffff;
+  --bg: #f7f9f6;
   --card: #ffffff;
-  --sunken: #ebefe8;
-  --ink: #16231c;
-  --soft: #56655c;
-  --line: #dbe2d8;
-  --brand: #1c5a43;
-  --brand-ink: #ffffff;
-  --brand-tint: #e1eee6;
-  --shell: #143d30;
-  --shell-ink: #eef5ef;
-  --shell-soft: #a9c6b6;
-  --yolk: #f4b62c;
-  --yolk-ink: #2d2104;
-  --danger: #b23a2b;
-  --danger-tint: #fbe9e5;
-  --warn: #8a5a00;
-  --warn-tint: #fdf1d3;
-  --ring: #2d8562;
+  --sunken: #eef2ec;
+  --ink: #101c15;
+  --soft: #56635b;
+  --line: #e0e6dd;
+  --brand: #0e7d45;
+  --brand-tint: #e4f5ea;
+  --link: #0e7d45;
+  --shell: #0e7d45;
+  --shell-ink: #ffffff;
+  --shell-soft: #e3f6e8;
+  --veil: rgb(0 0 0 / 0.16);
+  --here: #ffffff;
+  --here-ink: #0e7d45;
+  --yolk: #ffc832;
+  --yolk-ink: #2b1f02;
+  --danger: #b93426;
+  --danger-tint: #fdeae6;
+  --warn: #865700;
+  --warn-tint: #fff2cf;
+  --ring: #0e7d45;
   color-scheme: light;
 }
 .dark {
-  --bg: #0e1612;
-  --card: #17211b;
-  --sunken: #202c25;
-  --ink: #e9f0ea;
-  --soft: #9db0a4;
-  --line: #2b3a31;
-  --brand: #66c29b;
-  --brand-ink: #08231a;
-  --brand-tint: #1c3a2d;
-  --shell: #11271f;
-  --shell-ink: #eef5ef;
-  --shell-soft: #97b7a6;
-  --danger: #f08c7c;
-  --danger-tint: #3b1f1a;
-  --warn: #f2c25a;
-  --warn-tint: #362a10;
-  --ring: #66c29b;
+  --bg: #0c110e;
+  --card: #151c18;
+  --sunken: #1f2822;
+  --ink: #ebf2ec;
+  --soft: #9dada2;
+  --line: #29342d;
+  --brand: #71ce7e;
+  --brand-tint: #17351f;
+  --link: #83dc8e;
+  --shell: #111814;
+  --shell-ink: #f1f7f1;
+  --shell-soft: #a3b8aa;
+  --veil: rgb(255 255 255 / 0.1);
+  --here: rgb(255 255 255 / 0.1);
+  --here-ink: #caf880;
+  --danger: #f58f80;
+  --danger-tint: #3c1e19;
+  --warn: #f5c65c;
+  --warn-tint: #362a0f;
+  --ring: #71ce7e;
   color-scheme: dark;
+}
+
+/* The big panel at the top of a page. */
+.hero {
+  color: var(--shell-ink);
+  background: var(--leaf);
+}
+.dark .hero {
+  --shell-soft: #b4d3ba;
+  background: linear-gradient(115deg, #1f5a36, #143422);
 }
 
 @theme inline {
@@ -59,11 +82,17 @@
   --color-soft: var(--soft);
   --color-line: var(--line);
   --color-brand: var(--brand);
-  --color-brand-ink: var(--brand-ink);
   --color-brand-tint: var(--brand-tint);
+  --color-lime: var(--lime);
+  --color-leaf: var(--leaf);
+  --color-leaf-ink: var(--leaf-ink);
+  --color-link: var(--link);
   --color-shell: var(--shell);
   --color-shell-ink: var(--shell-ink);
   --color-shell-soft: var(--shell-soft);
+  --color-veil: var(--veil);
+  --color-here: var(--here);
+  --color-here-ink: var(--here-ink);
   --color-yolk: var(--yolk);
   --color-yolk-ink: var(--yolk-ink);
   --color-danger: var(--danger);

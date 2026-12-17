@@ -81,7 +81,7 @@ export function People() {
                 {p.role_code === 'worker' ? (
                   <div className="flex flex-wrap items-center gap-2">
                     {mine.map((a) => (
-                      <span key={a.id} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-brand-tint pl-4 font-semibold text-brand">
+                      <span key={a.id} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-brand-tint pl-4 font-semibold text-link">
                         {a.house}
                         <button type="button" className="grid size-11 place-items-center rounded-full" aria-label={t('people.stop', { house: a.house })} onClick={() => void endAssignment(db, who, a.id)}>
                           <X className="size-4" />

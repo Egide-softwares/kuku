@@ -104,7 +104,7 @@ function RuleCard({ rule, people }: { rule: AlertRuleRow; people: string[] }) {
                 return (
                   <button key={who} type="button" aria-pressed={on} disabled={on && told.length === 1} title={on && told.length === 1 ? t('alerts.someone') : undefined}
                     onClick={() => void changeRule(db, rule.id, { recipients: JSON.stringify(on ? told.filter((x) => x !== who) : [...told, who]) })}
-                    className={cn('h-11 rounded-xl border px-4 font-semibold', on ? 'border-brand bg-brand-tint text-brand' : 'bg-card text-soft')}>
+                    className={cn('h-11 rounded-xl border px-4 font-semibold', on ? 'border-brand bg-brand-tint text-link' : 'bg-card text-soft')}>
                     {t(`alerts.people.${who}`)}
                   </button>
                 );

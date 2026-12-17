@@ -10,7 +10,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-brand text-brand-ink hover:brightness-110',
+        primary: 'bg-leaf text-leaf-ink hover:brightness-110',
         yolk: 'bg-yolk text-yolk-ink hover:brightness-105',
         outline: 'border bg-card hover:bg-sunken',
         ghost: 'hover:bg-sunken',
@@ -78,7 +78,7 @@ const badge = cva('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 tex
   variants: {
     tone: {
       plain: 'bg-sunken text-soft',
-      brand: 'bg-brand-tint text-brand',
+      brand: 'bg-brand-tint text-link',
       warn: 'bg-warn-tint text-warn',
       danger: 'bg-danger-tint text-danger',
     },

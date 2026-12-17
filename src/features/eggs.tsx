@@ -229,16 +229,16 @@ function Store() {
   const store = useEggStore();
   const [sheet, setSheet] = useState<Move | null>(null);
   return (
-    <section className="grid grid-cols-1 gap-5 rounded-3xl bg-shell p-5 text-shell-ink sm:p-7 lg:grid-cols-[1fr_auto] lg:items-end">
+    <section className="grid grid-cols-1 gap-5 hero rounded-3xl p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-end">
       <div>
         <h2 className="text-lg font-semibold text-shell-soft">{t('eggs.inStore')}</h2>
         <p className="num mt-2 font-display text-6xl leading-none font-bold tracking-tight sm:text-7xl" data-testid="egg-store">{format.number(store.available)}</p>
         <p className="mt-2 text-shell-soft">{trays(store.available)}</p>
-        {store.available < 0 && <p className="mt-2 font-medium text-yolk">{t(store.on_hold > 0 ? 'eggs.soldHeld' : 'eggs.belowZero')}</p>}
+        {store.available < 0 && <p className="mt-2 font-medium text-lime">{t(store.on_hold > 0 ? 'eggs.soldHeld' : 'eggs.belowZero')}</p>}
         {store.on_hold > 0 && (
-          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-medium text-yolk">
+          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-medium text-lime">
             <span data-testid="eggs-on-hold">{t('eggs.onHold', { count: store.on_hold })}</span>
-            {farm.can('stock.adjust') && <Button variant="ghost" className="bg-white/10 hover:bg-white/15" onClick={() => setSheet('discarded')}><Trash2 aria-hidden />{t('eggs.do.discarded')}</Button>}
+            {farm.can('stock.adjust') && <Button variant="ghost" className="bg-veil hover:brightness-95" onClick={() => setSheet('discarded')}><Trash2 aria-hidden />{t('eggs.do.discarded')}</Button>}
           </p>
         )}
       </div>
@@ -246,7 +246,7 @@ function Store() {
         <div className="grid grid-cols-3 gap-2">
           {([['out', PackageMinus], ['broken', PackageX], ['count', Scale]] as const).map(([move, Icon]) => (
             <Button key={move} variant={move === 'out' ? 'yolk' : 'ghost'} onClick={() => setSheet(move)}
-              className={cn('h-auto min-h-16 flex-col gap-1 px-2 py-2 text-sm whitespace-normal lg:min-w-28', move !== 'out' && 'bg-white/10 hover:bg-white/15')}>
+              className={cn('h-auto min-h-16 flex-col gap-1 px-2 py-2 text-sm whitespace-normal lg:min-w-28', move !== 'out' && 'bg-veil hover:brightness-95')}>
               <Icon className="!size-5" aria-hidden />{t(`eggs.do.${move}`)}
             </Button>
           ))}

@@ -85,7 +85,7 @@ export function TreatmentList({ treatments, showBatch }: { treatments: Treatment
                 {live && x.document_status === 'awaiting_document' && <Badge tone="danger">{t('health.awaiting')}</Badge>}
               </p>
               <p className="text-sm text-soft">
-                {showBatch && <><Link to={`/batches/${x.batch_id}?tab=health`} className="font-semibold text-brand">{x.batch_code}</Link> · </>}
+                {showBatch && <><Link to={`/batches/${x.batch_id}?tab=health`} className="font-semibold text-link">{x.batch_code}</Link> · </>}
                 {[`${format.shortDate(x.start_date!)} – ${format.shortDate(x.end_date!)}`, x.dose, t(`health.routes.${x.route}`), x.reason, live && x.due > 0 && t('health.days', { given: x.given, due: x.due }), x.change_reason].filter(Boolean).join(' · ')}
               </p>
               {(eggs || meat) && (
@@ -443,7 +443,7 @@ function VetAdvice() {
             <div key={v.id} className="flex items-center gap-2">
               <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{v.name}</span><span className="num block text-sm text-soft">{[v.phone, v.licence_number].filter(Boolean).join(' · ')}</span></span>
               {write && <Button variant="ghost" size="icon" className="text-soft" aria-label={`${t('common.edit')}: ${v.name}`} onClick={() => setEditing(v)}><Pencil /></Button>}
-              <a href={`tel:${v.phone}`} aria-label={t('health.call', { name: v.name })} className="grid size-11 place-items-center rounded-xl bg-brand text-brand-ink"><Phone className="size-5" aria-hidden /></a>
+              <a href={`tel:${v.phone}`} aria-label={t('health.call', { name: v.name })} className="grid size-11 place-items-center rounded-xl bg-leaf text-leaf-ink"><Phone className="size-5" aria-hidden /></a>
             </div>
           ))}
           {write && <Button variant="outline" onClick={() => setEditing('new')}><Plus aria-hidden />{t('health.addVet')}</Button>}

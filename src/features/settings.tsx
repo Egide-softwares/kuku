@@ -124,8 +124,8 @@ export function Settings({ onSwitch }: { onSwitch: () => void }) {
           </div>
         </Card>
         <div className="hidden flex-wrap gap-x-6 md:flex">
-          <Link to="/sync" className="inline-flex min-h-11 items-center gap-2 font-semibold text-brand"><RefreshCw className="size-4" aria-hidden />{t('sync.title')}</Link>
-          {farm.can('audit.view') && <Link to="/history" className="inline-flex min-h-11 items-center gap-2 font-semibold text-brand"><History className="size-4" aria-hidden />{t('history.title')}</Link>}
+          <Link to="/sync" className="inline-flex min-h-11 items-center gap-2 font-semibold text-link"><RefreshCw className="size-4" aria-hidden />{t('sync.title')}</Link>
+          {farm.can('audit.view') && <Link to="/history" className="inline-flex min-h-11 items-center gap-2 font-semibold text-link"><History className="size-4" aria-hidden />{t('history.title')}</Link>}
         </div>
       </div>
 

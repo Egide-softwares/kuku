@@ -25,8 +25,8 @@ export default defineConfig({
         name: 'Kuku poultry farm',
         short_name: 'Kuku',
         description: 'Run your layer farm day to day, with or without internet.',
-        theme_color: '#143d30',
-        background_color: '#f5f7f3',
+        theme_color: '#0e7d45',
+        background_color: '#f7f9f6',
         display: 'standalone',
         start_url: '/',
         icons: [

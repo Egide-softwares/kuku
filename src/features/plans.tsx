@@ -83,7 +83,7 @@ function PlanCard({ type, icon, breed }: { type: 'feeding' | 'medication'; icon:
       )}
       {older.length > 0 && (
         <p className="flex flex-wrap items-center gap-x-3 text-sm text-soft">{t('plans.older')}:
-          {older.map((p) => <Link key={p.id} to={`/plans/${p.id}`} className="inline-flex min-h-9 items-center font-semibold text-brand">{t('plans.version', { n: p.version })}</Link>)}
+          {older.map((p) => <Link key={p.id} to={`/plans/${p.id}`} className="inline-flex min-h-9 items-center font-semibold text-link">{t('plans.version', { n: p.version })}</Link>)}
         </p>
       )}
     </Card>

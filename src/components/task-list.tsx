@@ -68,7 +68,7 @@ function Task({ task, onSkip, onRecord }: { task: TaskView; onSkip: () => void; 
           {records === 'give' ? <Syringe className="size-5" /> : records === 'weigh' ? <Scale className="size-5" /> : <Check className="size-6 opacity-0 transition group-hover:opacity-60" />}
         </button>
       ) : (
-        <span className={cn('grid size-12 shrink-0 place-items-center rounded-xl bg-sunken text-soft', task.status === 'done' && 'bg-brand text-brand-ink')}>
+        <span className={cn('grid size-12 shrink-0 place-items-center rounded-xl bg-sunken text-soft', task.status === 'done' && 'bg-leaf text-leaf-ink')}>
           {task.status === 'done' ? <Check className="size-6" aria-hidden /> : task.status === 'skipped' ? <SkipForward className="size-5" aria-hidden /> : <ListTodo className="size-5" aria-hidden />}
         </span>
       )}

@@ -128,7 +128,7 @@ export function TwoStepCard() {
             setBusy(false);
           }}>
             <img src={adding.picture} alt={t('twoStep.picture')} className="mx-auto size-56 rounded-xl bg-white p-2" />
-            <details className="text-sm"><summary className="min-h-11 cursor-pointer content-center font-semibold text-brand">{t('twoStep.byHand')}</summary>
+            <details className="text-sm"><summary className="min-h-11 cursor-pointer content-center font-semibold text-link">{t('twoStep.byHand')}</summary>
               <p className="rounded-xl bg-sunken p-3 font-mono break-all select-all" data-testid="two-step-key">{adding.secret}</p></details>
             <CodeField value={code} onChange={setCode} error={wrong || undefined} />
             <Button type="submit" size="lg" busy={busy} disabled={code.length < 6}>{t('twoStep.turnOn')}</Button>

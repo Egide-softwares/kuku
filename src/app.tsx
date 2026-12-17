@@ -138,7 +138,7 @@ function Loading() {
   const { t } = useTranslation();
   return (
     <div className="grid min-h-dvh place-content-center justify-items-center gap-4 bg-shell text-shell-ink" role="status">
-      <img src="/icon.svg" alt="" className="size-20 rounded-3xl ring-1 ring-white/15" />
+      <img src="/icon.svg" alt="" className="size-20 rounded-3xl ring-1 ring-white/40" />
       <p className="flex items-center gap-2"><LoaderCircle className="size-5 animate-spin" aria-hidden />{t('common.loading')}</p>
     </div>
   );

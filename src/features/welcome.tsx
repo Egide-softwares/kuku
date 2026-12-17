@@ -55,7 +55,7 @@ export function Welcome() {
           ))}
         </Card>
       ) : (
-        <p className="rounded-xl bg-brand-tint p-4 text-brand">
+        <p className="rounded-xl bg-brand-tint p-4 text-link">
           {t('welcome.waiting', { email: account.email })}{' '}
           <button type="button" className="font-bold underline" onClick={() => void load()}>{t('welcome.check')}</button>
         </p>

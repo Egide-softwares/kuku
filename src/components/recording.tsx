@@ -35,7 +35,7 @@ export function Chips({ label, options, value, onChange }: {
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
         {options.map((o) => (
           <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(value === o.value ? '' : o.value)}
-            className="min-h-11 shrink-0 rounded-full border bg-card px-4 font-medium transition aria-pressed:border-brand aria-pressed:bg-brand-tint aria-pressed:text-brand">
+            className="min-h-11 shrink-0 rounded-full border bg-card px-4 font-medium transition aria-pressed:border-brand aria-pressed:bg-brand-tint aria-pressed:text-link">
             {o.label}
           </button>
         ))}
