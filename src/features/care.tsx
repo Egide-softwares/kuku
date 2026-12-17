@@ -8,13 +8,14 @@ import { FilterBy, ListEnd, ListFilters, useListFilter, type ListFilter } from '
 import { RecordRow } from '@/components/record-row';
 import { Chips, toNumber } from '@/components/recording';
 import { Badge, Button, Card, Field, Input, Page, Segmented, Select, Sheet } from '@/components/ui';
+import { DayField, useDay } from '@/components/when';
 import { useCare, useCleaning, useManureWeek, type CareTable, type CareView } from '@/data/care';
 import { recordCleaning, recordLitter, recordManure, recordVisitor, type Change } from '@/data/care-actions';
 import { useCanCorrect, useFarm, useWho } from '@/data/farm';
 import { useHouses, usePeople, type HouseView } from '@/data/queries';
 import { useSession } from '@/data/session';
 import { CLEANING_STEPS, readList } from '@/domain/cleaning';
-import { addDays, farmDate } from '@/domain/dates';
+import { addDays } from '@/domain/dates';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -53,7 +54,6 @@ export function Care() {
 
 function Cleaning({ houses, houseId, filter }: TabProps) {
   const { t } = useTranslation();
-  const format = useFormat();
   const farm = useFarm();
   const cleaning = useCleaning();
   const { data: people } = usePeople();
@@ -95,7 +95,7 @@ function Cleaning({ houses, houseId, filter }: TabProps) {
       <Log rows={data} filter={filter} waiting={isLoading} testId="cleaning" icon={SprayCan} add={t('care.cleaning.record')} onAdd={() => setOpen({})} onEdit={(original) => setOpen({ original })}
         title={(r) => { const n = readList(r.checklist).length; return n === CLEANING_STEPS.length ? t('care.cleaning.all') : readList(r.checklist).map((s) => t(`care.cleaning.steps.${s}`)).join(' · '); }}
         detail={(r) => [r.house, [r.product, r.dilution].filter(Boolean).join(' '), r.done_by !== r.created_by && t('care.cleaning.by', { name: people.find((p) => p.user_id === r.done_by)?.full_name ?? '–' }), r.remarks]}
-        at={(r) => !!r.corrects_id && format.day(`${r.cleaned_on}T12:00:00Z`)} />
+        day={(r) => r.cleaned_on} />
       {open && <CleaningSheet houses={houses} houseId={open.house ?? houseId} original={open.original} onClose={() => setOpen(null)} />}
     </>
   );
@@ -104,7 +104,6 @@ function Cleaning({ houses, houseId, filter }: TabProps) {
 function Manure({ houses, houseId, filter }: TabProps) {
   const { t } = useTranslation();
   const format = useFormat();
-  const farm = useFarm();
   const { data, isLoading } = useCare('manure_records', { ...filter, houseId, flagged: filter.get('show') === 'review' });
   const [open, setOpen] = useState<{ original?: CareView<'manure_records'> } | null>(null);
   const amount = (n: number, unit: string) => (unit === 'kg' ? `${format.number(n)} kg` : t('care.manure.amount.bags', { count: n }));
@@ -115,7 +114,7 @@ function Manure({ houses, houseId, filter }: TabProps) {
         note={week.length > 0 && <p className="text-sm text-soft">{t('care.manure.week')}: <span className="num font-semibold text-ink" data-testid="manure-week">{week.map(({ unit, n }) => amount(n, unit)).join(', ')}</span></p>}
         title={(m) => <span className="num">{amount(m.quantity!, m.unit!)}</span>}
         detail={(m) => [m.house, m.destination ? t(`care.manure.destinations.${m.destination}`) : t('care.manure.stored'), m.storage]}
-        at={(m) => m.removed_on !== farmDate(m.recorded_at!, farm.time_zone) && format.day(`${m.removed_on}T12:00:00Z`)} />
+        day={(m) => m.removed_on} />
       {open && <ManureSheet houses={houses} houseId={houseId} original={open.original} onClose={() => setOpen(null)} />}
     </>
   );
@@ -129,7 +128,8 @@ function Litter({ houses, houseId, filter }: TabProps) {
     <>
       <Log rows={data} filter={filter} waiting={isLoading} testId="litter" icon={Layers} add={t('care.litter.record')} onAdd={() => setOpen({})} onEdit={(original) => setOpen({ original })}
         title={(l) => t(`care.litter.actions.${l.action}`)}
-        detail={(l) => [l.house, l.material, l.condition && t(`care.litter.conditions.${l.condition}`)]} />
+        detail={(l) => [l.house, l.material, l.condition && t(`care.litter.conditions.${l.condition}`)]}
+        day={(l) => l.done_on} />
       {open && <LitterSheet houses={houses} houseId={houseId} original={open.original} onClose={() => setOpen(null)} />}
     </>
   );
@@ -137,7 +137,6 @@ function Litter({ houses, houseId, filter }: TabProps) {
 
 function Visitors({ houses, houseId, filter }: TabProps) {
   const { t } = useTranslation();
-  const format = useFormat();
   const { data, isLoading } = useCare('visitors', { ...filter, houseId, flagged: filter.get('show') === 'review' });
   const [open, setOpen] = useState<{ original?: CareView<'visitors'> } | null>(null);
   return (
@@ -146,14 +145,14 @@ function Visitors({ houses, houseId, filter }: TabProps) {
         note={<p className="text-sm text-soft">{t('care.visitors.privacy')}</p>}
         title={(v) => v.name}
         detail={(v) => [v.purpose, readList(v.house_ids).map((id) => houses.find((h) => h.id === id)?.name ?? '–').join(', ') || t('care.visitors.none')]}
-        at={(v) => Date.parse(v.recorded_at!) - Date.parse(v.entered_at!) > 60_000 && `${format.day(v.entered_at!)}, ${format.time(v.entered_at!)}`} />
+        at={(v) => v.entered_at} />
       {open && <VisitorSheet houses={houses} houseId={houseId} original={open.original} onClose={() => setOpen(null)} />}
     </>
   );
 }
 
 /** One kind of record: the button to add one, and everything recorded so far. */
-function Log<T extends CareTable>({ rows, filter, waiting, testId, icon, add, onAdd, onEdit, note, title, detail, at }: {
+function Log<T extends CareTable>({ rows, filter, waiting, testId, icon, add, onAdd, onEdit, note, title, detail, at, day }: {
   /** One more than are shown, when there are more. */
   rows: readonly CareView<T>[];
   filter: ListFilter;
@@ -166,8 +165,9 @@ function Log<T extends CareTable>({ rows, filter, waiting, testId, icon, add, on
   note?: ReactNode;
   title: (row: CareView<T>) => ReactNode;
   detail: (row: CareView<T>) => (string | false | null | undefined)[];
-  /** When it happened, if that is not when it was written down. */
-  at?: (row: CareView<T>) => string | false;
+  /** When it happened, or only the day. */
+  at?: (row: CareView<T>) => string | null;
+  day?: (row: CareView<T>) => string | null;
 }) {
   const { t } = useTranslation();
   const farm = useFarm();
@@ -184,7 +184,7 @@ function Log<T extends CareTable>({ rows, filter, waiting, testId, icon, add, on
       <ul className="divide-y">
         {rows.slice(0, filter.size).map((r) => (
           <RecordRow key={r.id} testId={testId} icon={icon} incoming={false} row={{ ...r, is_corrected: r.is_corrected || r.cancelled ? 1 : 0 }}
-            title={title(r)} detail={[at?.(r), ...detail(r), r.correction_reason]} at={r.recorded_at!}
+            title={title(r)} detail={[...detail(r), r.correction_reason]} at={at?.(r)} day={day?.(r)}
             onEdit={farm.can('record.enter') && !r.cancelled && canCorrect(r) ? () => onEdit(r) : undefined} />
         ))}
       </ul>
@@ -258,13 +258,14 @@ function CleaningSheet({ houses, houseId, original, onClose }: SheetProps<'clean
   const [dilution, setDilution] = useState(original?.dilution ?? '');
   const [doneBy, setDoneBy] = useState(original?.done_by ?? farm.userId);
   const [remarks, setRemarks] = useState(original?.remarks ?? '');
+  const when = useDay(houses.find((h) => h.id === house)?.empty_day);
   const earlier = original ? [] : (cleaning.get(house)?.done ?? []);
   const disinfected = steps.includes('disinfected');
-  const valid = !!house && steps.length > 0 && (!disinfected || (!!product.trim() && !!dilution.trim()));
+  const valid = !!house && (!!original || when.valid) && steps.length > 0 && (!disinfected || (!!product.trim() && !!dilution.trim()));
   const helpers = people.filter((p) => p.role_code !== 'viewer' || p.user_id === doneBy);
   return (
     <CareSheet title={t('care.cleaning.record')} original={original} valid={valid} onClose={onClose}
-      save={(change) => recordCleaning(db, who, {
+      save={(change) => recordCleaning(db, { ...who, ...when.when }, {
         house_id: house, steps: CLEANING_STEPS.filter((s) => steps.includes(s)), done_by: doneBy, remarks: text(remarks),
         product: disinfected ? text(product) : undefined, dilution: disinfected ? text(dilution) : undefined,
       }, change)}>
@@ -290,6 +291,7 @@ function CleaningSheet({ houses, houseId, original, onClose }: SheetProps<'clean
       <Field label={t('care.cleaning.who')}>
         {(p) => <Select {...p} value={doneBy} onChange={(e) => setDoneBy(e.target.value)}>{helpers.map((x) => <option key={x.user_id} value={x.user_id}>{x.full_name}</option>)}</Select>}
       </Field>
+      {!original && <DayField value={when} />}
       <Field label={optional(t('care.cleaning.remarks'), t)}>{(p) => <Input {...p} maxLength={2000} value={remarks} onChange={(e) => setRemarks(e.target.value)} />}</Field>
     </CareSheet>
   );
@@ -340,10 +342,11 @@ function LitterSheet({ houses, houseId, original, onClose }: SheetProps<'litter_
   const [action, setAction] = useState(original?.action ?? '');
   const [material, setMaterial] = useState(original?.material ?? '');
   const [condition, setCondition] = useState(original?.condition ?? '');
-  const valid = !!house && !!action && (action !== 'checked' || !!condition);
+  const when = useDay();
+  const valid = !!house && (!!original || when.valid) && !!action && (action !== 'checked' || !!condition);
   return (
     <CareSheet title={t('care.litter.record')} original={original} valid={valid} onClose={onClose}
-      save={(change) => recordLitter(db, who, { house_id: house, action, material: action === 'checked' ? undefined : text(material), condition: condition || undefined }, change)}>
+      save={(change) => recordLitter(db, { ...who, ...when.when }, { house_id: house, action, material: action === 'checked' ? undefined : text(material), condition: condition || undefined }, change)}>
       <HouseField houses={houses} value={house} onChange={setHouse} fixed={!!original} />
       <Chips label={t('care.litter.action')} value={action} onChange={setAction}
         options={['checked', 'topped_up', 'added', 'changed'].map((v) => ({ value: v, label: t(`care.litter.actions.${v}`) }))} />
@@ -353,6 +356,7 @@ function LitterSheet({ houses, houseId, original, onClose }: SheetProps<'litter_
       <Chips label={action === 'checked' ? t('care.litter.condition') : optional(t('care.litter.condition'), t)} value={condition} onChange={setCondition}
         options={['dry', 'damp', 'wet'].map((v) => ({ value: v, label: t(`care.litter.conditions.${v}`) }))} />
       {condition === 'wet' && <p role="status" className="rounded-xl bg-warn-tint p-3 font-medium text-warn">{t('care.litter.wet')}</p>}
+      {!original && <DayField value={when} />}
     </CareSheet>
   );
 }

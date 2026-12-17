@@ -12,6 +12,7 @@ import { belowTarget, targetAt } from '@/domain/health';
 import { useFormat } from '@/lib/format';
 import { AmountInput, CountField, toNumber } from './recording';
 import { Button, Field, Input, Select, Sheet } from './ui';
+import { DayField, useDay } from './when';
 
 const digits = (text: string) => text.replace(/\D/g, '').slice(0, 6);
 export const isAmount = (n: number | undefined, max = 1_000_000) => n !== undefined && n > 0 && n <= max;
@@ -103,7 +104,6 @@ function DoseForm({ task, medicine, live, onClose }: { task: TaskView; medicine:
 export function WeighSheet({ batchId, houseId, taskId, onClose }: { batchId: string; houseId: string; taskId?: string; onClose: () => void }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const farm = useFarm();
   const who = useWho();
   const { db } = useSession();
   const { data: batches } = useBatches();
@@ -113,21 +113,22 @@ export function WeighSheet({ batchId, houseId, taskId, onClose }: { batchId: str
   const [birds, setBirds] = useState('20');
   const [average, setAverage] = useState('');
   const [uniformity, setUniformity] = useState('');
+  const when = useDay(houses.find((h) => h.id === houseId)?.placed_on);
   if (!batch) return null;
   const grams = toNumber(average);
   const even = toNumber(uniformity);
   const bad = { grams: grams !== undefined && !isAmount(grams, 9999), even: even !== undefined && !(even >= 0 && even <= 100) };
-  const valid = Number(birds) > 0 && isAmount(grams, 9999) && !bad.even;
-  const age = ageOf(batch.hatch_date!, farm.today).days;
+  const valid = Number(birds) > 0 && isAmount(grams, 9999) && !bad.even && when.valid;
+  const age = ageOf(batch.hatch_date!, when.day).days;
   const [from, to] = [targetAt(targets, 'weight_g_min', age), targetAt(targets, 'weight_g_max', age)];
-  const below = isAmount(grams) ? belowTarget(grams!, targets, batch.hatch_date!, farm.today) : null;
+  const below = isAmount(grams) ? belowTarget(grams!, targets, batch.hatch_date!, when.day) : null;
   return (
     <Sheet open onOpenChange={onClose} title={t('weights.weigh')}
       description={[houses.find((h) => h.id === houseId)?.name, batch.code, t('batches.daysOld', { count: age })].filter(Boolean).join(' · ')}>
       <form className="grid grid-cols-1 gap-4" onSubmit={async (e) => {
         e.preventDefault();
         if (!valid) return;
-        await recordWeight(db, who, { batch_id: batchId, house_id: houseId, birds_weighed: Number(birds), average_g: grams!, uniformity_pct: even }, taskId);
+        await recordWeight(db, { ...who, ...when.when }, { batch_id: batchId, house_id: houseId, birds_weighed: Number(birds), average_g: grams!, uniformity_pct: even }, taskId);
         toast.success(t('common.saved'));
         onClose();
       }}>
@@ -142,6 +143,7 @@ export function WeighSheet({ batchId, houseId, taskId, onClose }: { batchId: str
             {(p) => <AmountInput {...p} unit="%" className="h-12 text-base" value={uniformity} onChange={(e) => setUniformity(e.target.value)} />}
           </Field>
         </div>
+        <DayField value={when} />
         <Button type="submit" size="lg" variant="yolk" disabled={!valid}>{t('common.save')}</Button>
       </form>
     </Sheet>

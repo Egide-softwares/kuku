@@ -79,6 +79,7 @@ Guides: [training.md](docs/training.md) for each role and for the weeks beside t
 | High deaths in a day | over 0.5% of the birds, or over twice the 7-day average, and at least 3 | Settings (percentage), `src/domain/settings.ts` and the database trigger |
 | History on a phone | 14 days for closed batches, everything for open ones | `app.refresh_windows` |
 | Oldest record accepted without a flag | 7 days | `app.check_movement` |
+| Written down on a later day | today and the 7 days before it, but not before the birds came in. Counting stock or birds is always of now, and so are medicine deliveries | `app.day_of` and `src/components/when.tsx` |
 | Daily record is complete when | deaths are entered, even as zero. Feed, water and temperature are optional | `src/features/daily.tsx` |
 | Missing daily record | shown the next day on the home screen | `src/features/home.tsx` |
 | Same eggs counted twice | two people, same house, within 30 minutes | `app.check_egg_collection` |

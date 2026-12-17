@@ -5,10 +5,10 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
 end $$;
 create function pg_temp.day(p_batch uuid, p_house uuid, p_at timestamptz default now(), p_corrects uuid default null,
-  p_why text default null, p_by uuid default auth.uid(), p_id uuid default gen_random_uuid(), p_feed numeric default 100) returns uuid language plpgsql as $$
+  p_why text default null, p_by uuid default auth.uid(), p_id uuid default gen_random_uuid(), p_feed numeric default 100, p_day date default null) returns uuid language plpgsql as $$
 begin
   insert into public.daily_checks (id, farm_id, batch_id, house_id, check_date, deaths_entered, feed_kg, recorded_at, corrects_id, correction_reason, created_by)
-  values (p_id, '{{F1}}', p_batch, p_house, '2000-01-01', true, p_feed, p_at, p_corrects, p_why, p_by);
+  values (p_id, '{{F1}}', p_batch, p_house, p_day, true, p_feed, p_at, p_corrects, p_why, p_by);
   return p_id;
 end $$;
 create function pg_temp.eggs(p_batch uuid, p_house uuid, p_good int, p_broken int default 0, p_dirty int default 0, p_at timestamptz default now(),
@@ -36,7 +36,7 @@ grant execute on all functions in schema pg_temp to public;
 -- Daily record
 select pg_temp.act('{{W1}}');
 select lives_ok($$select pg_temp.day('{{B1}}', '{{H1}}', p_id => '{{D1}}')$$, 'worker records the day');
-select is((select check_date from daily_checks where id = '{{D1}}'), app.farm_date('{{F1}}'), 'the server sets the date, not the phone');
+select is((select check_date from daily_checks where id = '{{D1}}'), app.farm_date('{{F1}}'), 'without a day it is today, by the farm''s clock');
 select is((select count(*)::int from daily_checks where house_id <> '{{H1}}'), 0, 'worker sees only their house');
 select throws_ok($$select pg_temp.day('{{B2}}', '{{H2}}')$$, '42501', null, 'not in another house');
 select throws_ok($$select pg_temp.day('{{B1}}', '{{H1}}', p_by => '{{M}}')$$, '42501', null, 'not in another name');
@@ -120,6 +120,45 @@ select ok(app.may_add_photo('{{F1}}/{{H3}}/{{AT3}}.jpg'), 'a waiting photo still
 select pg_temp.act('{{WX}}');
 select is((select count(*)::int from daily_checks) + (select count(*)::int from egg_collections) + (select count(*)::int from tasks)
   + (select count(*)::int from attachments) + (select count(*)::int from egg_movements), 0, 'a removed worker reads nothing');
+
+-- Written down later than it happened. The batches came in 4 days ago.
+select pg_temp.act('{{W1}}');
+create function pg_temp.ago(p int) returns date language sql as $$ select app.farm_date('{{F1}}') - p $$;
+create function pg_temp.noon(p int) returns timestamptz language sql as $$ select (pg_temp.ago(p) + time '12:00') at time zone 'Africa/Kigali' $$;
+create function pg_temp.late_eggs(p int, p_id uuid default gen_random_uuid()) returns void language sql as $$
+  insert into egg_collections (id, farm_id, batch_id, house_id, collected_at, good, recorded_at) values (p_id, '{{F1}}', '{{B1}}', '{{H1}}', pg_temp.noon(p), 50, now()) $$;
+create function pg_temp.late_birds(p int, p_type text, p_id uuid default gen_random_uuid()) returns void language sql as $$
+  insert into bird_movements (id, farm_id, batch_id, house_id, type, quantity, reason, recorded_at, event_at) values (p_id, '{{F1}}', '{{B1}}', '{{H1}}', p_type, 1, 'x', now(), pg_temp.noon(p)) $$;
+select lives_ok($$select pg_temp.day('{{B1}}', '{{H1}}', p_day => pg_temp.ago(3), p_id => '{{L1}}')$$, 'a worker writes down a day they missed');
+select is((select check_date from daily_checks where id = '{{L1}}'), pg_temp.ago(3), 'it stays on that day');
+select is((select review_flags from daily_checks where id = '{{L1}}') && array['possible_duplicate'], false, 'and is no duplicate of another day');
+select lives_ok($$select pg_temp.day('{{B1}}', '{{H1}}', p_corrects => '{{L1}}', p_why => 'Wrong', p_id => '{{L2}}')$$, 'the worker corrects it on the day it was written');
+select is((select check_date from daily_checks where id = '{{L2}}'), pg_temp.ago(3), 'the correction keeps the day');
+select throws_ok($$select pg_temp.day('{{B1}}', '{{H1}}', p_day => pg_temp.ago(-1))$$, 'PF027', null, 'no day that is still to come');
+select throws_ok($$select pg_temp.day('{{B1}}', '{{H1}}', p_day => pg_temp.ago(8))$$, 'PF027', null, 'not more than 7 days back');
+select throws_ok($$select pg_temp.day('{{B1}}', '{{H1}}', p_day => pg_temp.ago(6))$$, 'PF028', null, 'not before the birds came in');
+select lives_ok($$select pg_temp.late_eggs(3, '{{L3}}')$$, 'eggs of an earlier day');
+select throws_ok($$select pg_temp.late_eggs(6)$$, 'PF028', null, 'but not before the hens came in');
+select throws_ok($$select pg_temp.late_eggs(9)$$, 'PF027', null, 'or longer ago than a week');
+select lives_ok($$select pg_temp.late_birds(3, 'died', '{{L4}}')$$, 'deaths of an earlier day');
+select is((select event_at from bird_movements where id = '{{L4}}'), pg_temp.noon(3), 'count on that day');
+select lives_ok($$insert into bird_movements (id, farm_id, batch_id, house_id, type, quantity, recorded_at, event_at, corrects_id, correction_reason)
+  values ('{{L10}}', '{{F1}}', '{{B1}}', '{{H1}}', 'died', 2, now(), now(), '{{L4}}', 'Wrong')$$, 'the worker corrects deaths written down today');
+select is((select event_at from bird_movements where id = '{{L10}}'), pg_temp.noon(3), 'and they stay on their day');
+select throws_ok($$select pg_temp.late_birds(8, 'died')$$, 'PF027', null, 'not from more than a week ago');
+select pg_temp.act('{{M}}');
+select is((select moved_on from egg_movements where id = '{{L3}}'), pg_temp.ago(3), 'the eggs reach the store on the day they were collected');
+select lives_ok($$select pg_temp.late_birds(3, 'adjusted_up', '{{L5}}')$$, 'a count of the birds');
+select is((select app.farm_date(farm_id, event_at) from bird_movements where id = '{{L5}}'), pg_temp.ago(0), 'is always of now');
+insert into egg_movements (id, farm_id, type, quantity, destination, moved_on, recorded_at) values ('{{L6}}', '{{F1}}', 'out', 30, 'sold', pg_temp.ago(2), now());
+select is((select moved_on from egg_movements where id = '{{L6}}'), pg_temp.ago(2), 'eggs sold two days ago');
+insert into egg_movements (id, farm_id, type, quantity, destination, moved_on, recorded_at, corrects_id, correction_reason) values ('{{L7}}', '{{F1}}', 'out', 20, 'sold', pg_temp.ago(0), now(), '{{L6}}', 'Wrong');
+select is((select moved_on from egg_movements where id = '{{L7}}'), pg_temp.ago(2), 'a correction stays on that day');
+select throws_ok($$insert into egg_movements (id, farm_id, type, quantity, destination, moved_on, recorded_at) values (gen_random_uuid(), '{{F1}}', 'out', 1, 'sold', pg_temp.ago(8), now())$$, 'PF027', null, 'within a week as well');
+insert into weight_samples (id, farm_id, batch_id, house_id, birds_weighed, average_g, sample_date, recorded_at) values ('{{L8}}', '{{F1}}', '{{B1}}', '{{H1}}', 20, 1700, pg_temp.ago(2), now());
+select is((select sample_date from weight_samples where id = '{{L8}}'), pg_temp.ago(2), 'birds weighed two days ago');
+insert into litter_records (id, farm_id, house_id, action, condition, done_on, recorded_at) values ('{{L9}}', '{{F1}}', '{{H1}}', 'checked', 'dry', pg_temp.ago(2), now());
+select is((select done_on from litter_records where id = '{{L9}}'), pg_temp.ago(2), 'litter checked two days ago');
 
 set local role service_role;
 select throws_ok($$delete from egg_collections$$, '42501', null, 'the service role deletes nothing');

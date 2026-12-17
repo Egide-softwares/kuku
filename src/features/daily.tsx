@@ -7,6 +7,7 @@ import { Back } from '@/components/back';
 import { readFlags } from '@/components/movement-list';
 import { AmountInput, CAUSES, Chips, CountField, Photos, SaveBar, SavedScreen, toNumber, useHighDeaths, usePhotoDrafts } from '@/components/recording';
 import { Badge, Button, Card, Field, Input, Page, Select, Sheet, Textarea } from '@/components/ui';
+import { DayField, useDay, When, type Day } from '@/components/when';
 import { correctDay, recordDay } from '@/data/actions';
 import { useCanCorrect, useFarm } from '@/data/farm';
 import { useFeedTypes, useLastFeed } from '@/data/feed';
@@ -26,18 +27,23 @@ const measured = (text: string, min = 0, max = 100_000) => {
 export function DailyRecord() {
   const { t } = useTranslation();
   const { houseId = '' } = useParams();
-  const farm = useFarm();
   const { data: houses, isLoading } = useHouses();
-  const { data: checks, isLoading: checking } = useChecks({ houseId, from: farm.today });
   const house = houses.find((h) => h.id === houseId);
+  const when = useDay(house?.placed_on);
+  const { day, past } = when;
+  const format = useFormat();
+  const { data: checks, isLoading: checking } = useChecks({ houseId, from: day, to: day });
   const [saved, setSaved] = useState<{ died: number; culled: number; high: boolean } | null>(null);
-  const deaths = useHighDeaths(house);
+  const deaths = useHighDeaths(house, day);
+  // Once shown, the form stays while another day is looked up, with everything typed so far.
+  const [opened, setOpened] = useState(false);
+  if (!opened && !isLoading && !checking) setOpened(true);
 
-  if (isLoading || checking) return null;
+  if (isLoading) return null;
   if (!house?.batch_id) return <Page title={t('daily.title')} back={<Back to="/record" />}><p className="text-soft">{t('record.noBatch')}</p></Page>;
   if (saved) {
     return (
-      <SavedScreen high={saved.high ? { deaths: deaths.today, house: house.name! } : undefined}
+      <SavedScreen high={saved.high ? { deaths: deaths.today, house: house.name!, day } : undefined}
         text={t('daily.savedText', { house: house.name, died: saved.died, culled: saved.culled })}>
         <Button variant="outline" size="lg" onClick={() => setSaved(null)}>{t('daily.view')}</Button>
       </SavedScreen>
@@ -47,16 +53,17 @@ export function DailyRecord() {
     <Page
       back={<Back to="/" />}
       title={t('daily.title')}
-      subtitle={<span className="num">{house.name} · {house.batch_code} · {t('batches.weeks', { count: ageOf(house.hatch_date!, farm.today).weeks })} · {t('record.nowAlive', { count: house.live })}</span>}
+      subtitle={<span className="num">{house.name} · {house.batch_code} · {t('batches.weeks', { count: ageOf(house.hatch_date!, day).weeks })} · {t('record.nowAlive', { count: house.live })}</span>}
     >
-      {checks.length
-        ? <Card className="max-w-2xl"><h2 className="mb-3 text-lg font-bold">{t('daily.doneToday')}</h2><CheckList checks={checks} /></Card>
-        : <DailyForm house={house} already={deaths.today} onSaved={(s) => setSaved({ ...s, high: deaths.wouldBeHigh(s.died) })} />}
+      <div className="max-w-xl"><DayField value={when} /></div>
+      {checks.length > 0 && when.valid
+        ? <Card className="max-w-2xl"><h2 className="mb-3 text-lg font-bold">{past ? t('daily.doneOn', { date: format.shortDate(day) }) : t('daily.doneToday')}</h2><CheckList checks={checks} /></Card>
+        : opened && <DailyForm house={house} when={when} waiting={checking} already={deaths.today} onSaved={(s) => setSaved({ ...s, high: deaths.wouldBeHigh(s.died) })} />}
     </Page>
   );
 }
 
-function DailyForm({ house, already, onSaved }: { house: HouseView; already: number; onSaved: (s: { died: number; culled: number }) => void }) {
+function DailyForm({ house, when, waiting, already, onSaved }: { house: HouseView; when: Day; waiting: boolean; already: number; onSaved: (s: { died: number; culled: number }) => void }) {
   const { t } = useTranslation();
   const farm = useFarm();
   const { db } = useSession();
@@ -76,16 +83,16 @@ function DailyForm({ house, already, onSaved }: { house: HouseView; already: num
   const bad = { feed: !measured(feed), water: !measured(water), temp: !measured(temp, 0, 60) };
   const kg = toNumber(feed);
   const noType = !!kg && choice.missing;
-  const target = feedTarget(targets, house.hatch_date!, farm.today, house.live);
-  const little = !!kg && !!target && farm.today > (house.placed_on ?? '') && isLittleFeed(kg, target.least, farm.settings.low_feed_pct);
-  const ready = died !== '' && !bad.feed && !bad.water && !bad.temp && !noType;
+  const target = feedTarget(targets, house.hatch_date!, when.day, house.live);
+  const little = !!kg && !!target && when.day > (house.placed_on ?? '') && isLittleFeed(kg, target.least, farm.settings.low_feed_pct);
+  const ready = when.valid && !waiting && died !== '' && !bad.feed && !bad.water && !bad.temp && !noType;
 
   async function save() {
     if (!ready || busy) return;
     setBusy(true);
     try {
       await photos.keep();
-      await recordDay(db, { farmId: farm.id, userId: farm.userId, today: farm.today }, {
+      await recordDay(db, { farmId: farm.id, userId: farm.userId, ...when.when }, {
         batch_id: house.batch_id!, house_id: house.id, died: Number(died), culled: Number(culled || 0), cause: lost ? cause || undefined : undefined,
         feed_kg: kg, feed_type_id: kg ? choice.id : undefined, water_l: toNumber(water), temp_c: toNumber(temp), remarks: remarks.trim() || undefined,
         photos: photos.ids,
@@ -101,11 +108,11 @@ function DailyForm({ house, already, onSaved }: { house: HouseView; already: num
   return (
     <form className="grid max-w-4xl grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <Card className="grid grid-cols-1 content-start gap-4">
-        <Field label={t('daily.died')} hint={already > 0 ? t('daily.already', { count: already }) : undefined}>
+        <Field label={t('daily.died')} hint={already > 0 ? t(when.past ? 'daily.alreadyOn' : 'daily.already', { count: already, date: format.shortDate(when.day) }) : undefined}>
           {({ id }) => (
             <div className="grid gap-2">
               <CountField id={id} value={died} onChange={setDied} label={t('daily.died')} />
-              <Button variant={died === '0' ? 'primary' : 'outline'} aria-pressed={died === '0'} onClick={() => setDied('0')}>{t(already ? 'daily.noMore' : 'daily.none')}</Button>
+              <Button variant={died === '0' ? 'primary' : 'outline'} aria-pressed={died === '0'} onClick={() => setDied('0')}>{t(already ? 'daily.noMore' : when.past ? 'daily.noneOn' : 'daily.none')}</Button>
             </div>
           )}
         </Field>
@@ -128,7 +135,7 @@ function DailyForm({ house, already, onSaved }: { house: HouseView; already: num
         </Field>
         {photos.picker}
       </Card>
-      <SaveBar className="lg:col-span-2" busy={busy || photos.busy} disabled={!ready}>{t(ready ? 'daily.save' : died === '' ? 'daily.enterDeaths' : noType ? 'feed.choose' : 'daily.checkNumbers')}</SaveBar>
+      <SaveBar className="lg:col-span-2" busy={busy || photos.busy} disabled={!ready}>{t(ready ? 'daily.save' : died === '' ? 'daily.enterDeaths' : noType ? 'feed.choose' : 'daily.checkNumbers')}{ready && when.past && ` · ${format.shortDate(when.day)}`}</SaveBar>
     </form>
   );
 }
@@ -196,7 +203,7 @@ export function CheckList({ checks, showDay, showHouse }: { checks: CheckView[];
                 ].filter(Boolean).join(' · ') || t('daily.notMeasured')}
               </p>
               {c.remarks && <p className="mt-1 break-words">{c.remarks}</p>}
-              <p className="text-sm text-soft"><span className="num">{format.time(c.recorded_at!)}</span>{c.person && ` · ${c.person}`}</p>
+              <p className="text-sm text-soft"><When day={c.check_date} recordedAt={c.recorded_at!} />{c.person && ` · ${c.person}`}</p>
               <Photos linkedId={c.id} />
             </div>
             {canCorrect(c) && (

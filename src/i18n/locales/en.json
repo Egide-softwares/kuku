@@ -286,7 +286,13 @@
     "highText": "{{count}} deaths in {{house}} today. Isolate sick birds, check water and ventilation, and tell your manager now.",
     "call": "Call the manager",
     "noBatch": "No batch is in this house.",
-    "delete": "Delete last digit"
+    "delete": "Delete last digit",
+    "day": "When was this?",
+    "otherDay": "Another day",
+    "date": "Date",
+    "dayWrong": "Choose a day from {{date}} up to today.",
+    "highTitleOn": "Unusually many deaths on {{date}}",
+    "highTextOn": "{{count}} deaths in {{house}} on {{date}}. Isolate sick birds, check water and ventilation, and tell your manager now."
   },
   "movement": {
     "corrected": "Corrected",
@@ -312,7 +318,8 @@
       "low_feed": "Little feed",
       "wet_litter": "Wet litter",
       "poultry_contact": "Contact with other poultry"
-    }
+    },
+    "entered": "entered {{when}}"
   },
   "recording": {
     "less": "One less: {{what}}",
@@ -352,7 +359,11 @@
     "losses": "{{died}} died, {{culled}} culled",
     "correct": "Correct daily record",
     "correctText": "The first version stays in the history. Correct deaths under Birds.",
-    "feedType": "Which feed?"
+    "feedType": "Which feed?",
+    "doneOn": "Recorded for {{date}}",
+    "noneOn": "No deaths that day",
+    "alreadyOn_one": "{{count}} death is already recorded for {{date}}. Enter only new ones.",
+    "alreadyOn_other": "{{count}} deaths are already recorded for {{date}}. Enter only new ones."
   },
   "eggs": {
     "collect": "Collect eggs",
@@ -376,8 +387,8 @@
     "save_other": "Save {{count}} eggs",
     "savedText_one": "{{count}} egg from {{house}}. {{today}} today.",
     "savedText_other": "{{count}} eggs from {{house}}. {{today}} today.",
-    "moreThanBirds": "That is more eggs today than the {{count}} birds counted here. It will be saved and flagged.",
-    "more": "Time, sizes and weight",
+    "moreThanBirds": "That is more eggs in one day than the {{count}} birds counted here. It will be saved and flagged.",
+    "more": "Day, time, sizes and weight",
     "time": "Collected at",
     "timeLater": "This time is still to come.",
     "weight": "Average egg weight",
@@ -427,7 +438,11 @@
     "holdText": "{{medicine}} was given. Eggs are on hold through {{date}} and are not for eating or selling.",
     "heldHas_one": "{{count}} egg is on hold.",
     "heldHas_other": "{{count}} eggs are on hold.",
-    "heldBadge": "Eggs on hold through {{date}}"
+    "heldBadge": "Eggs on hold through {{date}}",
+    "soFarOn_one": "{{count}} egg on {{date}}",
+    "soFarOn_other": "{{count}} eggs on {{date}}",
+    "savedOn_one": "{{count}} egg from {{house}}. {{today}} on {{date}}.",
+    "savedOn_other": "{{count}} eggs from {{house}}. {{today}} on {{date}}."
   },
   "tasks": {
     "title": "Tasks for today",
@@ -607,7 +622,9 @@
     "PF023": "The new advice does not give a shorter period.",
     "PF024": "Some earlier doses are not confirmed yet.",
     "PF025": "This house was not cleaned since the last batch. Finish its checklist first.",
-    "PF026": "Choose a period of at most 400 days."
+    "PF026": "Choose a period of at most 400 days.",
+    "PF027": "This day is still to come, or more than 7 days ago.",
+    "PF028": "The batch was not in this house yet on that day."
   },
   "plans": {
     "title": "Plans",
@@ -1496,7 +1513,9 @@
       "weight_g_min": "weight from g",
       "window_days": "days late allowed",
       "window_end": "not later than",
-      "withdrawal_consultation_id": "advice for the shorter waiting time"
+      "withdrawal_consultation_id": "advice for the shorter waiting time",
+      "moved_on": "day",
+      "done_on": "day"
     },
     "values": {
       "none": "none",

@@ -9,12 +9,13 @@ import { ClosedRecords, FilterBy, ListEnd, ListFilters, useListFilter, type Peri
 import { CorrectSheet, RecordRow } from '@/components/record-row';
 import { AmountInput, CountField, DESTINATIONS, SaveBar, SavedScreen, toNumber } from '@/components/recording';
 import { Button, Card, Empty, Field, Input, Page, Segmented, Sheet } from '@/components/ui';
+import { DayField, useDay } from '@/components/when';
 import { correctEggMovement, correctEggs, moveEggs, recordEggs } from '@/data/actions';
 import { useCanCorrect, useFarm } from '@/data/farm';
 import { useWithdrawals } from '@/data/health';
 import { eggsIn, useCollections, useEggMovements, useEggStore, useHouses, type CollectionView, type EggMovementView, type HouseView } from '@/data/queries';
 import { useSession } from '@/data/session';
-import { minutesSince } from '@/domain/dates';
+import { addDays, dayStart, isToCome, momentOn, NOON } from '@/domain/dates';
 import { brokenPercent, toTrays, TRAY } from '@/domain/eggs';
 import { isCounted, needsApproval } from '@/domain/stock';
 import { useFormat } from '@/lib/format';
@@ -59,9 +60,11 @@ export function CollectEggs() {
   const { db } = useSession();
   const trays = useTrays();
   const { data: houses, isLoading } = useHouses();
-  const { data: today } = useCollections({ houseId, from: farm.today });
-  const held = useWithdrawals();
   const house = houses.find((h) => h.id === houseId);
+  const when = useDay(house?.placed_on);
+  const { day, past } = when;
+  const { data: sameDay } = useCollections({ houseId, from: day, until: dayStart(addDays(day, 1), farm.time_zone) });
+  const held = useWithdrawals(day);
   const [full, setFull] = useState('');
   const [single, setSingle] = useState('');
   const [broken, setBroken] = useState('');
@@ -70,32 +73,34 @@ export function CollectEggs() {
   const [weight, setWeight] = useState('');
   const [time, setTime] = useState('');
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState<number | null>(null);
+  const [saved, setSaved] = useState<{ count: number; day: string; all: number } | null>(null);
 
   if (isLoading) return null;
   if (!house?.batch_id) return <Page title={t('eggs.collect')} back={<Back to="/record" />}><p className="text-soft">{t('record.noBatch')}</p></Page>;
 
-  const already = today.filter((e) => !e.is_corrected).reduce((n, e) => n + eggsIn(e), 0);
+  const already = sameDay.filter((e) => !e.is_corrected).reduce((n, e) => n + eggsIn(e), 0);
   const good = sum(full, single);
   const total = good + Number(broken || 0) + Number(dirty || 0);
   const graded = Object.values(sizes).reduce((n, v) => n + Number(v || 0), 0);
   const grams = toNumber(weight);
   const badWeight = grams !== undefined && !(grams > 0 && grams < 200);
-  const minutesAgo = time ? minutesSince(time, farm.time_zone) : 0;
-  const ready = total > 0 && graded <= total && !badWeight && minutesAgo >= 0;
+  const at = time || past ? momentOn(day, time || NOON, farm.time_zone) : undefined;
+  const tooLate = !!at && isToCome(at);
+  const ready = total > 0 && graded <= total && !badWeight && when.valid && !tooLate;
 
   async function save() {
     if (!ready || busy || !house?.batch_id) return;
     setBusy(true);
     try {
-      await recordEggs(db, { farmId: farm.id, userId: farm.userId, today: farm.today }, {
+      await recordEggs(db, { farmId: farm.id, userId: farm.userId, today: day, at }, {
         batch_id: house.batch_id, house_id: house.id, good, broken: Number(broken || 0), dirty: Number(dirty || 0),
         sizes: Object.fromEntries(Object.entries(sizes).filter(([, v]) => Number(v) > 0).map(([k, v]) => [k, Number(v)])),
-        sample_weight_g: grams, minutesAgo,
+        sample_weight_g: grams,
       });
-      setSaved(total);
+      setSaved({ count: total, day, all: already + total });
       for (const clear of [setFull, setSingle, setBroken, setDirty, setWeight, setTime]) clear('');
       setSizes({});
+      when.today();
     } catch {
       toast.error(t('recording.notSaved'));
     }
@@ -112,7 +117,7 @@ export function CollectEggs() {
 
   if (saved !== null) {
     return (
-      <SavedScreen notice={keepApart} text={t('eggs.savedText', { count: saved, house: house.name, today: format.number(already) })}>
+      <SavedScreen notice={keepApart} text={t(saved.day < farm.today ? 'eggs.savedOn' : 'eggs.savedText', { count: saved.count, house: house.name, today: format.number(saved.all), date: format.shortDate(saved.day) })}>
         <Button variant="outline" size="lg" onClick={() => setSaved(null)}>{t('record.another')}</Button>
       </SavedScreen>
     );
@@ -120,7 +125,7 @@ export function CollectEggs() {
 
   return (
     <Page back={<Back to="/" />} title={t('eggs.collect')}
-      subtitle={<span className="num">{house.name} · {house.batch_code} · {t('eggs.todaySoFar', { count: already })}</span>}>
+      subtitle={<span className="num">{house.name} · {house.batch_code} · {t(past ? 'eggs.soFarOn' : 'eggs.todaySoFar', { count: already, date: format.shortDate(day) })}</span>}>
       {keepApart}
       <form className="grid max-w-4xl grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
@@ -136,13 +141,14 @@ export function CollectEggs() {
         </div>
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           {already + total > house.live && total > 0 && <p className="rounded-xl bg-warn-tint p-3 font-medium text-warn">{t('eggs.moreThanBirds', { count: house.live })}</p>}
-          <details className="group rounded-2xl border bg-card">
+          <details open className="group rounded-2xl border bg-card">
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-4 font-semibold sm:px-5">
               <span>{t('eggs.more')} <span className="font-normal text-soft">({t('common.optional')})</span></span>
               <ChevronRight className="size-5 text-soft transition group-open:rotate-90" aria-hidden />
             </summary>
             <div className="grid grid-cols-2 gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
-              <Field label={t('eggs.time')} error={minutesAgo < 0 ? t('eggs.timeLater') : undefined}>
+              <div className="col-span-2"><DayField value={when} /></div>
+              <Field label={t('eggs.time')} error={tooLate ? t('eggs.timeLater') : undefined}>
                 {(p) => <Input {...p} type="time" value={time} onChange={(e) => setTime(e.target.value)} />}
               </Field>
               <Field label={t('eggs.weight')} error={badWeight ? t('recording.badNumber') : undefined}>
@@ -157,7 +163,7 @@ export function CollectEggs() {
             </div>
           </details>
         </div>
-        <SaveBar className="lg:col-span-2" busy={busy} disabled={!ready}>{total ? t('eggs.save', { count: total }) : t('eggs.enter')}</SaveBar>
+        <SaveBar className="lg:col-span-2" busy={busy} disabled={!ready}>{total ? t('eggs.save', { count: total }) : t('eggs.enter')}{total > 0 && past && ` · ${format.shortDate(day)}`}</SaveBar>
       </form>
     </Page>
   );
@@ -267,17 +273,18 @@ function MoveSheet({ move, available, onClose }: { move: Move; available: number
   const [single, setSingle] = useState('');
   const [destination, setDestination] = useState('sold');
   const [reason, setReason] = useState('');
+  const when = useDay();
   const quantity = sum(full, single);
   const entered = full !== '' || single !== '';
   const difference = quantity - available;
   const waits = move === 'count' && entered && !farm.can('approval.decide') && needsApproval(Math.abs(difference), available, farm.settings.stock_adjust_eggs, farm.settings);
-  const valid = move === 'count' ? entered && difference !== 0 && reason.trim().length > 0 : quantity > 0;
+  const valid = move === 'count' ? entered && difference !== 0 && reason.trim().length > 0 : quantity > 0 && when.valid;
   return (
     <Sheet open onOpenChange={onClose} title={t(`eggs.do.${move}`)} description={t(move === 'discarded' ? 'eggs.heldHas' : 'eggs.storeHas', { count: available, eggs: format.number(available), trays: trays(available) })}>
       <form className="grid grid-cols-1 gap-4" onSubmit={async (e) => {
         e.preventDefault();
         if (!valid) return;
-        await moveEggs(db, { farmId: farm.id, userId: farm.userId, today: farm.today }, move === 'count'
+        await moveEggs(db, { farmId: farm.id, userId: farm.userId, today: move === 'count' ? farm.today : when.day }, move === 'count'
           ? { type: difference > 0 ? 'adjusted_up' : 'adjusted_down', quantity: Math.abs(difference), reason: reason.trim(), waits }
           : { type: move, quantity, destination: move === 'out' ? destination : undefined, reason: reason.trim() || undefined });
         toast.success(t(waits ? 'stock.sent' : 'common.saved'));
@@ -295,6 +302,7 @@ function MoveSheet({ move, available, onClose }: { move: Move; available: number
           <Segmented label={t('record.destination')} value={destination} onChange={setDestination}
             options={DESTINATIONS.map((d) => ({ value: d, label: t(`record.destinations.${d}`) }))} />
         )}
+        {move !== 'count' && <DayField value={when} />}
         <Field label={move === 'count' ? t('eggs.whyDifferent') : `${t('eggs.note')} (${t('common.optional')})`}>
           {(p) => <Input {...p} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />}
         </Field>
@@ -330,7 +338,7 @@ function StoreHistory() {
           <RecordRow key={m.id} testId="egg-movement" row={m} icon={STORE_ICONS[m.type ?? ''] ?? Scale} incoming={m.type === 'in' || m.type === 'adjusted_up'}
             title={<>{t(`eggs.moves.${m.type}`)} <span className="num">{format.number(m.quantity ?? 0)}</span></>}
             detail={[m.batch_code, m.destination && t(`record.destinations.${m.destination}`, { defaultValue: m.destination }), m.reason, m.correction_reason]}
-            at={m.recorded_at!}
+            day={m.moved_on}
             // Eggs that came in are corrected where they were collected.
             onEdit={m.type !== 'in' && m.approval_status !== 'rejected' && farm.can('stock.adjust') && canCorrect(m) ? () => setEditing(m) : undefined} />
         ))}

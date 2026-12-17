@@ -3,8 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 /** Columns the server sets. Sending them would be refused or ignored, so they are left out. */
 const SERVER_COLUMNS = new Set(['created_at', 'received_at', 'review_flags', 'is_recent', 'is_active', 'hold_status',
-  'document_status', 'version', 'sample_date', 'egg_withdrawal_end', 'meat_withdrawal_end', 'is_moved',
-  'approval_status', 'move_date', 'acted_by', 'cleaned_on', 'empty_since', 'last_batch_id']);
+  'document_status', 'version', 'egg_withdrawal_end', 'meat_withdrawal_end', 'is_moved',
+  'approval_status', 'acted_by', 'empty_since', 'last_batch_id']);
 /** Only in treatments: the server picks the longer of the label and the vet. Other tables do send these. */
 const TREATMENT_DAYS = new Set(['egg_withdrawal_days', 'meat_withdrawal_days']);
 const JSON_COLUMNS = new Set(['settings', 'payload', 'size_grades', 'recipients', 'checklist', 'house_ids']);

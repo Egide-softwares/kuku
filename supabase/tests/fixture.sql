@@ -61,34 +61,34 @@ insert into public.batch_placements (id, farm_id, batch_id, house_id, start_date
   ('{{POLD}}', '{{F1}}', '{{BOLD}}', '{{H1}}', current_date - 500, current_date - 40, '{{O}}');
 -- A house is cleaned before the next batch comes in. Each cleaning is the whole checklist.
 insert into public.cleaning_records (id, farm_id, house_id, cleaned_on, checklist, product, dilution, done_by, recorded_at, created_by) values
-  ('{{CLOLD}}', '{{F1}}', '{{H1}}', current_date, app.cleaning_steps(), 'Virkon', '1:100', '{{W1}}', now() - interval '39 days', '{{W1}}');
+  ('{{CLOLD}}', '{{F1}}', '{{H1}}', current_date - 39, app.cleaning_steps(), 'Virkon', '1:100', '{{W1}}', now() - interval '39 days', '{{W1}}');
 insert into public.batch_placements (id, farm_id, batch_id, house_id, start_date, end_date, created_by) values
   ('{{P0A}}',  '{{F1}}', '{{B0}}',   '{{H1}}', current_date - 39, current_date - 5, '{{O}}'),
   ('{{P0B}}',  '{{F1}}', '{{B0}}',   '{{H2}}', current_date - 39, current_date - 5, '{{O}}');
 insert into public.bird_movements (id, farm_id, batch_id, house_id, to_house_id, type, quantity, recorded_at, event_at, created_by) values
-  (gen_random_uuid(), '{{F1}}', '{{BOLD}}', '{{H1}}', null, 'placed', 900, now() - interval '500 days', now(), '{{O}}');
+  (gen_random_uuid(), '{{F1}}', '{{BOLD}}', '{{H1}}', null, 'placed', 900, now() - interval '500 days', now() - interval '500 days', '{{O}}');
 update public.batches set status = 'closed', closed_date = current_date - 40 where id = '{{BOLD}}';
 insert into public.bird_movements (id, farm_id, batch_id, house_id, to_house_id, type, quantity, recorded_at, event_at, created_by) values
-  (gen_random_uuid(), '{{F1}}', '{{B0}}', '{{H1}}', null, 'placed', 900, now() - interval '39 days', now(), '{{O}}'),
-  ('{{MTRANSFER}}', '{{F1}}', '{{B0}}', '{{H1}}', '{{H2}}', 'transfer', 100, now() - interval '20 days', now(), '{{O}}');
+  (gen_random_uuid(), '{{F1}}', '{{B0}}', '{{H1}}', null, 'placed', 900, now() - interval '39 days', now() - interval '39 days', '{{O}}'),
+  ('{{MTRANSFER}}', '{{F1}}', '{{B0}}', '{{H1}}', '{{H2}}', 'transfer', 100, now() - interval '20 days', now() - interval '20 days', '{{O}}');
 update public.batches set status = 'closed', closed_date = current_date - 5 where id = '{{B0}}';
 
 insert into public.cleaning_records (id, farm_id, house_id, cleaned_on, checklist, product, dilution, done_by, recorded_at, created_by) values
-  ('{{CL1}}', '{{F1}}', '{{H1}}', current_date, app.cleaning_steps(), 'Virkon', '1:100', '{{W1}}', now() - interval '4 days', '{{W1}}'),
-  ('{{CL2}}', '{{F1}}', '{{H2}}', current_date, app.cleaning_steps(), 'Virkon', '1:100', '{{W2}}', now() - interval '4 days', '{{W2}}');
+  ('{{CL1}}', '{{F1}}', '{{H1}}', current_date - 4, app.cleaning_steps(), 'Virkon', '1:100', '{{W1}}', now() - interval '4 days', '{{W1}}'),
+  ('{{CL2}}', '{{F1}}', '{{H2}}', current_date - 4, app.cleaning_steps(), 'Virkon', '1:100', '{{W2}}', now() - interval '4 days', '{{W2}}');
 insert into public.batch_placements (id, farm_id, batch_id, house_id, start_date, created_by) values
   ('{{P1}}', '{{F1}}', '{{B1}}', '{{H1}}', current_date - 4, '{{O}}'),
   ('{{P2}}', '{{F1}}', '{{B2}}', '{{H2}}', current_date - 4, '{{O}}'),
   ('{{P3}}', '{{F1}}', '{{B3}}', '{{H3}}', current_date - 60, '{{O}}'),
   ('{{P9}}', '{{F2}}', '{{B9}}', '{{H9}}', current_date - 60, '{{O2}}');
 insert into public.bird_movements (id, farm_id, batch_id, house_id, type, quantity, recorded_at, event_at, corrects_id, correction_reason, created_by) values
-  (gen_random_uuid(), '{{F1}}', '{{B1}}', '{{H1}}', 'placed', 1000, now() - interval '4 days', now(), null, null, '{{O}}'),
-  (gen_random_uuid(), '{{F1}}', '{{B2}}', '{{H2}}', 'placed', 800, now() - interval '4 days', now(), null, null, '{{O}}'),
-  (gen_random_uuid(), '{{F1}}', '{{B3}}', '{{H3}}', 'placed', 300, now() - interval '60 days', now(), null, null, '{{O}}'),
-  (gen_random_uuid(), '{{F2}}', '{{B9}}', '{{H9}}', 'placed', 500, now() - interval '60 days', now(), null, null, '{{O2}}'),
-  ('{{MW2}}', '{{F1}}', '{{B2}}', '{{H2}}', 'died', 5, now() - interval '3 days', now(), null, null, '{{W2}}');
+  (gen_random_uuid(), '{{F1}}', '{{B1}}', '{{H1}}', 'placed', 1000, now() - interval '4 days', now() - interval '4 days', null, null, '{{O}}'),
+  (gen_random_uuid(), '{{F1}}', '{{B2}}', '{{H2}}', 'placed', 800, now() - interval '4 days', now() - interval '4 days', null, null, '{{O}}'),
+  (gen_random_uuid(), '{{F1}}', '{{B3}}', '{{H3}}', 'placed', 300, now() - interval '60 days', now() - interval '60 days', null, null, '{{O}}'),
+  (gen_random_uuid(), '{{F2}}', '{{B9}}', '{{H9}}', 'placed', 500, now() - interval '60 days', now() - interval '60 days', null, null, '{{O2}}'),
+  ('{{MW2}}', '{{F1}}', '{{B2}}', '{{H2}}', 'died', 5, now() - interval '3 days', now() - interval '3 days', null, null, '{{W2}}');
 insert into public.bird_movements (id, farm_id, batch_id, house_id, type, quantity, recorded_at, event_at, corrects_id, correction_reason, created_by) values
-  ('{{MFIX}}', '{{F1}}', '{{B2}}', '{{H2}}', 'died', 4, now() - interval '2 days', now(), '{{MW2}}', 'Counted twice', '{{M}}');
+  ('{{MFIX}}', '{{F1}}', '{{B2}}', '{{H2}}', 'died', 4, now() - interval '2 days', now() - interval '2 days', '{{MW2}}', 'Counted twice', '{{M}}');
 
 insert into public.approvals (id, farm_id, action_type, target_table, target_id, reason, requested_by) values
   ('{{AP0}}', '{{F1}}', 'batch.close', 'batches', '{{B3}}', 'Fixture request', '{{M}}');
@@ -97,11 +97,11 @@ insert into public.sync_rejections (id, farm_id, user_id, table_name, record_id,
   ('{{RX}}', '{{F1}}', '{{WX}}', 'bird_movements', gen_random_uuid(), '{}', 'Fixture');
 -- Daily work: one record too old for a worker's phone, yesterday in each house, and another farm.
 insert into public.daily_checks (id, farm_id, batch_id, house_id, check_date, deaths_entered, feed_kg, recorded_at, created_by) values
-  ('{{COLD}}', '{{F1}}', '{{BOLD}}', '{{H1}}', current_date, true, 90, now() - interval '60 days', '{{W1}}'),
-  ('{{C1}}',   '{{F1}}', '{{B1}}',   '{{H1}}', current_date, true, 110, now() - interval '1 day', '{{W1}}'),
-  ('{{C2}}',   '{{F1}}', '{{B2}}',   '{{H2}}', current_date, true, 80, now() - interval '1 day', '{{W2}}'),
-  ('{{C3}}',   '{{F1}}', '{{B3}}',   '{{H3}}', current_date, true, 30, now() - interval '1 day', '{{W2}}'),
-  ('{{C9}}',   '{{F2}}', '{{B9}}',   '{{H9}}', current_date, true, 50, now() - interval '1 day', '{{O2}}');
+  ('{{COLD}}', '{{F1}}', '{{BOLD}}', '{{H1}}', app.farm_date('{{F1}}', now() - interval '60 days'), true, 90, now() - interval '60 days', '{{W1}}'),
+  ('{{C1}}',   '{{F1}}', '{{B1}}',   '{{H1}}', app.farm_date('{{F1}}', now() - interval '1 days'), true, 110, now() - interval '1 day', '{{W1}}'),
+  ('{{C2}}',   '{{F1}}', '{{B2}}',   '{{H2}}', app.farm_date('{{F1}}', now() - interval '1 days'), true, 80, now() - interval '1 day', '{{W2}}'),
+  ('{{C3}}',   '{{F1}}', '{{B3}}',   '{{H3}}', app.farm_date('{{F1}}', now() - interval '1 days'), true, 30, now() - interval '1 day', '{{W2}}'),
+  ('{{C9}}',   '{{F2}}', '{{B9}}',   '{{H9}}', app.farm_date('{{F1}}', now() - interval '1 days'), true, 50, now() - interval '1 day', '{{O2}}');
 insert into public.egg_collections (id, farm_id, batch_id, house_id, collected_at, good, broken, dirty, recorded_at, created_by) values
   ('{{EOLD}}', '{{F1}}', '{{BOLD}}', '{{H1}}', now() - interval '60 days', 0, 10, 0, now() - interval '60 days', '{{W1}}'),
   ('{{E1}}',   '{{F1}}', '{{B1}}',   '{{H1}}', now() - interval '1 day', 600, 5, 10, now() - interval '1 day', '{{W1}}'),

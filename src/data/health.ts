@@ -168,9 +168,10 @@ export interface Withdrawal {
   eggs: string | null;
   meat: string | null;
 }
-/** Batches whose eggs or meat may not be used today, with the last day of each. */
-export function useWithdrawals() {
+/** Batches whose eggs or meat may not be used on a day, with the last day of each. */
+export function useWithdrawals(on?: string) {
   const farm = useFarm();
+  const day = on ?? farm.today;
   const { data } = useQuery<{ batch_id: string; medicine: string; start: string; eggs: string; meat: string; egg_days: number; meat_days: number }>(
     `SELECT t.batch_id, m.name AS medicine, t.start_date AS start, t.egg_withdrawal_end AS eggs, t.meat_withdrawal_end AS meat,
             t.egg_withdrawal_days AS egg_days, t.meat_withdrawal_days AS meat_days
@@ -184,9 +185,9 @@ export function useWithdrawals() {
   const held = new Map<string, Withdrawal>();
   for (const row of data) {
     const start = row.start.length > 10 ? farmDate(row.start, farm.time_zone) : row.start;
-    if (start > farm.today) continue;
-    const eggs = row.egg_days > 0 && row.eggs >= farm.today ? row.eggs : null;
-    const meat = row.meat_days > 0 && row.meat && row.meat >= farm.today ? row.meat : null;
+    if (start > day) continue;
+    const eggs = row.egg_days > 0 && row.eggs >= day ? row.eggs : null;
+    const meat = row.meat_days > 0 && row.meat && row.meat >= day ? row.meat : null;
     if (!eggs && !meat) continue;
     const other = held.get(row.batch_id);
     const later = (a: string | null | undefined, b: string | null) => (!a ? b : !b ? a : a > b ? a : b);

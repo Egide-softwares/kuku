@@ -7,7 +7,10 @@ import type { CheckRow, CollectionRow, EggMovementRow, MovementRow } from './sch
 export interface Who {
   farmId: string;
   userId: string;
+  /** The farm day the record is about. */
   today: string;
+  /** The moment it is about, when that is not now. */
+  at?: string;
 }
 
 export type Writer = Pick<Transaction, 'execute'>;
@@ -45,7 +48,7 @@ export interface NewMovement {
 
 function addMovement(tx: Writer, who: Who, m: NewMovement) {
   const now = new Date().toISOString();
-  return insert(tx, 'bird_movements', who, { ...m, recorded_at: now, event_at: now });
+  return insert(tx, 'bird_movements', who, { ...m, recorded_at: now, event_at: who.at ?? now });
 }
 
 export const recordMovement = (db: CommonPowerSyncDatabase, who: Who, m: NewMovement) => addMovement(db, who, m);
@@ -143,22 +146,20 @@ export interface EggInput {
   dirty: number;
   sizes?: Record<string, number>;
   sample_weight_g?: number;
-  /** How long before now the eggs were collected. */
-  minutesAgo?: number;
 }
 
 export function recordEggs(db: CommonPowerSyncDatabase, who: Who, e: EggInput) {
-  const now = Date.now();
+  const now = new Date().toISOString();
   return insert(db, 'egg_collections', who, {
     batch_id: e.batch_id,
     house_id: e.house_id,
-    collected_at: new Date(now - (e.minutesAgo ?? 0) * 60_000).toISOString(),
+    collected_at: who.at ?? now,
     good: e.good,
     broken: e.broken,
     dirty: e.dirty,
     size_grades: e.sizes && Object.keys(e.sizes).length ? JSON.stringify(e.sizes) : undefined,
     sample_weight_g: e.sample_weight_g,
-    recorded_at: new Date(now).toISOString(),
+    recorded_at: now,
   });
 }
 
@@ -193,7 +194,7 @@ export const moveEggs = (
   m: { type: 'out' | 'broken' | 'adjusted_up' | 'adjusted_down' | 'discarded'; quantity: number; destination?: string; reason?: string; waits?: boolean },
 ) => {
   const { waits, ...values } = m;
-  return insert(db, 'egg_movements', who, { ...values, approval_status: waits ? 'pending' : 'none', recorded_at: new Date().toISOString() });
+  return insert(db, 'egg_movements', who, { ...values, approval_status: waits ? 'pending' : 'none', moved_on: who.today, recorded_at: new Date().toISOString() });
 };
 
 export const correctEggMovement = (
@@ -207,6 +208,7 @@ export const correctEggMovement = (
     quantity: change.quantity,
     destination: original.destination,
     reason: original.reason,
+    moved_on: original.moved_on,
     approval_status: change.waits ? 'pending' : 'none',
     recorded_at: new Date().toISOString(),
     corrects_id: original.id,

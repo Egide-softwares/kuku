@@ -2,7 +2,7 @@ import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { CLEANING_STEPS, cleaningState, mustClean } from '@/domain/cleaning';
 import { alertText } from '@/domain/alert-text';
-import { addDays, ageOf, dayStart, farmDate, minutesSince, utcShift } from '@/domain/dates';
+import { addDays, ageOf, dayStart, farmDate, momentOn, clockOf, utcShift } from '@/domain/dates';
 import { belowTarget, targetAt, withdrawalEnd } from '@/domain/health';
 import { brokenPercent, layingPercent, toTrays } from '@/domain/eggs';
 import { daysOfFeed, feedTarget, isLittleFeed } from '@/domain/feed';
@@ -96,9 +96,9 @@ describe('eggs', () => {
     expect(brokenPercent(0, 0)).toBeNull();
   });
   it('reads a clock time by the farm, not the phone', () => {
-    const now = new Date('2026-12-16T15:29:00Z'); // 17:29 in Kigali
-    expect(minutesSince('09:30', 'Africa/Kigali', now)).toBe(479);
-    expect(minutesSince('23:59', 'Africa/Kigali', now)).toBeLessThan(0);
+    expect(momentOn('2026-12-14', '09:30', 'Africa/Kigali')).toBe('2026-12-14T07:30:00.000Z');
+    expect(momentOn('2026-12-14', '00:30', 'Africa/Kigali')).toBe('2026-12-13T22:30:00.000Z');
+    expect(clockOf('2026-12-13T22:30:00.000Z', 'Africa/Kigali')).toBe('00:30');
   });
 });
 

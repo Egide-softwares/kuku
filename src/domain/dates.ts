@@ -34,12 +34,20 @@ export function ageOf(hatchDate: string, today: string) {
   return { days, weeks: Math.floor(days / 7) };
 }
 
-/** Minutes from a clock time today to now, by the farm's clock. Negative when that time is still to come. */
-export function minutesSince(clock: string, timeZone: string, now = new Date()): number {
-  const text = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
-  const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-  return minutes(text) - minutes(clock);
+/** The moment a clock on the farm shows this time on this day. */
+export function momentOn(date: string, clock: string, timeZone: string): string {
+  const asUtc = Date.parse(`${date}T${clock}:00Z`);
+  return new Date(asUtc - parseInt(utcShift(timeZone, new Date(asUtc)), 10) * 60_000).toISOString();
 }
+
+/** The time on the farm's clock, as "09:30". */
+export const clockOf = (at: string, timeZone: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(at));
+
+export const isToCome = (at: string) => Date.parse(at) > Date.now();
+
+/** Stands in for the time of something that is written down on a later day, when nobody gave one. */
+export const NOON = '12:00';
 
 /** The farm's distance from UTC now, the way SQLite wants it: '+120 minutes'. */
 export function utcShift(timeZone: string, now = new Date()): string {

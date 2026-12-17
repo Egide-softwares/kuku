@@ -64,7 +64,7 @@ begin
     values (gen_random_uuid(), v_farm, v_batch[i], v_house[i], current_date - v_stay[i], v_owner);
     insert into public.bird_movements (id, farm_id, batch_id, house_id, type, quantity, recorded_at, received_at, event_at, created_by)
     values (gen_random_uuid(), v_farm, v_batch[i], v_house[i], 'placed', v_count[i],
-            now() - make_interval(days => v_stay[i]), now() - make_interval(days => v_stay[i]), now(), v_owner);
+            now() - make_interval(days => v_stay[i]), now() - make_interval(days => v_stay[i]), now() - make_interval(days => v_stay[i]), v_owner);
     -- A quiet, repeatable pattern of losses, with one bad day in House 3.
     for v_day in reverse v_stay[i] - 1..1 loop
       if (v_day * 7 + i * 3) % 5 < 2 or (i = 3 and v_day = 3) then
@@ -73,7 +73,8 @@ begin
                 case when i = 3 and v_day = 3 then 7 else 1 + (v_day + i) % 2 end,
                 (array['Unknown', 'Weak bird', 'Injury', 'Heat'])[1 + v_day % 4],
                 date_trunc('day', now()) - make_interval(days => v_day) + interval '5 hours',
-                date_trunc('day', now()) - make_interval(days => v_day) + interval '5 hours 10 minutes', now(), v_worker[i]);
+                date_trunc('day', now()) - make_interval(days => v_day) + interval '5 hours 10 minutes',
+                date_trunc('day', now()) - make_interval(days => v_day) + interval '5 hours', v_worker[i]);
       end if;
     end loop;
   end loop;
@@ -152,12 +153,12 @@ begin
   insert into public.batch_placements (id, farm_id, batch_id, house_id, start_date, end_date, created_by)
   values (gen_random_uuid(), v_farm, v_batch, v_house, current_date - 120, current_date - 6, v_manager);
   insert into public.bird_movements (id, farm_id, batch_id, house_id, type, quantity, cause, recorded_at, received_at, event_at, created_by) values
-    (gen_random_uuid(), v_farm, v_batch, v_house, 'placed', 300, null, now() - interval '120 days', now() - interval '120 days', now(), v_manager),
-    (gen_random_uuid(), v_farm, v_batch, v_house, 'removed', 300, 'sold', now() - interval '6 days', now() - interval '6 days', now(), v_manager);
+    (gen_random_uuid(), v_farm, v_batch, v_house, 'placed', 300, null, now() - interval '120 days', now() - interval '120 days', now() - interval '120 days', v_manager),
+    (gen_random_uuid(), v_farm, v_batch, v_house, 'removed', 300, 'sold', now() - interval '6 days', now() - interval '6 days', now() - interval '6 days', v_manager);
   update public.batches set status = 'closed', closed_date = current_date - 6 where id = v_batch;
 
   insert into public.cleaning_records (id, farm_id, house_id, cleaned_on, checklist, done_by, recorded_at, created_by)
-  values (gen_random_uuid(), v_farm, v_house, current_date, '["litter_out", "washed", "water_lines"]',
+  values (gen_random_uuid(), v_farm, v_house, current_date - 4, '["litter_out", "washed", "water_lines"]',
           (select id from auth.users where email = 'grace@farm.test'), now() - interval '4 days', v_manager);
   insert into public.manure_records (id, farm_id, house_id, removed_on, quantity, unit, storage, destination, recorded_at, created_by)
   select gen_random_uuid(), v_farm, h.id, current_date - x.ago, x.n, 'bags', x.storage, x.destination, now() - make_interval(days => x.ago), v_manager

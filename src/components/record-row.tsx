@@ -2,25 +2,26 @@ import { CloudUpload, Flag, Pencil, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { readFlags } from './movement-list';
+import { When } from './when';
 import { toNumber } from './recording';
 import { Badge, Button, Field, Input, Sheet } from './ui';
 
 /** One line of a history: what happened, when, by whom, and whether it was corrected, flagged or still waits to sync. */
-export function RecordRow({ row, icon: Icon, incoming, title, detail, at, onEdit, testId }: {
-  row: { approval_status?: string | null; is_corrected: number; corrects_id: string | null; received_at: string | null; review_flags: string | null; person: string | null };
+export function RecordRow({ row, icon: Icon, incoming, title, detail, at, day, onEdit, testId }: {
+  row: { approval_status?: string | null; is_corrected: number; corrects_id: string | null; received_at: string | null; recorded_at: string | null; review_flags: string | null; person: string | null };
   icon: LucideIcon;
   incoming: boolean;
   title: ReactNode;
   detail: (string | number | false | null | undefined)[];
-  at: string;
+  /** When it happened. Only `day` when no time is known. Without either, it is when it was written down. */
+  at?: string | null;
+  day?: string | null;
   onEdit?: () => void;
   testId: string;
 }) {
   const { t } = useTranslation();
-  const format = useFormat();
   return (
     <li data-testid={testId} className={cn('flex gap-3 py-3 first:pt-0 last:pb-0', (!!row.is_corrected || row.approval_status === 'rejected') && 'opacity-60')}>
       <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', incoming ? 'bg-brand-tint text-brand' : 'bg-sunken text-soft')}><Icon className="size-5" aria-hidden /></span>
@@ -34,7 +35,7 @@ export function RecordRow({ row, icon: Icon, incoming, title, detail, at, onEdit
           {readFlags(row.review_flags).map((f) => <Badge key={f} tone="danger"><Flag aria-hidden />{t(`movement.flags.${f}`)}</Badge>)}
         </p>
         <p className="text-sm break-words text-soft">{detail.filter(Boolean).join(' · ')}</p>
-        <p className="text-sm text-soft">{format.day(at)}, <span className="num">{format.time(at)}</span>{row.person && ` · ${row.person}`}</p>
+        <p className="text-sm text-soft"><When day={day} at={at} recordedAt={row.recorded_at!} />{row.person && ` · ${row.person}`}</p>
       </div>
       {onEdit && <Button variant="ghost" size="icon" className="text-soft" aria-label={t('movement.correct')} onClick={onEdit}><Pencil /></Button>}
     </li>

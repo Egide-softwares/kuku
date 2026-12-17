@@ -8,6 +8,7 @@ import { usePhoto } from '@/data/photos';
 import { useDailyDeaths, usePhotosOf, type HouseView } from '@/data/queries';
 import type { AttachmentRow } from '@/data/schema';
 import { isHighDeaths } from '@/domain/settings';
+import { useFormat } from '@/lib/format';
 import { dropPhoto, savePhoto, shrink } from '@/lib/photos';
 import { cn } from '@/lib/utils';
 import { Button, Card, Input } from './ui';
@@ -71,9 +72,11 @@ export function AmountInput({ unit, className, ...props }: ComponentProps<'input
 }
 
 /** Whether this many more deaths would pass the farm's warning level. */
-export function useHighDeaths(house: HouseView | undefined) {
+export function useHighDeaths(house: HouseView | undefined, day?: string) {
   const farm = useFarm();
-  const days = useDailyDeaths(8, { houseId: house?.id, batchId: house?.batch_id ?? undefined });
+  // Always enough days for the earliest day a record can be about.
+  const all = useDailyDeaths(15, { houseId: house?.id, batchId: house?.batch_id ?? undefined });
+  const days = day ? all.filter((d) => d.date <= day).slice(-8) : all.slice(-8);
   const today = days.at(-1)!.value;
   return {
     today,
@@ -89,15 +92,17 @@ export function useHighDeaths(house: HouseView | undefined) {
 }
 
 /** What the person sees after saving: it is safe on this device, and what to do if many birds died. */
-export function SavedScreen({ text, high, notice, children }: { text: ReactNode; high?: { deaths: number; house: string }; notice?: ReactNode; children: ReactNode }) {
+export function SavedScreen({ text, high, notice, children }: { text: ReactNode; high?: { deaths: number; house: string; day: string }; notice?: ReactNode; children: ReactNode }) {
   const { t } = useTranslation();
   const farm = useFarm();
+  const format = useFormat();
+  const past = !!high && high.day < farm.today;
   return (
     <div className="mx-auto grid w-full max-w-lg grid-cols-1 gap-5 px-4 py-8 sm:py-14">
       {high && (
         <section role="alert" className="grid gap-3 rounded-3xl bg-danger-tint p-5 text-danger">
-          <h2 className="flex items-center gap-2 text-xl font-bold"><TriangleAlert className="size-6" aria-hidden />{t('record.highTitle')}</h2>
-          <p>{t('record.highText', { count: high.deaths, house: high.house })}</p>
+          <h2 className="flex items-center gap-2 text-xl font-bold"><TriangleAlert className="size-6" aria-hidden />{past ? t('record.highTitleOn', { date: format.shortDate(high.day) }) : t('record.highTitle')}</h2>
+          <p>{t(past ? 'record.highTextOn' : 'record.highText', { count: high.deaths, house: high.house, date: format.shortDate(high.day) })}</p>
           {farm.settings.alert_phone && (
             <a href={`tel:${farm.settings.alert_phone}`} className="inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-danger text-lg font-bold text-card">
               <Phone className="size-5" aria-hidden />{t('record.call')}

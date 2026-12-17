@@ -286,7 +286,13 @@
     "highText": "{{count}} mortes dans {{house}} aujourd'hui. Isolez les poules malades, vérifiez l'eau et l'aération, et prévenez votre responsable maintenant.",
     "call": "Appeler le responsable",
     "noBatch": "Aucune bande n'est dans ce bâtiment.",
-    "delete": "Effacer le dernier chiffre"
+    "delete": "Effacer le dernier chiffre",
+    "day": "C'était quand ?",
+    "otherDay": "Autre jour",
+    "date": "Date",
+    "dayWrong": "Choisissez un jour entre le {{date}} et aujourd'hui.",
+    "highTitleOn": "Mortalité inhabituelle le {{date}}",
+    "highTextOn": "{{count}} mortes dans {{house}} le {{date}}. Isolez les poules malades, vérifiez l'eau et l'aération, et prévenez votre responsable maintenant."
   },
   "movement": {
     "corrected": "Corrigé",
@@ -312,7 +318,8 @@
       "low_feed": "Peu d'aliment",
       "wet_litter": "Litière mouillée",
       "poultry_contact": "Contact avec d'autres volailles"
-    }
+    },
+    "entered": "saisi : {{when}}"
   },
   "recording": {
     "less": "Un de moins : {{what}}",
@@ -352,7 +359,11 @@
     "losses": "{{died}} mortes, {{culled}} réformées",
     "correct": "Corriger la fiche du jour",
     "correctText": "La première version reste dans l'historique. Corrigez les mortes sous Poules.",
-    "feedType": "Quel aliment ?"
+    "feedType": "Quel aliment ?",
+    "doneOn": "Remplie pour le {{date}}",
+    "noneOn": "Aucune morte ce jour-là",
+    "alreadyOn_one": "{{count}} morte est déjà notée pour le {{date}}. N'entrez que les nouvelles.",
+    "alreadyOn_other": "{{count}} mortes sont déjà notées pour le {{date}}. N'entrez que les nouvelles."
   },
   "eggs": {
     "collect": "Ramasser les œufs",
@@ -376,8 +387,8 @@
     "save_other": "Enregistrer {{count}} œufs",
     "savedText_one": "{{count}} œuf de {{house}}. {{today}} aujourd'hui.",
     "savedText_other": "{{count}} œufs de {{house}}. {{today}} aujourd'hui.",
-    "moreThanBirds": "Cela fait plus d'œufs aujourd'hui que les {{count}} poules comptées ici. Ce sera enregistré et signalé.",
-    "more": "Heure, calibres et poids",
+    "moreThanBirds": "Cela fait plus d'œufs en un jour que les {{count}} poules comptées ici. Ce sera enregistré et signalé.",
+    "more": "Jour, heure, calibres et poids",
     "time": "Ramassés à",
     "timeLater": "Cette heure n'est pas encore passée.",
     "weight": "Poids moyen d'un œuf",
@@ -427,7 +438,11 @@
     "holdText": "{{medicine}} a été donné. Les œufs sont mis de côté jusqu'au {{date}} inclus. Ils ne doivent être ni mangés ni vendus.",
     "heldHas_one": "{{count}} œuf est mis de côté.",
     "heldHas_other": "{{count}} œufs sont mis de côté.",
-    "heldBadge": "Œufs mis de côté jusqu'au {{date}} inclus"
+    "heldBadge": "Œufs mis de côté jusqu'au {{date}} inclus",
+    "soFarOn_one": "{{count}} œuf le {{date}}",
+    "soFarOn_other": "{{count}} œufs le {{date}}",
+    "savedOn_one": "{{count}} œuf de {{house}}. {{today}} le {{date}}.",
+    "savedOn_other": "{{count}} œufs de {{house}}. {{today}} le {{date}}."
   },
   "tasks": {
     "title": "Tâches du jour",
@@ -607,7 +622,9 @@
     "PF023": "Le nouvel avis ne donne pas un délai plus court.",
     "PF024": "Certaines doses précédentes ne sont pas encore confirmées.",
     "PF025": "Ce bâtiment n'a pas été nettoyé depuis la dernière bande. Terminez d'abord sa liste de nettoyage.",
-    "PF026": "Choisissez une période de 400 jours au maximum."
+    "PF026": "Choisissez une période de 400 jours au maximum.",
+    "PF027": "Ce jour n'est pas encore passé, ou date de plus de 7 jours.",
+    "PF028": "La bande n'était pas encore dans ce bâtiment ce jour-là."
   },
   "plans": {
     "title": "Programmes",
@@ -1496,7 +1513,9 @@
       "weight_g_min": "poids min g",
       "window_days": "jours de retard permis",
       "window_end": "au plus tard le",
-      "withdrawal_consultation_id": "avis pour le délai raccourci"
+      "withdrawal_consultation_id": "avis pour le délai raccourci",
+      "moved_on": "jour",
+      "done_on": "jour"
     },
     "values": {
       "none": "aucune",

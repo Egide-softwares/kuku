@@ -170,6 +170,7 @@ const egg_movements = new Table(
     batch_id: column.text,
     destination: column.text,
     hold_status: column.text,
+    moved_on: column.text,
     approval_status: column.text,
     reason: column.text,
     review_flags: column.text,
@@ -552,6 +553,7 @@ const litter_records = new Table({
   action: column.text,
   material: column.text,
   condition: column.text,
+  done_on: column.text,
   ...careEvent,
 }, { indexes: { newest: ['farm_id', 'recorded_at'], corrects: ['corrects_id'] } });
 

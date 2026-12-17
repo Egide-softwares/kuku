@@ -31,10 +31,10 @@ insert into public.egg_collections (id, farm_id, batch_id, house_id, collected_a
 select gen_random_uuid(), '{{F1}}', batch_id, house_id, at + h * interval '1 hour', case h when 2 then 520 else 260 end + n % 30, n % 6, n % 4, at + h * interval '1 hour', at + h * interval '1 hour', recent, '{{W1}}'
 from y_day, unnest(array[2, 7]) h where n > 20;
 -- What the server books for each record, and the manager's own entries.
-insert into public.egg_movements (id, farm_id, type, quantity, batch_id, recorded_at, received_at, created_by)
-select e.id, e.farm_id, 'in', e.good + e.dirty, e.batch_id, e.collected_at, e.collected_at, e.created_by from public.egg_collections e join y_batch b on b.id = e.batch_id;
-insert into public.egg_movements (id, farm_id, type, quantity, destination, recorded_at, received_at, created_by)
-select gen_random_uuid(), '{{F1}}', 'out', sum(quantity), 'sold', max(m.recorded_at) + interval '2 hours', max(m.recorded_at) + interval '2 hours', '{{M}}'
+insert into public.egg_movements (id, farm_id, type, quantity, batch_id, moved_on, recorded_at, received_at, created_by)
+select e.id, e.farm_id, 'in', e.good + e.dirty, e.batch_id, app.farm_date(e.farm_id, e.collected_at), e.collected_at, e.collected_at, e.created_by from public.egg_collections e join y_batch b on b.id = e.batch_id;
+insert into public.egg_movements (id, farm_id, type, quantity, destination, moved_on, recorded_at, received_at, created_by)
+select gen_random_uuid(), '{{F1}}', 'out', sum(quantity), 'sold', max(m.moved_on), max(m.recorded_at) + interval '2 hours', max(m.recorded_at) + interval '2 hours', '{{M}}'
 from public.egg_movements m join y_batch b on b.id = m.batch_id where m.type = 'in' group by date_trunc('week', m.recorded_at);
 insert into public.feed_movements (id, farm_id, feed_type_id, type, kg, batch_id, house_id, move_date, recorded_at, received_at, created_by)
 select c.id, c.farm_id, c.feed_type_id, 'used', c.feed_kg, c.batch_id, c.house_id, c.check_date, c.recorded_at, c.recorded_at, c.created_by from public.daily_checks c join y_batch b on b.id = c.batch_id;
@@ -43,8 +43,8 @@ select gen_random_uuid(), '{{F1}}', '{{FT1}}', 'received', ceil(sum(kg) / 50) * 
 from public.feed_movements m join y_batch b on b.id = m.batch_id where m.type = 'used' group by date_trunc('week', move_date);
 insert into public.manure_records (id, farm_id, house_id, removed_on, quantity, unit, destination, recorded_at, received_at, is_recent, created_by)
 select gen_random_uuid(), '{{F1}}', house_id, day, 10 + n % 9, 'bags', 'own_crops', at, at, recent, '{{W1}}' from y_day where n % 7 = 3;
-insert into public.litter_records (id, farm_id, house_id, action, material, condition, recorded_at, received_at, is_recent, created_by)
-select gen_random_uuid(), '{{F1}}', house_id, case when n % 2 = 0 then 'checked' else 'topped_up' end, 'Wood shavings', 'dry', at, at, recent, '{{W1}}' from y_day where n % 9 = 4;
+insert into public.litter_records (id, farm_id, house_id, action, material, condition, done_on, recorded_at, received_at, is_recent, created_by)
+select gen_random_uuid(), '{{F1}}', house_id, case when n % 2 = 0 then 'checked' else 'topped_up' end, 'Wood shavings', 'dry', day, at, at, recent, '{{W1}}' from y_day where n % 9 = 4;
 insert into public.cleaning_records (id, farm_id, house_id, cleaned_on, checklist, product, dilution, done_by, recorded_at, received_at, is_recent, created_by)
 select gen_random_uuid(), '{{F1}}', house_id, last_day + 3, app.cleaning_steps(), 'Virkon', '1:100', '{{W1}}', last_day + 3 + time '09:00', last_day + 3 + time '09:00', last_day > current_date - 14, '{{W1}}' from y_batch where closed and last_day + 3 <= current_date;
 insert into public.visitors (id, farm_id, name, purpose, recent_poultry_contact, entered_at, recorded_at, received_at, is_recent, created_by)

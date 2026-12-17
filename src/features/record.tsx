@@ -7,6 +7,7 @@ import { HouseCard } from '@/components/house-card';
 import { NumberPad } from '@/components/number-pad';
 import { CAUSES, Chips, DESTINATIONS, SaveBar, SavedScreen, useHighDeaths } from '@/components/recording';
 import { Button, Empty, Field, Input, Page, Segmented } from '@/components/ui';
+import { DayField, useDay } from '@/components/when';
 import { recordMovement } from '@/data/actions';
 import { useFarm } from '@/data/farm';
 import { useHouses } from '@/data/queries';
@@ -49,7 +50,8 @@ export function Record() {
   const { db } = useSession();
   const { data: houses, isLoading } = useHouses();
   const house = houses.find((h) => h.id === houseId);
-  const deaths = useHighDeaths(house);
+  const when = useDay(house?.placed_on);
+  const deaths = useHighDeaths(house, when.day);
   const types: MovementType[] = farm.can('house.manage') ? ['died', 'culled', 'removed', 'adjusted_down', 'adjusted_up'] : ['died', 'culled'];
   const asked = params.get('type') as MovementType;
   const [type, setType] = useState<MovementType>(types.includes(asked) ? asked : 'died');
@@ -57,7 +59,7 @@ export function Record() {
   const [cause, setCause] = useState('');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState<{ type: MovementType; quantity: number; high: boolean } | null>(null);
+  const [saved, setSaved] = useState<{ type: MovementType; quantity: number; high: boolean; deaths: number; day: string } | null>(null);
 
   if (isLoading) return null;
   if (!house?.batch_id) return <Page title={t('record.title')} back={<Back to="/record" />}><p className="text-soft">{t('record.noBatch')}</p></Page>;
@@ -67,19 +69,21 @@ export function Record() {
   const overCapacity = type === 'adjusted_up' && house.live + quantity > house.capacity!;
   const after = house.live + (type === 'adjusted_up' ? quantity : -quantity);
   const options = type === 'removed' ? DESTINATIONS : CAUSES;
-  const ready = quantity > 0 && (!adjusting || reason.trim().length > 0);
+  const day = adjusting ? farm.today : when.day; // what was counted is there now
+  const ready = quantity > 0 && (adjusting || when.valid) && (!adjusting || reason.trim().length > 0);
 
   async function save() {
     if (!ready || busy || !house?.batch_id) return;
     setBusy(true);
     const high = type === 'died' && deaths.wouldBeHigh(quantity);
-    await recordMovement(db, { farmId: farm.id, userId: farm.userId, today: farm.today }, {
+    await recordMovement(db, { farmId: farm.id, userId: farm.userId, ...(adjusting ? { today: farm.today } : when.when) }, {
       batch_id: house.batch_id, house_id: house.id, type, quantity,
       cause: adjusting ? undefined : cause || undefined,
       reason: adjusting ? reason.trim() : undefined,
     });
     setBusy(false);
-    setSaved({ type, quantity, high });
+    setSaved({ type, quantity, high, deaths: deaths.today + quantity, day });
+    when.today();
     setValue('');
     setCause('');
     setReason('');
@@ -87,7 +91,7 @@ export function Record() {
 
   if (saved) {
     return (
-      <SavedScreen high={saved.high ? { deaths: deaths.today, house: house.name! } : undefined}
+      <SavedScreen high={saved.high ? { deaths: saved.deaths, house: house.name!, day: saved.day } : undefined}
         text={t('record.savedText', { what: `${t(`record.${saved.type}`)} ${saved.quantity}`, house: house.name, live: format.number(house.live) })}>
         <Button variant="outline" size="lg" onClick={() => setSaved(null)}>{t('record.another')}</Button>
       </SavedScreen>
@@ -119,13 +123,13 @@ export function Record() {
             <p className="text-sm text-shell-soft lg:mt-2">{quantity ? t('record.after', { count: after }) : t('record.enter')}</p>
           </div>
           {after < 0 && <p className="rounded-xl bg-warn-tint p-3 font-medium text-warn">{t('record.exceeds', { count: house.live })}</p>}
-          <div className={cn(!adjusting && 'hidden lg:block')}>{extra}</div>
+          <div className={cn('grid grid-cols-1 gap-5', !adjusting && 'hidden lg:grid')}>{extra}{!adjusting && <DayField value={when} />}</div>
         </div>
         <div className="grid min-w-0 grid-cols-1 content-start gap-3 md:gap-5">
           <NumberPad value={value} onChange={setValue} />
           {/* Optional, so on small phones the keypad comes first. */}
-          {!adjusting && <div className="lg:hidden">{extra}</div>}
-          <SaveBar busy={busy} disabled={!ready}>{quantity ? t('record.save', { count: quantity }) : t('record.enter')}</SaveBar>
+          {!adjusting && <div className="grid grid-cols-1 gap-4 lg:hidden">{extra}<DayField value={when} /></div>}
+          <SaveBar busy={busy} disabled={!ready}>{quantity ? t('record.save', { count: quantity }) : t('record.enter')}{quantity > 0 && day < farm.today && ` · ${format.shortDate(day)}`}</SaveBar>
         </div>
       </form>
     </Page>

@@ -286,7 +286,13 @@
     "highText": "Uyu munsi hapfuye inkoko {{count}} mu kiraro {{house}}. Shyira izirwaye ukwazo, reba amazi n'umwuka, kandi uhite ubwira umuyobozi wawe.",
     "call": "Hamagara umuyobozi",
     "noBatch": "Nta cyiciro kiri muri iki kiraro.",
-    "delete": "Siba umubare wa nyuma"
+    "delete": "Siba umubare wa nyuma",
+    "day": "Byabaye ryari?",
+    "otherDay": "Undi munsi",
+    "date": "Itariki",
+    "dayWrong": "Hitamo umunsi uhereye ku ya {{date}} kugeza uyu munsi.",
+    "highTitleOn": "Ku ya {{date}} hapfuye inkoko nyinshi bidasanzwe",
+    "highTextOn": "Ku ya {{date}} hapfuye inkoko {{count}} mu kiraro {{house}}. Shyira izirwaye ukwazo, reba amazi n'umwuka, kandi uhite ubwira umuyobozi wawe."
   },
   "movement": {
     "corrected": "Byakosowe",
@@ -312,7 +318,8 @@
       "low_feed": "Ibiryo bike",
       "wet_litter": "Isaso itose",
       "poultry_contact": "Yegereye izindi nkoko"
-    }
+    },
+    "entered": "byanditswe: {{when}}"
   },
   "recording": {
     "less": "Gabanyaho rimwe: {{what}}",
@@ -352,7 +359,11 @@
     "losses": "Izapfuye {{died}}, izakuwemo {{culled}}",
     "correct": "Kosora ifishi y'umunsi",
     "correctText": "Iya mbere iguma mu mateka. Izapfuye zikosorerwa ahanditse Inkoko.",
-    "feedType": "Ni ibihe biryo?"
+    "feedType": "Ni ibihe biryo?",
+    "doneOn": "Yujujwe ku munsi wo ku ya {{date}}",
+    "noneOn": "Nta yapfuye uwo munsi",
+    "alreadyOn_one": "Ku ya {{date}} hamaze kwandikwa inkoko {{count}} yapfuye. Andika inshya gusa.",
+    "alreadyOn_other": "Ku ya {{date}} hamaze kwandikwa inkoko {{count}} zapfuye. Andika inshya gusa."
   },
   "eggs": {
     "collect": "Toragura amagi",
@@ -376,8 +387,8 @@
     "save_other": "Bika amagi {{count}}",
     "savedText_one": "Igi {{count}} rivuye mu kiraro {{house}}. Uyu munsi yose ni {{today}}.",
     "savedText_other": "Amagi {{count}} avuye mu kiraro {{house}}. Uyu munsi yose ni {{today}}.",
-    "moreThanBirds": "Amagi y'uyu munsi aruta inkoko {{count}} zibaruwe hano. Birabikwa kandi bishyirweho ikimenyetso cyo kugenzurwa.",
-    "more": "Isaha, ingano n'ibiro",
+    "moreThanBirds": "Amagi y'umunsi umwe aruta inkoko {{count}} zibaruwe hano. Birabikwa kandi bishyirweho ikimenyetso cyo kugenzurwa.",
+    "more": "Umunsi, isaha, ingano n'ibiro",
     "time": "Yatoraguwe saa",
     "timeLater": "Iyi saha ntiragera.",
     "weight": "Impuzandengo y'ibiro by'igi",
@@ -427,7 +438,11 @@
     "holdText": "Hatanzwe umuti {{medicine}}. Amagi ashyirwa ku ruhande kugeza ku ya {{date}}, uwo munsi na wo urimo. Ntagomba kuribwa cyangwa kugurishwa.",
     "heldHas_one": "Igi {{count}} ryashyizwe ku ruhande.",
     "heldHas_other": "Amagi {{count}} yashyizwe ku ruhande.",
-    "heldBadge": "Amagi ashyirwa ku ruhande kugeza ku ya {{date}}, uwo munsi na wo urimo"
+    "heldBadge": "Amagi ashyirwa ku ruhande kugeza ku ya {{date}}, uwo munsi na wo urimo",
+    "soFarOn_one": "Igi {{count}} ku ya {{date}}",
+    "soFarOn_other": "Amagi {{count}} ku ya {{date}}",
+    "savedOn_one": "Igi {{count}} rivuye mu kiraro {{house}}. Ku ya {{date}} yose ni {{today}}.",
+    "savedOn_other": "Amagi {{count}} avuye mu kiraro {{house}}. Ku ya {{date}} yose ni {{today}}."
   },
   "tasks": {
     "title": "Imirimo y'uyu munsi",
@@ -607,7 +622,9 @@
     "PF023": "Inama nshya ntitanga igihe kigufi kurushaho.",
     "PF024": "Hari imiti cyangwa inkingo bya mbere bitaremezwa.",
     "PF025": "Iki kiraro ntikirasukurwa kuva icyiciro giheruka kivuyemo. Banza urangize urutonde rw'isuku.",
-    "PF026": "Hitamo igihe kitarenze iminsi 400."
+    "PF026": "Hitamo igihe kitarenze iminsi 400.",
+    "PF027": "Uyu munsi nturagera, cyangwa urengeje iminsi 7 ishize.",
+    "PF028": "Icyiciro nticyari cyagera muri iki kiraro uwo munsi."
   },
   "plans": {
     "title": "Gahunda",
@@ -1496,7 +1513,9 @@
       "weight_g_min": "ibiro kuva g",
       "window_days": "iminsi yemewe gukererwa",
       "window_end": "bitarenze",
-      "withdrawal_consultation_id": "inama yo kugabanya igihe"
+      "withdrawal_consultation_id": "inama yo kugabanya igihe",
+      "moved_on": "umunsi",
+      "done_on": "umunsi"
     },
     "values": {
       "none": "nta na kimwe",

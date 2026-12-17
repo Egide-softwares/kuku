@@ -118,3 +118,53 @@ test('tasks reach the right person and end as done or skipped', async ({ browser
   expect(rows(`select status, skip_reason from tasks where house_id = '${run.id('H1')}' and due_date = current_date order by status`)).toEqual([
     { status: 'done', skip_reason: null }, { status: 'skipped', skip_reason: 'No spare lamp' }]);
 });
+
+test('a day that was missed is written down later, offline, and stays on its own day', async ({ browser }) => {
+  const run = createFarm();
+  const worker = await phone(browser);
+  await signIn(worker, run, 'W1');
+  await offline(worker);
+  const pick = (name: string) => worker.getByTestId('day').locator('visible=true').getByRole('radio', { name });
+
+  // Today is done. The day before yesterday is not.
+  await openFrom(worker, 'House 1', 'Daily record');
+  await worker.getByRole('button', { name: 'No deaths today' }).click();
+  await worker.getByRole('button', { name: 'Save daily record' }).click();
+  await worker.getByRole('button', { name: 'See record' }).click();
+  await expect(worker.getByText('Recorded today')).toBeVisible();
+  await pick('Another day').click();
+  await worker.getByRole('button', { name: 'One more: Birds that died' }).click();
+  // The birds came in 4 days ago, so a day before that is refused.
+  const date = worker.getByLabel('Date', { exact: true });
+  const chosen = await date.inputValue();
+  await date.fill((await date.getAttribute('min'))!.replace(/^\d{4}/, (y) => String(Number(y) - 1)));
+  await expect(worker.getByText('Choose a day from')).toBeVisible();
+  await expect(worker.getByRole('button', { name: 'Check the numbers' })).toBeDisabled();
+  await date.fill(chosen);
+  await worker.getByRole('button', { name: /Save daily record · / }).click();
+  await expect(worker.getByText('Saved on this device')).toBeVisible();
+
+  // Eggs of yesterday. The card with the day is already open.
+  await goHome(worker);
+  await openFrom(worker, 'House 1', 'Collect eggs');
+  await worker.getByLabel('Loose eggs').fill('25');
+  await pick('Yesterday').click();
+  await worker.getByLabel('Collected at').fill('16:30');
+  await worker.getByRole('button', { name: /Save 25 eggs · / }).click();
+  await expect(worker.getByText('Saved on this device')).toBeVisible();
+
+  await online(worker);
+  await state(worker, 'ok');
+  const f1 = run.id('F1');
+  await expect(async () => {
+    expect(rows(`select app.farm_date(farm_id) - check_date as ago, app.farm_date(farm_id, recorded_at) = app.farm_date(farm_id) as written_today
+      from daily_checks where created_by = '${run.id('W1')}' and recorded_at > now() - interval '10 minutes' order by 1`)).toEqual([{ ago: 0, written_today: true }, { ago: 2, written_today: true }]);
+    expect(rows(`select app.farm_date(farm_id) - app.farm_date(farm_id, event_at) as ago, quantity from bird_movements
+      where created_by = '${run.id('W1')}' and recorded_at > now() - interval '10 minutes'`)).toEqual([{ ago: 2, quantity: 1 }]);
+    expect(rows(`select app.farm_date('${f1}') - m.moved_on as ago, to_char(e.collected_at at time zone 'Africa/Kigali', 'HH24:MI') as clock
+      from egg_collections e join egg_movements m on m.id = e.id where e.farm_id = '${f1}' and e.good = 25`)).toEqual([{ ago: 1, clock: '16:30' }]);
+  }).toPass({ timeout: 45_000 });
+  expect(rows(`select error from sync_rejections where farm_id = '${f1}' and error <> 'Fixture'`)).toEqual([]);
+  await worker.goto(`/houses/${run.id('H1')}`);
+  await expect(worker.getByTestId('daily-check').filter({ hasText: 'entered Today' })).toHaveCount(1);
+});

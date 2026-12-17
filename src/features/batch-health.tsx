@@ -252,7 +252,7 @@ function Weights({ batch }: { batch: BatchView }) {
               title={<span className="flex flex-wrap items-center gap-2"><span className="num">{format.number(w.average_g!)} g</span>
                 {below !== null && !w.is_corrected && <Badge tone={below >= 10 ? 'danger' : below >= 1 ? 'warn' : 'brand'}>{below >= 1 ? t('weights.below', { percent: Math.round(below) }) : t('weights.on')}</Badge>}</span>}
               detail={[w.house, t('weights.of', { count: w.birds_weighed! }), w.uniformity_pct && `${t('weights.uniformity')} ${format.number(w.uniformity_pct)}%`, w.correction_reason]}
-              at={w.recorded_at!} onEdit={canCorrect(w) ? () => setEditing(w) : undefined} />
+              day={w.sample_date} onEdit={canCorrect(w) ? () => setEditing(w) : undefined} />
           );
         })}
       </ul>

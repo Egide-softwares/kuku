@@ -7,6 +7,7 @@ import { FilterBy, ListEnd, ListFilters, useListFilter } from '@/components/list
 import { CorrectSheet, RecordRow } from '@/components/record-row';
 import { AmountInput, Chips, toNumber } from '@/components/recording';
 import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Sheet } from '@/components/ui';
+import { DayField, useDay } from '@/components/when';
 import { useCanCorrect, useFarm, useWho } from '@/data/farm';
 import { useFeedMovements, useFeeds, type FeedMovementView, type FeedView } from '@/data/feed';
 import { correctFeed, moveFeed, saveFeed } from '@/data/feed-actions';
@@ -136,7 +137,7 @@ function History({ feeds }: { feeds: FeedView[] }) {
           <RecordRow key={m.id} testId="feed-movement" row={m} icon={ICONS[m.type!] ?? Wheat} incoming={m.type === 'received' || m.type === 'adjusted_up'}
             title={<>{t(`feed.moves.${m.type}`)} <span className="num">{format.number(m.kg!)} kg</span></>}
             detail={[m.feed, m.house, m.expiry_date && `${t('feed.expiry')} ${format.date(m.expiry_date)}`, m.reason, m.correction_reason]}
-            at={m.recorded_at!}
+            day={m.move_date}
             // What the birds ate is corrected in the daily record.
             onEdit={m.type !== 'used' && m.approval_status !== 'rejected' && farm.can('stock.adjust') && canCorrect(m) ? () => setEditing(m) : undefined} />
         ))}
@@ -197,17 +198,19 @@ function ReceiveSheet({ feed, onClose }: { feed: FeedView; onClose: () => void }
   const [bags, setBags] = useState('');
   const [weight, setWeight] = useState<string>();
   const [expiry, setExpiry] = useState('');
+  const when = useDay();
   const n = toNumber(bags);
   const kg = weight === undefined ? n && Math.round(n * feed.bag_weight_kg! * 10) / 10 : toNumber(weight);
-  const valid = isAmount(kg || undefined) && (n === undefined || isAmount(n)) && (!expiry || expiry >= farm.today);
+  const valid = when.valid && isAmount(kg || undefined) && (n === undefined || isAmount(n)) && (!expiry || expiry >= farm.today);
   return (
     <Sheet open onOpenChange={onClose} title={t('feed.receive')} description={feed.name!}>
-      <form className="grid grid-cols-1 gap-4" onSubmit={submit(valid, () => moveFeed(db, who, { feed_type_id: feed.id, type: 'received', kg: kg!, bags: n, expiry_date: expiry || undefined }))}>
+      <form className="grid grid-cols-1 gap-4" onSubmit={submit(valid, () => moveFeed(db, { ...who, ...when.when }, { feed_type_id: feed.id, type: 'received', kg: kg!, bags: n, expiry_date: expiry || undefined }))}>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t('feed.howMany')}>{(p) => <Input {...p} inputMode="decimal" autoComplete="off" maxLength={6} className="num h-14 text-xl font-bold" value={bags} onChange={(e) => { setBags(e.target.value); setWeight(undefined); }} />}</Field>
           <Field label={t('feed.orKg')}>{(p) => <AmountInput {...p} unit="kg" value={weight ?? (kg ? String(kg) : '')} onChange={(e) => setWeight(e.target.value)} />}</Field>
         </div>
         <Field label={`${t('feed.expiry')} (${t('common.optional')})`}>{(p) => <Input {...p} type="date" min={farm.today} value={expiry} onChange={(e) => setExpiry(e.target.value)} />}</Field>
+        <DayField value={when} />
         <Button type="submit" size="lg" disabled={!valid}>{t('common.save')}</Button>
       </form>
     </Sheet>
@@ -224,14 +227,15 @@ function ChangeSheet({ feed, onClose }: { feed: FeedView; onClose: () => void })
   const [kind, setKind] = useState<'count' | 'wasted'>('count');
   const [quantity, setQuantity] = useState('');
   const [reason, setReason] = useState('');
+  const when = useDay();
   const n = toNumber(quantity);
   const difference = Math.round(((n ?? 0) - feed.available) * 100) / 100;
   const counted = kind === 'count' && n !== undefined && n >= 0;
-  const valid = !!reason.trim() && n !== undefined && (kind === 'wasted' ? isAmount(n) : n >= 0 && difference !== 0);
+  const valid = !!reason.trim() && n !== undefined && (kind === 'wasted' ? isAmount(n) && when.valid : n >= 0 && difference !== 0);
   const waits = counted && !farm.can('approval.decide') && needsApproval(Math.abs(difference), feed.available, farm.settings.stock_adjust_feed_kg, farm.settings);
   return (
     <Sheet open onOpenChange={onClose} title={t('feed.change')} description={`${feed.name} · ${format.number(Math.round(feed.available))} kg`}>
-      <form className="grid grid-cols-1 gap-4" onSubmit={submit(valid, () => moveFeed(db, who, { feed_type_id: feed.id, reason: reason.trim(), waits,
+      <form className="grid grid-cols-1 gap-4" onSubmit={submit(valid, () => moveFeed(db, kind === 'wasted' ? { ...who, ...when.when } : who, { feed_type_id: feed.id, reason: reason.trim(), waits,
         ...(kind === 'wasted' ? { type: 'wasted', kg: n! } : { type: difference > 0 ? 'adjusted_up' : 'adjusted_down', kg: Math.abs(difference) }) }), waits ? t('stock.sent') : undefined)}>
         <Segmented label={t('feed.change')} value={kind} onChange={setKind} options={(['count', 'wasted'] as const).map((v) => ({ value: v, label: t(`feed.${v}`) }))} />
         <Field label={t(kind === 'count' ? 'feed.counted' : 'feed.quantity')} error={n !== undefined && !(n >= 0) ? t('recording.badNumber') : undefined}>{(p) => <AmountInput {...p} unit="kg" value={quantity} onChange={(e) => setQuantity(e.target.value)} />}</Field>
@@ -241,6 +245,7 @@ function ChangeSheet({ feed, onClose }: { feed: FeedView; onClose: () => void })
           </p>
         )}
         {waits && <p data-testid="needs-approval" className="rounded-xl bg-warn-tint p-3 font-medium text-warn">{t('stock.needsApproval')}</p>}
+        {kind === 'wasted' && <DayField value={when} />}
         <Field label={t('feed.why')}>{(p) => <Input {...p} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
         <Button type="submit" size="lg" disabled={!valid}>{t('common.save')}</Button>
       </form>

@@ -6,9 +6,11 @@ import { correctMovement } from '@/data/actions';
 import { useCanCorrect, useFarm } from '@/data/farm';
 import type { MovementView } from '@/data/queries';
 import { useSession } from '@/data/session';
+import { farmDate } from '@/domain/dates';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Badge, Button, Field, Input, Sheet } from './ui';
+import { When } from './when';
 
 const ICONS: Record<string, LucideIcon> = {
   placed: CirclePlus, transfer: ArrowRightLeft, died: Skull, culled: Scissors, removed: LogOut, adjusted_up: Scale, adjusted_down: Scale,
@@ -68,7 +70,7 @@ export function MovementList({ movements, showHouse = true }: { movements: Movem
                   ].filter(Boolean).join(' · ')}
                 </p>
                 <p className="text-sm text-soft">
-                  {format.day(m.recorded_at!)}, <span className="num">{format.time(m.recorded_at!)}</span>
+                  <When day={farmDate(m.event_at!, farm.time_zone)} recordedAt={m.recorded_at!} />
                   {m.person && ` · ${m.person}`}
                 </p>
               </div>

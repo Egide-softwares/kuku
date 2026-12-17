@@ -128,7 +128,7 @@ select is((select count(*)::int from alerts where farm_id = '{{F1}}' and metric 
 select ok((select bool_and(send_after <= now()) from notifications where farm_id = '{{F1}}' and metric = 'high_deaths'), 'at any hour');
 select pg_temp.server();
 insert into daily_checks (id, farm_id, batch_id, house_id, check_date, deaths_entered, water_l, recorded_at, created_by)
-  values ('{{DW}}', '{{F1}}', '{{B3}}', '{{H3}}', current_date, true, 100, now() - interval '1 day', '{{M}}');
+  values ('{{DW}}', '{{F1}}', '{{B3}}', '{{H3}}', current_date - 1, true, 100, now() - interval '1 day', '{{M}}');
 select pg_temp.act('{{M}}');
 select pg_temp.day('{{DX}}', 1, p_water => 86, p_house => '{{H3}}', p_batch => '{{B3}}');
 select is(pg_temp.told('water_drop'), null, 'water down 14 percent is normal');

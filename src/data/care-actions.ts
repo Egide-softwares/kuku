@@ -46,7 +46,7 @@ export interface LitterInput {
   condition?: string;
 }
 export const recordLitter = (db: Db, who: Who, l: LitterInput, change?: Change<LitterRow>) =>
-  insert(db, 'litter_records', who, { ...l, recorded_at: now(), ...correction(change) });
+  insert(db, 'litter_records', who, { ...l, done_on: change?.original.done_on ?? who.today, recorded_at: now(), ...correction(change) });
 
 export interface VisitorInput {
   name: string;
