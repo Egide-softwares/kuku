@@ -26,7 +26,7 @@ export function TaskList() {
   const [shown, more] = useParts(due, 10);
   return (
     <Card>
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lg font-bold"><ListTodo className="size-5 text-brand" aria-hidden />{t('tasks.title')}</h2>
         {manage && <Button variant="outline" size="sm" className="h-11" onClick={() => setAdding(true)}><Plus aria-hidden />{t('tasks.add')}</Button>}
       </div>

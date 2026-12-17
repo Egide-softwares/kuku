@@ -282,12 +282,12 @@ function Targets({ breedId }: { breedId: string }) {
   const range = (a: number | null, b: number | null) => (a === null && b === null ? '–' : a === b || b === null ? format.number(a!) : `${a === null ? '' : format.number(a)}–${format.number(b)}`);
   return (
     <Card>
-      <div className="mb-1 flex items-center justify-between gap-3">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">{t('plans.targets')}</h2>
         {farm.can('house.manage') && <Button variant="outline" size="sm" className="h-11" onClick={() => setEditing('new')}><Plus aria-hidden />{t('plans.addWeek')}</Button>}
       </div>
       <p className="mb-4 max-w-2xl text-sm text-soft">{t('plans.targetsText')}</p>
-      <table className="w-full text-left">
+      <div className="overflow-x-auto"><table className="w-full text-left">
         <thead className="text-sm text-soft"><tr className="[&>th]:py-2 [&>th]:pr-2 [&>th]:font-medium"><th>{t('plans.week')}</th><th>{t('plans.feedG')}</th><th>{t('plans.weightG')}</th><th>{t('plans.laying')}</th><th /></tr></thead>
         <tbody className="num divide-y border-t">
           {data.map((x) => (
@@ -297,7 +297,7 @@ function Targets({ breedId }: { breedId: string }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       {editing && <TargetSheet key={editing === 'new' ? 'new' : editing.id} breedId={breedId} target={editing === 'new' ? undefined : editing} taken={data.map((x) => x.age_week!)} onClose={() => setEditing(null)} />}
     </Card>
   );

@@ -31,19 +31,19 @@ export function HouseCard({ house }: { house: HouseView }) {
   const capacity = house.capacity ?? 1;
   const weeks = house.hatch_date ? ageOf(house.hatch_date, farm.today).weeks : 0;
   return (
-    <article data-testid="house-card" className="relative grid content-between gap-4 rounded-2xl border bg-card p-4 transition hover:border-ring sm:p-5">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="truncate text-lg font-bold">
+    <article data-testid="house-card" className="relative flex flex-col gap-4 rounded-2xl border bg-card p-4 transition hover:border-ring sm:p-5">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="min-w-0 truncate text-lg font-bold">
             <Link to={`/houses/${house.id}`} className="after:absolute after:inset-0 after:rounded-2xl">{house.name}</Link>
           </h3>
-          <p className="truncate text-sm text-soft">
-            {house.batch_id ? `${house.batch_code} · ${t('batches.weeks', { count: weeks })}` : cleaning ? t('care.cleaning.empty', { count: cleaning.daysEmpty }) : t('houses.noBatch')}
-          </p>
+          <Badge tone={house.batch_id ? 'brand' : 'plain'}>
+            {house.batch_id ? t(`houses.types.${house.type}`) : t(`houses.statuses.${status}`)}
+          </Badge>
         </div>
-        <Badge tone={house.batch_id ? 'brand' : 'plain'}>
-          {house.batch_id ? t(`houses.types.${house.type}`) : t(`houses.statuses.${status}`)}
-        </Badge>
+        <p className="truncate text-sm text-soft">
+          {house.batch_id ? `${house.batch_code} · ${t('batches.weeks', { count: weeks })}` : cleaning ? t('care.cleaning.empty', { count: cleaning.daysEmpty }) : t('houses.noBatch')}
+        </p>
       </div>
       <div className="grid gap-2">
         <p className="flex items-baseline gap-2">
@@ -56,15 +56,15 @@ export function HouseCard({ house }: { house: HouseView }) {
         {house.live < 0 && <p className="text-sm text-danger">{t('houses.negative')}</p>}
         {house.live > capacity && <p className="text-sm font-semibold text-danger">{t('houses.overCapacity')}</p>}
       </div>
-      {hold?.eggs && <p><Badge tone="warn" data-testid="hold-badge"><TriangleAlert aria-hidden />{t('eggs.heldBadge', { date: format.shortDate(hold.eggs) })}</Badge></p>}
+      {hold?.eggs && <p className="flex"><Badge tone="warn" data-testid="hold-badge"><TriangleAlert aria-hidden />{t('eggs.heldBadge', { date: format.shortDate(hold.eggs) })}</Badge></p>}
       {house.batch_id && <Today house={house} />}
       {status === 'cleaning' && cleaning && farm.can('record.enter') && (
-        <Button asChild variant="yolk" className="relative z-10">
+        <Button asChild variant="yolk" className="relative z-10 mt-auto">
           <Link to={`/care?house=${house.id}`}><SprayCan aria-hidden />{t('care.cleaning.clean')} · {cleaning.done.length}/{CLEANING_STEPS.length}</Link>
         </Button>
       )}
       {!house.batch_id && farm.can('batch.open') && status !== 'out_of_use' && status !== 'cleaning' && (
-        <Button asChild variant="outline" className="relative z-10">
+        <Button asChild variant="outline" className="relative z-10 mt-auto">
           <Link to={`/batches/new?house=${house.id}`}><Plus aria-hidden />{t('houses.placeBatch')}</Link>
         </Button>
       )}
@@ -83,7 +83,7 @@ function Today({ house }: { house: HouseView }) {
   const lays = house.type === 'laying' || eggs > 0;
   if (!farm.can('record.enter')) {
     return (
-      <p className="flex flex-wrap gap-2">
+      <p className="mt-auto flex flex-wrap gap-2">
         <Badge tone={done ? 'brand' : 'warn'}>{t(done ? 'daily.done' : 'daily.missing')}</Badge>
         {lays && <Badge>{t('eggs.count', { count: eggs })}</Badge>}
       </p>
@@ -91,7 +91,7 @@ function Today({ house }: { house: HouseView }) {
   }
   const button = 'h-auto min-h-14 px-3 whitespace-normal leading-tight';
   return (
-    <div className="relative z-10 grid grid-cols-[1fr_auto] gap-2">
+    <div className="relative z-10 mt-auto grid grid-cols-[1fr_auto] gap-2">
       <Button asChild variant={done ? 'outline' : 'yolk'} className={cn(button, lays && 'col-span-2')}>
         <Link to={`/record/${house.id}/day`}>{done ? <CircleCheck className="text-brand" aria-hidden /> : <ClipboardList aria-hidden />}{t(done ? 'daily.done' : 'daily.title')}</Link>
       </Button>

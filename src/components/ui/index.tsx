@@ -74,7 +74,7 @@ export function Field({ label, hint, error, children, className }: {
   );
 }
 
-const badge = cva('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap [&_svg]:size-3.5', {
+const badge = cva('inline-flex w-fit max-w-full shrink-0 items-center gap-1 rounded-[.7rem] px-2.5 py-0.5 text-left text-xs font-semibold [&_svg]:size-3.5 [&_svg]:shrink-0', {
   variants: {
     tone: {
       plain: 'bg-sunken text-soft',
