@@ -147,7 +147,9 @@
     "types": {
       "brooding": "Démarrage",
       "rearing": "Élevage",
-      "laying": "Ponte"
+      "laying": "Ponte",
+      "fattening": "Engraissement",
+      "isolation": "Isolement"
     },
     "statuses": {
       "empty": "Vide",
@@ -167,7 +169,18 @@
     "noWorkers": "Aucun ouvrier attribué",
     "overCapacity": "Capacité dépassée",
     "negative": "En dessous de zéro : un enregistrement est peut-être encore sur un autre téléphone",
-    "one": "Bâtiment"
+    "one": "Bâtiment",
+    "typeHints": {
+      "brooding": "Poussins d’un jour sous chauffage",
+      "rearing": "Jeunes oiseaux jusqu’à la ponte",
+      "laying": "Poules pondeuses",
+      "fattening": "Volailles de chair, comme les poulets de chair, jusqu’à la vente",
+      "isolation": "Oiseaux malades, à l’écart du troupeau"
+    },
+    "mismatch": {
+      "too_young": "Trop jeunes pour pondre : œufs dès la semaine {{week}}",
+      "meat_in_laying": "Race de chair dans un bâtiment de ponte"
+    }
   },
   "batches": {
     "title": "Bandes",
@@ -726,7 +739,17 @@
     "to": "à",
     "addWeek": "Ajouter une semaine",
     "editWeek": "Semaine {{week}}",
-    "badRange": "Le premier nombre doit être le plus petit."
+    "badRange": "Le premier nombre doit être le plus petit.",
+    "editBreed": "Modifier la race",
+    "purpose": "Élevée pour",
+    "purposes": {
+      "eggs": "Œufs",
+      "meat": "Chair"
+    },
+    "laysFrom": "Premiers œufs en semaine {{week}}",
+    "layStart": "Premiers œufs en semaine",
+    "layStartHint": "Semaines après l’éclosion. Le guide de la race l’indique : souvent 16 à 20. La collecte des œufs s’ouvre deux semaines plus tôt.",
+    "layStartRange": "Une semaine entre 8 et 40"
   },
   "batchPlan": {
     "none": "Cette bande n'a pas de programme",
@@ -1641,7 +1664,11 @@
       "water_lines": "mangeoires et conduites nettoyées",
       "repaired": "réparé",
       "disinfected": "désinfecté",
-      "dried": "sec, litière fraîche"
+      "dried": "sec, litière fraîche",
+      "fattening": "engraissement",
+      "isolation": "isolement",
+      "eggs": "œufs",
+      "meat": "chair"
     }
   },
   "twoStep": {

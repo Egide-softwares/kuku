@@ -8,9 +8,11 @@ import { where } from './where';
 
 const current = (table: string, alias: string) => `NOT EXISTS (SELECT 1 FROM ${table} c WHERE c.corrects_id = ${alias}.id)`;
 
+export interface BreedView { id: string; name: string; supplier: string | null; purpose: string | null; lay_start_week: number | null }
+
 export function useBreeds() {
   const farm = useFarm();
-  return useQuery<{ id: string; name: string; supplier: string | null }>('SELECT id, name, supplier FROM breeds WHERE farm_id = ? ORDER BY created_at, name', [farm.id]);
+  return useQuery<BreedView>('SELECT id, name, supplier, purpose, lay_start_week FROM breeds WHERE farm_id = ? ORDER BY created_at, name', [farm.id]);
 }
 
 export const useTargets = (breedId: string | null | undefined) =>

@@ -11,7 +11,9 @@ const now = () => new Date().toISOString();
 
 // Breeds and plans ---------------------------------------------------------------------------------
 
-export const addBreed = (db: Db, who: Who, breed: { name: string; supplier?: string }) => insert(db, 'breeds', who, breed);
+export interface BreedInput { name: string; supplier: string | null; purpose: 'eggs' | 'meat'; lay_start_week: number | null }
+export const addBreed = (db: Db, who: Who, breed: BreedInput) => insert(db, 'breeds', who, { ...breed });
+export const editBreed = (db: Db, id: string, breed: BreedInput) => update(db, 'breeds', id, { ...breed });
 
 export type TargetInput = { age_week: number } & Partial<Record<'feed_g_min' | 'feed_g_max' | 'weight_g_min' | 'weight_g_max' | 'laying_pct', number | null>>;
 export const saveTarget = (db: Db, who: Who, breedId: string, id: string | undefined, target: TargetInput) => {

@@ -32,8 +32,9 @@ insert into public.farm_members (farm_id, user_id, role_code, status, created_by
   ('{{F1}}', '{{WX}}', 'worker',  'removed', '{{O}}'),
   ('{{F2}}', '{{O2}}', 'owner',   'active',  '{{O2}}');
 
-insert into public.breeds (id, farm_id, name, created_by) values
-  ('{{BREED1}}', '{{F1}}', 'ISA Brown', '{{O}}'), ('{{BREED2}}', '{{F2}}', 'ISA Brown', '{{O2}}');
+-- Laying from week 8, so that the young test batches in laying houses may collect eggs.
+insert into public.breeds (id, farm_id, name, lay_start_week, created_by) values
+  ('{{BREED1}}', '{{F1}}', 'ISA Brown', 8, '{{O}}'), ('{{BREED2}}', '{{F2}}', 'ISA Brown', 8, '{{O2}}');
 
 insert into public.houses (id, farm_id, name, type, capacity, created_by) values
   ('{{H1}}', '{{F1}}', 'House 1', 'laying', 1200, '{{O}}'),

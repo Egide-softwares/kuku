@@ -4,7 +4,8 @@ import { CircleCheck, ClipboardList, Egg, Plus, Skull, SprayCan, TriangleAlert }
 import { statusOf, useCleaning } from '@/data/care';
 import { useFarm } from '@/data/farm';
 import { useWithdrawals } from '@/data/health';
-import { useChecks, useDailyEggs, type HouseView } from '@/data/queries';
+import { layingOf, useChecks, useDailyEggs, type HouseView } from '@/data/queries';
+import { collectsEggs, DEFAULT_LAY_START_WEEK, mismatch } from '@/domain/laying';
 import { CLEANING_STEPS } from '@/domain/cleaning';
 import { ageOf } from '@/domain/dates';
 import { useFormat } from '@/lib/format';
@@ -30,6 +31,7 @@ export function HouseCard({ house }: { house: HouseView }) {
   const status = statusOf(house, cleaning);
   const capacity = house.capacity ?? 1;
   const weeks = house.hatch_date ? ageOf(house.hatch_date, farm.today).weeks : 0;
+  const wrong = house.batch_id ? mismatch(house.type, layingOf(house, farm.today)) : null;
   return (
     <article data-testid="house-card" className="relative flex flex-col gap-4 rounded-2xl border bg-card p-4 transition hover:border-ring sm:p-5">
       <div>
@@ -55,6 +57,7 @@ export function HouseCard({ house }: { house: HouseView }) {
         <CapacityBar live={house.live} capacity={capacity} />
         {house.live < 0 && <p className="text-sm text-danger">{t('houses.negative')}</p>}
         {house.live > capacity && <p className="text-sm font-semibold text-danger">{t('houses.overCapacity')}</p>}
+        {wrong && <p className="flex"><Badge tone="warn" data-testid="house-mismatch"><TriangleAlert aria-hidden />{t(`houses.mismatch.${wrong}`, { week: house.lay_start_week ?? DEFAULT_LAY_START_WEEK })}</Badge></p>}
       </div>
       {hold?.eggs && <p className="flex"><Badge tone="warn" data-testid="hold-badge"><TriangleAlert aria-hidden />{t('eggs.heldBadge', { date: format.shortDate(hold.eggs) })}</Badge></p>}
       {house.batch_id && <Today house={house} />}
@@ -80,7 +83,7 @@ function Today({ house }: { house: HouseView }) {
   const { data: checks } = useChecks({ houseId: house.id, from: farm.today });
   const eggs = useDailyEggs(1, house.id)[0]!.value;
   const done = checks.length > 0;
-  const lays = house.type === 'laying' || eggs > 0;
+  const lays = collectsEggs(layingOf(house, farm.today), eggs);
   if (!farm.can('record.enter')) {
     return (
       <p className="mt-auto flex flex-wrap gap-2">

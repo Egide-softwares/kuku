@@ -15,7 +15,8 @@ import { addHouse, editHouse, type HouseInput } from '@/data/actions';
 import { statusOf, useCleaning } from '@/data/care';
 import { useFarm } from '@/data/farm';
 import { useWithdrawals } from '@/data/health';
-import { useAssignments, useChecks, useCollections, useHouses, useMovements, usePeople, type HouseView } from '@/data/queries';
+import { layingOf, useAssignments, useChecks, useCollections, useHouses, useMovements, usePeople, type HouseView } from '@/data/queries';
+import { collectsEggs, HOUSE_TYPES } from '@/domain/laying';
 import { useSession } from '@/data/session';
 import { MOVEMENT_TYPES } from '@/domain/live-count';
 import { useFormat } from '@/lib/format';
@@ -52,7 +53,7 @@ function HouseSheet({ house, houses, onClose }: { house?: HouseView; houses: Hou
   const state = useCleaning().get(house?.id ?? '');
   // A used house gets ready through its checklist, not by choosing.
   const statuses = state ? [state.complete ? 'ready' : 'cleaning', 'out_of_use'] : ['empty', 'cleaning', 'ready', 'out_of_use'];
-  const { register, handleSubmit, control, setValue, formState } = useForm<HouseInput>({
+  const { register, handleSubmit, control, formState } = useForm<HouseInput>({
     defaultValues: house
       ? { name: house.name!, type: house.type!, capacity: house.capacity!, status: statusOf(house, state) }
       : { name: '', type: 'laying', status: 'empty' },
@@ -73,11 +74,9 @@ function HouseSheet({ house, houses, onClose }: { house?: HouseView; houses: Hou
             validate: (v) => !houses.some((h) => h.id !== house?.id && h.name?.toLowerCase() === v.trim().toLowerCase()),
           })} />}
         </Field>
-        <div className="grid gap-1.5">
-          <span className="text-sm font-semibold">{t('houses.type')}</span>
-          <Segmented label={t('houses.type')} value={type} onChange={(v) => setValue('type', v)}
-            options={['brooding', 'rearing', 'laying'].map((v) => ({ value: v, label: t(`houses.types.${v}`) }))} />
-        </div>
+        <Field label={t('houses.type')} hint={t(`houses.typeHints.${type}`)}>
+          {(p) => <Select {...p} {...register('type')}>{HOUSE_TYPES.map((v) => <option key={v} value={v}>{t(`houses.types.${v}`)}</option>)}</Select>}
+        </Field>
         <Field label={t('houses.capacity')} hint={t('houses.capacityHint')}>
           {(p) => <Input {...p} type="number" inputMode="numeric" min={1} max={1000000} step={1} required {...register('capacity', { valueAsNumber: true, min: 1 })} />}
         </Field>
@@ -124,7 +123,7 @@ export function HousePage() {
           {house.batch_id && farm.can('record.enter') && <>
             <Button asChild variant="outline"><Link to={`/record/${id}`}><Skull aria-hidden />{t('houses.deaths')}</Link></Button>
             <Button variant="outline" onClick={() => setWeighing(true)}><Scale aria-hidden />{t('weights.weigh')}</Button>
-            {house.type === 'laying' && <Button asChild variant="outline"><Link to={`/record/${id}/eggs`}><Egg aria-hidden />{t('eggs.collect')}</Link></Button>}
+            {collectsEggs(layingOf(house, farm.today)) && <Button asChild variant="outline"><Link to={`/record/${id}/eggs`}><Egg aria-hidden />{t('eggs.collect')}</Link></Button>}
             <Button asChild><Link to={`/record/${id}/day`}><ClipboardList aria-hidden />{t('daily.title')}</Link></Button>
           </>}
           {!house.batch_id && farm.can('batch.open') && !(cleaning && !cleaning.complete) && <Button asChild><Link to={`/batches/new?house=${id}`}><Plus aria-hidden />{t('houses.placeBatch')}</Link></Button>}
@@ -154,7 +153,7 @@ export function HousePage() {
             <h2 className="mb-1 text-lg font-bold">{t('home.deathsChart')}</h2>
             <DeathsChart houseId={id} />
           </Card>
-          {house.type === 'laying' && (
+          {hasEggs(house, farm.today) && (
             <Card>
               <h2 className="mb-1 text-lg font-bold">{t('eggs.perDay')}</h2>
               <EggsChart houseId={id} />
@@ -171,6 +170,9 @@ export function HousePage() {
 
 type View = 'days' | 'eggs' | 'birds';
 
+/** Egg charts and lists: where birds lay now, and in laying houses for what was collected before. */
+const hasEggs = (house: HouseView, today: string) => house.type === 'laying' || (!!house.batch_id && collectsEggs(layingOf(house, today)));
+
 /** What was recorded in this house. The three lists share one period. */
 function HouseHistory({ house }: { house: HouseView }) {
   const { t } = useTranslation();
@@ -178,7 +180,7 @@ function HouseHistory({ house }: { house: HouseView }) {
   const all = farm.can('house.all');
   const days = `${farm.settings.history_days}` as const;
   const filter = useListFilter(all ? ['14', '7', '30', '90', '365', 'own'] : [days, '7']);
-  const views: View[] = house.type === 'laying' ? ['days', 'eggs', 'birds'] : ['days', 'birds'];
+  const views: View[] = hasEggs(house, farm.today) ? ['days', 'eggs', 'birds'] : ['days', 'birds'];
   const view = views.find((v) => v === filter.get('view')) ?? 'days';
   const View = { days: Days, eggs: EggsOf, birds: Birds }[view];
   return (

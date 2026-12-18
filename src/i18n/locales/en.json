@@ -147,7 +147,9 @@
     "types": {
       "brooding": "Brooding",
       "rearing": "Rearing",
-      "laying": "Laying"
+      "laying": "Laying",
+      "fattening": "Fattening",
+      "isolation": "Isolation"
     },
     "statuses": {
       "empty": "Empty",
@@ -167,7 +169,18 @@
     "noWorkers": "No worker assigned",
     "overCapacity": "Over capacity",
     "negative": "Below zero: a record may still be on another phone",
-    "one": "House"
+    "one": "House",
+    "typeHints": {
+      "brooding": "Day-old chicks under heat",
+      "rearing": "Young birds until they start laying",
+      "laying": "Hens that lay eggs",
+      "fattening": "Meat birds such as broilers, until they are sold",
+      "isolation": "Sick birds, kept apart from the flock"
+    },
+    "mismatch": {
+      "too_young": "Too young to lay: eggs from week {{week}}",
+      "meat_in_laying": "Meat breed in a laying house"
+    }
   },
   "batches": {
     "title": "Batches",
@@ -726,7 +739,17 @@
     "to": "to",
     "addWeek": "Add week",
     "editWeek": "Week {{week}}",
-    "badRange": "The first number must be the smaller one."
+    "badRange": "The first number must be the smaller one.",
+    "editBreed": "Edit breed",
+    "purpose": "Kept for",
+    "purposes": {
+      "eggs": "Eggs",
+      "meat": "Meat"
+    },
+    "laysFrom": "First eggs in week {{week}}",
+    "layStart": "First eggs in week",
+    "layStartHint": "Weeks after hatching. The guide of the breed says when: often 16 to 20. Egg collection opens two weeks earlier.",
+    "layStartRange": "A week from 8 to 40"
   },
   "batchPlan": {
     "none": "This batch has no plan",
@@ -1641,7 +1664,11 @@
       "water_lines": "feeders and water lines cleaned",
       "repaired": "repaired",
       "disinfected": "disinfected",
-      "dried": "dry, with fresh litter"
+      "dried": "dry, with fresh litter",
+      "fattening": "fattening",
+      "isolation": "isolation",
+      "eggs": "eggs",
+      "meat": "meat"
     }
   },
   "twoStep": {

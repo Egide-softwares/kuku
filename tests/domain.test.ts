@@ -8,6 +8,7 @@ import { brokenPercent, layingPercent, toTrays } from '@/domain/eggs';
 import { daysOfFeed, feedTarget, isLittleFeed } from '@/domain/feed';
 import { effective, liveCount, type Movement } from '@/domain/live-count';
 import { DEFAULT_SETTINGS, isHighDeaths, readSettings } from '@/domain/settings';
+import { collectsEggs, layingState, mismatch } from '@/domain/laying';
 import { needsApproval } from '@/domain/stock';
 import en from '@/i18n/locales/en.json';
 
@@ -202,5 +203,26 @@ describe('cleaning between batches', () => {
     expect(mustClean(state(), 'a', 'b')).toBe(true);
     expect(mustClean(state(), 'a', 'a')).toBe(false);
     expect(mustClean(state(record('2026-12-11', CLEANING_STEPS)), 'a', 'b')).toBe(false);
+  });
+});
+
+describe('laying age', () => {
+  const eggs = (ageWeeks: number, layStartWeek: number | null = 16) => ({ purpose: 'eggs', layStartWeek, ageWeeks });
+  it('follows the breed: two weeks of early eggs, then laying', () => {
+    expect(layingState(eggs(13))).toBe('no');
+    expect(layingState(eggs(14))).toBe('soon');
+    expect(layingState(eggs(16))).toBe('yes');
+    expect(layingState(eggs(17, null))).toBe('soon'); // week 18 when the breed has none
+  });
+  it('meat birds never lay, but eggs written today keep the button', () => {
+    expect(collectsEggs({ purpose: 'meat', layStartWeek: null, ageWeeks: 30 })).toBe(false);
+    expect(collectsEggs(eggs(4), 12)).toBe(true);
+    expect(collectsEggs(eggs(4))).toBe(false);
+  });
+  it('warns about birds that do not suit a laying house', () => {
+    expect(mismatch('laying', eggs(4))).toBe('too_young');
+    expect(mismatch('laying', { purpose: 'meat', layStartWeek: null, ageWeeks: 5 })).toBe('meat_in_laying');
+    expect(mismatch('laying', eggs(15))).toBeNull();
+    expect(mismatch('brooding', eggs(4))).toBeNull();
   });
 });

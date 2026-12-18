@@ -1,6 +1,6 @@
 import { useQuery, useStatus } from '@powersync/react';
 import { useSyncExternalStore } from 'react';
-import { addDays, dayStart, farmDate, utcShift } from '@/domain/dates';
+import { addDays, ageOf, dayStart, farmDate, utcShift } from '@/domain/dates';
 import { LIVE_COUNTS_SQL } from '@/domain/live-count';
 import { useFarm } from './farm';
 import { EGG_STORE_SQL } from '@/domain/eggs';
@@ -20,6 +20,9 @@ export interface HouseView extends HouseRow {
   batch_status: string | null;
   hatch_date: string | null;
   breed_id: string | null;
+  /** Of the breed inside: 'eggs' or 'meat', and the week its first eggs come. */
+  purpose: string | null;
+  lay_start_week: number | null;
   placement_id: string | null;
   placed_on: string | null;
   /** When the last batch left, and which one. Null with birds inside, or when nobody used the house yet. */
@@ -34,13 +37,14 @@ export function useHouses() {
   // The server's answer is for workers, whose phones hold no past placements. The placements are ahead of it offline.
   const last = (column: string) => `(SELECT ${column} FROM batch_placements x WHERE x.house_id = h.id ORDER BY end_date DESC, start_date DESC LIMIT 1)`;
   return useQuery<HouseView>(
-    `SELECT h.*, p.id AS placement_id, p.start_date AS placed_on, b.id AS batch_id, b.code AS batch_code, b.status AS batch_status, b.hatch_date, b.breed_id,
+    `SELECT h.*, p.id AS placement_id, p.start_date AS placed_on, b.id AS batch_id, b.code AS batch_code, b.status AS batch_status, b.hatch_date, b.breed_id, br.purpose, br.lay_start_week,
             CASE WHEN p.id IS NULL THEN IFNULL(${last('end_date')}, h.empty_since) END AS empty_day,
             CASE WHEN p.id IS NULL THEN IFNULL(${last('batch_id')}, h.last_batch_id) END AS last_batch,
             IFNULL(l.live, 0) AS live
      FROM houses h
      LEFT JOIN batch_placements p ON p.house_id = h.id AND p.end_date IS NULL
      LEFT JOIN batches b ON b.id = p.batch_id
+     LEFT JOIN breeds br ON br.id = b.breed_id
      LEFT JOIN (${LIVE_COUNTS_SQL}) l ON l.house_id = h.id AND l.batch_id = b.id
      WHERE h.farm_id = ? ORDER BY h.name`,
     [farm.id],
@@ -334,3 +338,10 @@ export function useSync() {
     expired || rejected.length ? 'attention' : waiting ? 'waiting' : connected ? 'ok' : 'offline';
   return { state, waiting, photos: pictures[0]?.n ?? 0, rejected, expired, connected, lastSyncedAt: status.lastSyncedAt };
 }
+
+/** What decides whether the birds in a house lay. */
+export const layingOf = (house: HouseView, today: string) => ({
+  purpose: house.purpose,
+  layStartWeek: house.lay_start_week,
+  ageWeeks: house.hatch_date ? ageOf(house.hatch_date, today).weeks : 0,
+});

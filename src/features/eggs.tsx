@@ -13,7 +13,8 @@ import { DayField, useDay } from '@/components/when';
 import { correctEggMovement, correctEggs, moveEggs, recordEggs } from '@/data/actions';
 import { useCanCorrect, useFarm } from '@/data/farm';
 import { useWithdrawals } from '@/data/health';
-import { eggsIn, useCollections, useEggMovements, useEggStore, useHouses, type CollectionView, type EggMovementView, type HouseView } from '@/data/queries';
+import { eggsIn, layingOf, useCollections, useEggMovements, useEggStore, useHouses, type CollectionView, type EggMovementView, type HouseView } from '@/data/queries';
+import { collectsEggs } from '@/domain/laying';
 import { useSession } from '@/data/session';
 import { addDays, dayStart, isToCome, momentOn, NOON } from '@/domain/dates';
 import { brokenPercent, toTrays, TRAY } from '@/domain/eggs';
@@ -174,7 +175,7 @@ export function Eggs() {
   const { t } = useTranslation();
   const farm = useFarm();
   const { data: houses } = useHouses();
-  const collectIn = farm.can('record.enter') ? houses.filter((h) => h.batch_id && h.type === 'laying') : [];
+  const collectIn = farm.can('record.enter') ? houses.filter((h) => h.batch_id && collectsEggs(layingOf(h, farm.today))) : [];
   return (
     <Page title={t('nav.eggs')}>
       {farm.can('house.all') && <Store />}
@@ -209,7 +210,7 @@ function Collections({ houses }: { houses: HouseView[] }) {
   const farm = useFarm();
   const all = farm.can('house.all');
   const filter = useListFilter(all ? YEAR : ['7', `${farm.settings.history_days}`]);
-  const laying = houses.filter((h) => h.type === 'laying');
+  const laying = houses.filter((h) => h.type === 'laying' || (h.batch_id && collectsEggs(layingOf(h, farm.today))));
   const houseId = laying.find((h) => h.id === filter.get('house'))?.id;
   const { data, isLoading } = useCollections({ houseId, from: filter.from ?? '2000-01-01', until: filter.until, flagged: filter.get('show') === 'review', limit: filter.limit });
   return (

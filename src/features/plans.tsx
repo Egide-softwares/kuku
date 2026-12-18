@@ -7,11 +7,12 @@ import { Back } from '@/components/back';
 import { toNumber } from '@/components/recording';
 import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Select, Sheet } from '@/components/ui';
 import { useFarm, useWho } from '@/data/farm';
-import { useAdvice, useBreeds, useMedicines, usePlanRules, usePlans, useTargets, type CopiedRule } from '@/data/health';
-import { addBreed, discardDraft, draftPlan, removeRule, saveRule, saveTarget, type TargetInput } from '@/data/health-actions';
+import { useAdvice, useBreeds, type BreedView, useMedicines, usePlanRules, usePlans, useTargets, type CopiedRule } from '@/data/health';
+import { addBreed, editBreed, discardDraft, draftPlan, removeRule, saveRule, saveTarget, type TargetInput } from '@/data/health-actions';
 import type { RuleRow, TargetRow, TemplateRow } from '@/data/schema';
 import { useSession } from '@/data/session';
 import { farmDate } from '@/domain/dates';
+import { DEFAULT_LAY_START_WEEK } from '@/domain/laying';
 import { errorText, useFormat } from '@/lib/format';
 
 const TYPES = [['feeding', Wheat], ['medication', Syringe]] as const;
@@ -28,24 +29,30 @@ export function Plans() {
   const { t } = useTranslation();
   const { data: breeds } = useBreeds();
   const [chosen, setBreed] = useState('');
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<BreedView | 'new' | null>(null);
   const mayAddBreed = useFarm().can('house.manage');
   const breed = breeds.find((b) => b.id === chosen) ?? breeds[0];
   return (
     <Page title={t('plans.title')} subtitle={t('plans.subtitle')}
-      action={mayAddBreed && <Button variant="outline" onClick={() => setAdding(true)}><Plus aria-hidden />{t('plans.addBreed')}</Button>}>
+      action={mayAddBreed && <Button variant="outline" onClick={() => setAdding('new')}><Plus aria-hidden />{t('plans.addBreed')}</Button>}>
       {breeds.length > 1 && breed && (
         <Segmented label={t('plans.breed')} value={breed.id} onChange={setBreed} options={breeds.map((b) => ({ value: b.id, label: b.name }))} />
       )}
       {breed && (
         <>
+          <p className="flex flex-wrap items-center gap-2 text-soft" data-testid="breed-info">
+            <span className="font-semibold text-ink">{breed.name}</span>
+            <Badge>{t(`plans.purposes.${breed.purpose ?? 'eggs'}`)}</Badge>
+            {breed.purpose !== 'meat' && <span>{t('plans.laysFrom', { week: breed.lay_start_week ?? DEFAULT_LAY_START_WEEK })}</span>}
+            {mayAddBreed && <Button variant="ghost" size="sm" onClick={() => setAdding(breed)}><Pencil aria-hidden />{t('common.edit')}</Button>}
+          </p>
           <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
             {TYPES.map(([type, Icon]) => <PlanCard key={type} type={type} icon={<Icon className="size-5 text-brand" aria-hidden />} breed={breed} />)}
           </div>
           <Targets breedId={breed.id} />
         </>
       )}
-      {adding && <BreedSheet onClose={() => setAdding(false)} onAdded={setBreed} />}
+      {adding && <BreedSheet key={adding === 'new' ? 'new' : adding.id} breed={adding === 'new' ? undefined : adding} onClose={() => setAdding(null)} onAdded={setBreed} />}
     </Page>
   );
 }
@@ -337,24 +344,39 @@ function TargetSheet({ breedId, target, taken, onClose }: { breedId: string; tar
   );
 }
 
-function BreedSheet({ onClose, onAdded }: { onClose: () => void; onAdded: (id: string) => void }) {
+function BreedSheet({ breed, onClose, onAdded }: { breed?: BreedView; onClose: () => void; onAdded: (id: string) => void }) {
   const { t } = useTranslation();
   const who = useWho();
   const { db } = useSession();
-  const [name, setName] = useState('');
-  const [supplier, setSupplier] = useState('');
+  const [name, setName] = useState(breed?.name ?? '');
+  const [supplier, setSupplier] = useState(breed?.supplier ?? '');
+  const [purpose, setPurpose] = useState<'eggs' | 'meat'>(breed?.purpose === 'meat' ? 'meat' : 'eggs');
+  const [week, setWeek] = useState(String(breed?.lay_start_week ?? DEFAULT_LAY_START_WEEK));
+  const weekOk = purpose === 'meat' || (Number.isInteger(Number(week)) && Number(week) >= 8 && Number(week) <= 40);
   return (
-    <Sheet open onOpenChange={onClose} title={t('plans.addBreed')}>
+    <Sheet open onOpenChange={onClose} title={t(breed ? 'plans.editBreed' : 'plans.addBreed')}>
       <form className="grid grid-cols-1 gap-4" onSubmit={async (e) => {
         e.preventDefault();
-        if (!name.trim()) return;
-        onAdded(await addBreed(db, who, { name: name.trim(), supplier: supplier.trim() || undefined }));
+        if (!name.trim() || !weekOk) return;
+        const values = { name: name.trim(), supplier: supplier.trim() || null, purpose, lay_start_week: purpose === 'meat' ? null : Number(week) };
+        if (breed) await editBreed(db, breed.id, values);
+        else onAdded(await addBreed(db, who, values));
         toast.success(t('common.saved'));
         onClose();
       }}>
         <Field label={t('plans.breedName')}>{(p) => <Input {...p} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
         <Field label={`${t('plans.supplier')} (${t('common.optional')})`}>{(p) => <Input {...p} maxLength={120} value={supplier} onChange={(e) => setSupplier(e.target.value)} />}</Field>
-        <Button type="submit" size="lg" disabled={!name.trim()}>{t('common.save')}</Button>
+        <div className="grid gap-1.5">
+          <span className="text-sm font-semibold">{t('plans.purpose')}</span>
+          <Segmented label={t('plans.purpose')} value={purpose} onChange={(v) => setPurpose(v as 'eggs' | 'meat')}
+            options={(['eggs', 'meat'] as const).map((v) => ({ value: v, label: t(`plans.purposes.${v}`) }))} />
+        </div>
+        {purpose === 'eggs' && (
+          <Field label={t('plans.layStart')} hint={t('plans.layStartHint')} error={weekOk ? undefined : t('plans.layStartRange')}>
+            {(p) => <Input {...p} type="number" inputMode="numeric" min={8} max={40} step={1} value={week} onChange={(e) => setWeek(e.target.value)} />}
+          </Field>
+        )}
+        <Button type="submit" size="lg" disabled={!name.trim() || !weekOk}>{t('common.save')}</Button>
       </form>
     </Sheet>
   );

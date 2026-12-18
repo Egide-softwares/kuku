@@ -147,7 +147,9 @@
     "types": {
       "brooding": "Icy'imishwi",
       "rearing": "Icy'inkoko zikura",
-      "laying": "Icy'inkoko zitera"
+      "laying": "Icy'inkoko zitera",
+      "fattening": "Icy'inkoko z'inyama",
+      "isolation": "Icy'akato"
     },
     "statuses": {
       "empty": "Kirimo ubusa",
@@ -167,7 +169,18 @@
     "noWorkers": "Nta mukozi wahawe iki kiraro",
     "overCapacity": "Zirenze umubare gishobora kwakira",
     "negative": "Munsi ya zeru: hashobora kuba hari inyandiko ikiri ku yindi telefoni",
-    "one": "Ikiraro"
+    "one": "Ikiraro",
+    "typeHints": {
+      "brooding": "Imishwi y'umunsi umwe iri mu bushyuhe",
+      "rearing": "Inkoko zikiri nto kugeza zitangiye gutera",
+      "laying": "Inkoko zitera amagi",
+      "fattening": "Inkoko z'inyama, kugeza zigurishijwe",
+      "isolation": "Inkoko zirwaye, zitandukanyijwe n’izindi"
+    },
+    "mismatch": {
+      "too_young": "Ziracyari nto ngo zitere: amagi guhera mu cyumweru cya {{week}}",
+      "meat_in_laying": "Ubwoko bw'inyama buri mu cy'inkoko zitera"
+    }
   },
   "batches": {
     "title": "Ibyiciro",
@@ -726,7 +739,17 @@
     "to": "kugeza",
     "addWeek": "Ongeraho icyumweru",
     "editWeek": "Icyumweru cya {{week}}",
-    "badRange": "Umubare wa mbere ugomba kuba ari wo muto."
+    "badRange": "Umubare wa mbere ugomba kuba ari wo muto.",
+    "editBreed": "Hindura ubwoko",
+    "purpose": "Zororerwa",
+    "purposes": {
+      "eggs": "Amagi",
+      "meat": "Inyama"
+    },
+    "laysFrom": "Amagi ya mbere mu cyumweru cya {{week}}",
+    "layStart": "Amagi ya mbere mu cyumweru cya",
+    "layStartHint": "Ibyumweru nyuma yo kuvuka. Igitabo cy'ubwoko kirabivuga: akenshi 16 kugeza 20. Gukusanya amagi bifungurwa ibyumweru bibiri mbere.",
+    "layStartRange": "Icyumweru kiri hagati ya 8 na 40"
   },
   "batchPlan": {
     "none": "Iki cyiciro nta gahunda gifite",
@@ -1641,7 +1664,11 @@
       "water_lines": "ibyo ziriramo n'imiyoboro y'amazi byasukuwe",
       "repaired": "byasanwe",
       "disinfected": "hatewe umuti wica mikorobe",
-      "dried": "humutse, hari isaso nshya"
+      "dried": "humutse, hari isaso nshya",
+      "fattening": "icy'inkoko z'inyama",
+      "isolation": "icy'akato",
+      "eggs": "amagi",
+      "meat": "inyama"
     }
   },
   "twoStep": {

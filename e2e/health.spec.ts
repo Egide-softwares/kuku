@@ -189,3 +189,30 @@ test('weights are compared with the breed, and medicine stock goes down with eac
   await state(manager, 'ok');
   expect(rows(`select available::int from medicine_stock s join medicine_lots l on l.id = s.lot_id where l.farm_id = '${run.id('F1')}' and l.lot_number = 'VIT-9'`)).toEqual([{ available: 200 }]);
 });
+
+test('the egg button follows the breed and the age of the birds, not only the house', async ({ browser }) => {
+  const run = createFarm();
+  const owner = await phone(browser);
+  await signIn(owner, run, 'O');
+  const house1 = owner.getByTestId('house-card').filter({ hasText: 'House 1' });
+  const breed = async (change: (sheet: ReturnType<typeof dialog>) => Promise<void>) => {
+    await owner.goto('/plans');
+    await owner.getByTestId('breed-info').getByRole('button', { name: 'Edit' }).click();
+    await change(dialog(owner));
+    await save(owner);
+    await owner.goto('/record');
+  };
+
+  await owner.goto('/record'); // B1 is 8 weeks old, and the test breed lays from week 8
+  await expect(house1.getByRole('link', { name: 'Collect eggs' })).toBeVisible();
+
+  await breed((sheet) => sheet.getByLabel('First eggs in week').fill('20'));
+  await expect(house1.getByTestId('house-mismatch')).toHaveText('Too young to lay: eggs from week 20');
+  await expect(house1.getByRole('link', { name: 'Collect eggs' })).toHaveCount(0);
+
+  await breed((sheet) => sheet.getByRole('radio', { name: 'Meat' }).click());
+  await expect(house1.getByTestId('house-mismatch')).toHaveText('Meat breed in a laying house');
+  await expect(house1.getByRole('link', { name: 'Collect eggs' })).toHaveCount(0);
+  await state(owner, 'ok'); // the server took both changes
+  expect(rows(`select purpose, lay_start_week from breeds where id = '${run.id('BREED1')}'`)).toEqual([{ purpose: 'meat', lay_start_week: null }]);
+});

@@ -55,6 +55,8 @@ const breeds = new Table({
   name: column.text,
   supplier: column.text,
   guide_version: column.text,
+  purpose: column.text,
+  lay_start_week: column.integer,
   created_by: column.text,
   created_at: column.text,
 });

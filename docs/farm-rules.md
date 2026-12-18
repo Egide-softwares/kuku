@@ -37,6 +37,7 @@ A rule that names both a TypeScript file and a database function exists in both 
 | Plan items from before a batch arrived | medicines and vaccines: ask the supplier. Others are left out | stage 3 migration |
 | Plan items become tasks | 14 days ahead | stage 3 migration |
 | The demo vaccination programme | an example only. The farm's vet must supply the real one | Plans |
+| Egg collection offered | from 2 weeks before the breed's first-egg week, or whenever eggs were written down that day. Never for a meat breed. The house type only adds a warning for young or meat birds in a laying house | Plans, breed (week, default 18), and `src/domain/laying.ts` |
 | Laying percentage in reports | eggs divided by the birds in the evening, over days with eggs on record only. A day without any counts as not written down | `src/domain/reports.ts` |
 | Feed per dozen eggs, feed conversion | only days that have both feed and eggs. Conversion needs weighed eggs | `src/domain/reports.ts` |
 | Eggs per hen housed | eggs divided by the birds on the day of the first egg | `app.report_batch_totals` |
