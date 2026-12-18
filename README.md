@@ -75,6 +75,7 @@ Run `pnpm backend:up` after changing a sign-up setting. Existing farm owners can
 | `pnpm backend:reset` | **Deletes all local data**, then starts again with the demo farm |
 | `pnpm backup` | Write a backup to `backups/` now |
 | `pnpm lint` / `pnpm typecheck` | Static checks |
+| `pnpm check:platform` | Compares the Dokploy and Coolify Compose file with the server setup. Needs Docker |
 
 ## Testing
 
@@ -125,6 +126,7 @@ docs/           Documentation
 ## Development rules
 
 - **Migrations are append-only.** Never edit one that has been applied. Add a new file to `supabase/migrations`.
+- **Three Compose setups share one service list.** After changing `docker-compose.yml`, `docker-compose.prod.yml` or `docker-compose.platform.yml`, run `pnpm check:platform`.
 - **Access is defined twice.** A change to who sees what goes into both the RLS policies and `powersync/sync-streams.yaml`. `pnpm test:sync` compares them.
 - **Field records are never updated or deleted.** A correction is a new row that points to the old one.
 - **Check permissions, not roles.** Use `farm.can('batch.open')` in the app and `app.has_perm()` in SQL.
@@ -136,6 +138,7 @@ docs/           Documentation
 | Document | Content |
 | --- | --- |
 | [Deployment](docs/deployment.md) | Running Kuku on your own server: setup, updates, backups, restore, troubleshooting |
+| [Deployment with Dokploy or Coolify](docs/deployment-platforms.md) | The same on a server managed by one of these platforms |
 | [Architecture](docs/architecture.md) | Components, sync, security model and design decisions |
 | [Farm rules](docs/farm-rules.md) | Thresholds and calculations, where to change them, and known limits |
 | [Database and access rules](docs/database-and-access-rules.md) | The original database design |

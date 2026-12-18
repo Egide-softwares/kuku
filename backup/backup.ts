@@ -69,6 +69,11 @@ async function backup() {
   const name = `${started.toISOString().slice(0, 19).replaceAll(':', '')}Z`;
   const work = `${FOLDER}/${name}.part`;
   try {
+    // A fresh stack, maybe one that is about to be restored: an empty backup would become the latest, and old ones would be tidied away.
+    if ((await query('select (select count(*) from public.farms) + (select count(*) from auth.users)')) === '0') {
+      console.log('The database is empty, so there is nothing to back up yet. Existing backups stay as they are.');
+      return true;
+    }
     await mkdir(work, { recursive: true });
     const version = await query('select max(version) from supabase_migrations.schema_migrations');
     // Records, accounts and second steps. Logins are left out: everyone signs in again after a restore.

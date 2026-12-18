@@ -2,6 +2,8 @@
 
 How to run Kuku on your own Linux server with Docker Compose. One server holds everything: app, API, database, sync, push messages and backups.
 
+On a server managed by Dokploy or Coolify, follow [deployment-platforms.md](deployment-platforms.md) instead.
+
 - [Overview](#overview)
 - [Requirements](#requirements)
 - [Install](#install)

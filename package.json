@@ -29,6 +29,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run --project unit",
     "test:db": "node scripts/test-db.mjs",
+    "check:platform": "node scripts/check-platform.mjs",
     "test:sync": "vitest run --project sync",
     "test:e2e": "playwright test",
     "test:e2e:show": "RECORD=1 playwright test; playwright show-report"

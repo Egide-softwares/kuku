@@ -33,7 +33,7 @@ flowchart LR
 
 | Service | Responsibility |
 | --- | --- |
-| `web` | Serves the built app and routes API and sync requests. Production only |
+| `web` | Serves the built app and routes API and sync requests. Takes the client's address from the `X-Forwarded-For` header of the proxy in front. Production only |
 | `gateway` | Puts Auth, REST and Storage under one address, with the same paths as hosted Supabase |
 | `auth` | Accounts, sessions, two-step login and emails. Asks the database who may sign up |
 | `rest` | Uploads from devices, reports and server functions |

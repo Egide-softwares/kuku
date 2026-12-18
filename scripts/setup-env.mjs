@@ -1,13 +1,15 @@
 // Creates .env for local development with secrets that exist only on this machine. An .env from an earlier
 // version keeps everything it has and only gets what is missing.
 // For a server: node scripts/setup-env.mjs --production https://farm.example.com
+// For Dokploy or Coolify: node scripts/setup-env.mjs --platform https://farm.example.com prints the variables to paste.
 import { createECDH, createHmac, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-const production = process.argv.indexOf('--production');
+const platform = process.argv.includes('--platform');
+const production = Math.max(process.argv.indexOf('--production'), process.argv.indexOf('--platform'));
 const site = production > 0 ? process.argv[production + 1]?.replace(/\/+$/, '') : undefined;
 if (production > 0 && !/^https?:\/\/[^/\s]+$/.test(site ?? '')) {
-  console.error('Give the address of the app, for example: --production https://farm.example.com');
+  console.error(`Give the address of the app, for example: ${process.argv[production]} https://farm.example.com`);
   process.exit(1);
 }
 
@@ -29,6 +31,32 @@ const pushKeys = {
   VAPID_PRIVATE_KEY: b64(Buffer.concat([Buffer.alloc(32), push.getPrivateKey()]).subarray(-32)),
   VITE_VAPID_PUBLIC_KEY: b64(push.getPublicKey()),
 };
+
+if (platform) {
+  // Nothing is written: the platform keeps the variables. Ports and Compose settings are its business.
+  const anon = apiKey('anon');
+  console.log(`# Kuku on ${site}. Fill in the empty mail settings and FARM_OWNERS, then paste this into the platform.
+# Keep a copy in a password manager: backups cannot be restored without these secrets.
+SITE_URL=${site}
+ALLOW_NEW_FARMS=false
+FARM_OWNERS=
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=
+BACKUP_AT=02:00
+BACKUP_TIME_ZONE=Africa/Kigali
+BACKUP_KEEP=14
+VITE_APP_STAGE=
+POSTGRES_PASSWORD=${randomBytes(16).toString('hex')}
+JWT_SECRET=${secret}
+ANON_KEY=${anon}
+SERVICE_ROLE_KEY=${apiKey('service_role')}
+VAPID_PRIVATE_KEY=${pushKeys.VAPID_PRIVATE_KEY}
+VITE_VAPID_PUBLIC_KEY=${pushKeys.VITE_VAPID_PUBLIC_KEY}`);
+  process.exit(0);
+}
 
 if (existsSync('.env')) {
   if (site) {
