@@ -29,10 +29,11 @@ export function Plans() {
   const { data: breeds } = useBreeds();
   const [chosen, setBreed] = useState('');
   const [adding, setAdding] = useState(false);
+  const mayAddBreed = useFarm().can('house.manage');
   const breed = breeds.find((b) => b.id === chosen) ?? breeds[0];
   return (
     <Page title={t('plans.title')} subtitle={t('plans.subtitle')}
-      action={<Button variant="outline" onClick={() => setAdding(true)}><Plus aria-hidden />{t('plans.addBreed')}</Button>}>
+      action={mayAddBreed && <Button variant="outline" onClick={() => setAdding(true)}><Plus aria-hidden />{t('plans.addBreed')}</Button>}>
       {breeds.length > 1 && breed && (
         <Segmented label={t('plans.breed')} value={breed.id} onChange={setBreed} options={breeds.map((b) => ({ value: b.id, label: b.name }))} />
       )}

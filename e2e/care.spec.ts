@@ -142,4 +142,9 @@ test('manure, litter and visitors are recorded offline, and the viewer never see
   await expect(tab(viewer, 'Visitors')).toHaveCount(0);
   await expect(viewer.getByRole('button', { name: /^Record/ })).toHaveCount(0);
   await expect(viewer.getByText('Egg buyer')).toHaveCount(0);
+
+  // Viewing only: plans are visible, but nothing on them can be added or changed.
+  await viewer.goto('/plans');
+  await expect(viewer.getByRole('heading', { name: 'Plans' })).toBeVisible();
+  await expect(viewer.getByRole('main').getByRole('button')).toHaveCount(0);
 });
