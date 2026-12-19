@@ -47,7 +47,19 @@ flowchart LR
 
 ## Data flow
 
-**Reading.** PowerSync follows Postgres through logical replication. `powersync/sync-streams.yaml` decides which rows reach which person, and screens query only the local database. Reports, the change log, invitations, phone numbers and older history are read from the server and need a connection.
+**Reading.** PowerSync follows Postgres through logical replication. `powersync/sync-streams.yaml` decides which rows reach which person, and screens query only the local database. Reports, the change log, invitations and phone numbers are read from the server and need a connection.
+
+**What a phone keeps.** Three layers keep the local database small as the farm grows:
+
+| Layer | What | How |
+|---|---|---|
+| Always on the phone | Farm setup, open batches with everything about them, the last 30 days of stock movements and farm care, open alerts and tasks, and the stock balances | `auto_subscribe` streams. The hourly job `app.refresh_phone_windows` clears `is_recent` after `phone_days` (30) |
+| On demand | Older months of stock movements and farm care, and closed batches | Lists subscribe to `older_records` with a month, or `batch_history` with a batch, when their period reaches back. It needs internet once; the rows leave the phone 3 days after the page closes (`ON_DEMAND_TTL`) |
+| Online only | Reports, long-range figures and the change log | Read from the server |
+
+Workers keep 14 days (`history_days`) of the daily records of their own houses, as before.
+
+**Stock balances.** `stock_balances` holds one row for the egg store, each feed and each medicine lot. Statement triggers on the movement tables recompute the changed rows from the stock views in the same transaction, so a phone receives a balance together with the movements it covers. A phone shows that balance plus the rows it recorded and has not uploaded yet (`received_at` is empty), minus what its own corrections replace. It never adds up older movements, so the stock is right however little history it holds.
 
 **Writing.** A record is saved locally and joins the upload queue. `src/data/upload.ts` sends the queue in order through PostgREST. Database triggers then check each row, and derived rows, such as feed leaving the stock, are created on the server.
 
@@ -77,11 +89,12 @@ Where the implementation departs from the [original design](database-and-access-
 - Feed given is a field of the daily record. A database trigger books it out of the feed stock.
 - `egg_movements` has `adjusted_up` and `adjusted_down` in place of one `adjusted`, like the bird movements, so a quantity is never negative.
 - Eggs enter the store through a database trigger, with the id of their collection. A phone can then count eggs that have not synced yet without counting them twice.
-- Eggs on hold are worked out from the treatments and the day they were laid, on the phone as well as on the server, so a collection made offline is held at once.
+- Eggs on hold are worked out from the treatments and the day they were laid, on the phone as well as on the server, so a collection made offline is held at once. A treatment recorded offline also moves eggs the server already counted as free to on hold, until it syncs.
 - Reports and the change log are read from the server and need internet, because phones hold only recent history.
 - A correction of a daily record covers feed, water, temperature and remarks. Deaths are corrected as bird records.
 - The server keeps `empty_since` on each house, because a worker's phone holds no past placements. A used house becomes "ready" through its checklist, not by choosing it.
-- A phone holds daily records of open batches only. When an owner or manager picks a period with older batches in it, the Eggs and house pages fetch theirs, which needs internet once.
+- A phone holds the records of open batches only, treatments and vet advice included. When an owner or manager picks a period with older batches in it, the Eggs, house and Health pages fetch theirs, which needs internet once. For "All time" they wait for a tap, as that may be years of records.
+- Stock movements and farm care older than 30 days leave phones. The egg store, feed and care lists open on the last 30 days, and fetch older months when the period reaches back.
 - Litter can also be "checked", to record its condition without changing it. Manure that is still stored has no destination yet.
 - People join by invitation: the owner invites an email address and sends the link. Somebody who already has an account signs in and accepts.
 - A removed person's phone may connect once more, only to report waiting records and then clear itself. A phone that never reconnects keeps its copy, as the plan accepts.

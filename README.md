@@ -38,7 +38,7 @@ pnpm seed
 pnpm dev
 ```
 
-`backend:up` creates `.env` with fresh secrets on the first run, starts the services and applies the migrations. `seed` adds a demo farm. Its accounts are listed at the top of [supabase/seed.sql](supabase/seed.sql).
+`backend:up` creates `.env` with fresh secrets on the first run, starts the services and applies the migrations. `seed` adds a demo farm. Its accounts are listed at the top of [supabase/seed.sql](supabase/seed.sql). `pnpm seed:years` adds a second farm, Kuku Hills Farm, with two years of daily records and the problems a real farm meets, each with the way it was put right. The story is at the top of [supabase/demo-two-years.sql](supabase/demo-two-years.sql). It takes about a minute.
 
 | Service | Address |
 | --- | --- |

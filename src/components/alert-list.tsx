@@ -20,6 +20,7 @@ function target(a: AlertItem, can: (p: Permission) => boolean): [key: string, to
     case 'record_missing': return can('record.enter') && a.house_id ? ['record', `/record/${a.house_id}/day`] : null;
     case 'sync_refused': case 'sync_stuck': case 'backup_late': return can('house.manage') ? ['sync', '/sync'] : null;
     case 'feed_low': return ['feed', '/feed'];
+    case 'weekly_summary': return can('reports.view') ? ['reports', '/reports'] : null;
     case 'medicine_low': case 'medicine_expiring': return ['health', '/health?tab=medicines'];
     default: return a.batch_id ? ['batch', `/batches/${a.batch_id}`] : null;
   }

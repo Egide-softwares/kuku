@@ -196,6 +196,16 @@ The restart loads changes to the mounted nginx and sync configuration. Expect a 
 
 Keep migrations compatible with the previous app version: phones that were offline may still upload old records days later.
 
+**Changes to what phones receive.** When `powersync/sync-streams.yaml` changes, PowerSync copies the database again in the background, and phones switch over when the copy is complete. On a large database this takes minutes, during which the old rules keep serving. The copy is written to the same Postgres server, so the replication slot holds back WAL meanwhile, up to `max_slot_wal_keep_size` (4 GB, set in `docker-compose.yml`). Keep that much disk free. If the copy falls further behind, PowerSync stops with `PSYNC_S1146 ... was invalidated`. To recover, drop the lost slots and restart PowerSync, which starts the copy again:
+
+```bash
+docker compose exec db psql -U postgres -c "select pg_drop_replication_slot(slot_name) from pg_replication_slots where wal_status = 'lost'"
+```
+
+```bash
+docker compose restart powersync
+```
+
 ## Backups
 
 The `backup` service saves records, accounts and photos to `backups/` every night and keeps one per day for 14 days. The owner gets an alert after two days without a successful backup, and the last one is shown under **Sync**.
@@ -264,7 +274,7 @@ Continue with step 3. In the development setup, `pnpm backup:test` rehearses the
 | Migration failed | `docker compose logs migrate`. The failed migration was rolled back. Services that depend on it do not start |
 | No emails | `docker compose logs auth`. Check the SMTP settings and that the provider allows `SMTP_FROM` |
 | "This email address has no open invitation" | Invite the address, or add it to `FARM_OWNERS` and run `docker compose up -d` |
-| App stays on "Working offline" | `docker compose logs powersync`, and `/powersync/probes/liveness` in a browser |
+| App stays on "Working offline" | `docker compose logs powersync`, and `/powersync/probes/liveness` in a browser. For `PSYNC_S1146`, see [Update](#update) |
 | Sign-in answers `429` | Too many attempts from one address. Wait a few minutes |
 | Backup fails with a permission error | Repeat [step 3](#3-prepare-the-backup-folder) of the installation |
 | Lost second step, no spare phone | Verify who is asking, then delete that person's rows in `auth.mfa_factors`. Open SQL with `docker compose exec db psql -U postgres`. They set up two-step login again |

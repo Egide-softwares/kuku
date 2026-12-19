@@ -57,6 +57,7 @@ const breeds = new Table({
   guide_version: column.text,
   purpose: column.text,
   lay_start_week: column.integer,
+  market_weight_g: column.real,
   created_by: column.text,
   created_at: column.text,
 });
@@ -104,6 +105,7 @@ const bird_movements = new Table(
     cause: column.text,
     reason: column.text,
     daily_check_id: column.text,
+    weight_kg: column.real,
     review_flags: column.text,
     recorded_at: column.text,
     event_at: column.text,
@@ -596,6 +598,12 @@ const rejection = {
   resolved_at: column.text,
   resolution: column.text,
 };
+const record_reviews = new Table({ farm_id: column.text, record_id: column.text, note: column.text, created_by: column.text, created_at: column.text }, { indexes: { record: ['record_id'] } });
+// What the egg store, each feed and each medicine lot hold, as the server last counted them. A device adds what
+// it recorded itself and has not uploaded yet: those rows have no received_at.
+const stock_balances = new Table({
+  farm_id: column.text, kind: column.text, item_id: column.text, available: column.real, on_hold: column.real, updated_at: column.text,
+});
 const sync_rejections = new Table(rejection);
 // Refused records whose report could not be delivered either. They stay on this device.
 const local_rejections = new Table(rejection, { localOnly: true });
@@ -609,6 +617,7 @@ export const AppSchema = new Schema({
   houses,
   house_assignments,
   breeds,
+  record_reviews,
   batches,
   batch_placements,
   bird_movements,
@@ -641,6 +650,7 @@ export const AppSchema = new Schema({
   litter_records,
   visitors,
   approvals,
+  stock_balances,
   sync_rejections,
   local_rejections,
 });

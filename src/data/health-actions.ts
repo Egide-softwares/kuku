@@ -11,7 +11,7 @@ const now = () => new Date().toISOString();
 
 // Breeds and plans ---------------------------------------------------------------------------------
 
-export interface BreedInput { name: string; supplier: string | null; purpose: 'eggs' | 'meat'; lay_start_week: number | null }
+export interface BreedInput { name: string; supplier: string | null; purpose: 'eggs' | 'meat'; lay_start_week: number | null; market_weight_g: number | null }
 export const addBreed = (db: Db, who: Who, breed: BreedInput) => insert(db, 'breeds', who, { ...breed });
 export const editBreed = (db: Db, id: string, breed: BreedInput) => update(db, 'breeds', id, { ...breed });
 

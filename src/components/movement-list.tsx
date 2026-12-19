@@ -1,4 +1,4 @@
-import { ArrowRightLeft, CirclePlus, CloudUpload, Flag, LogOut, Pencil, Scale, Scissors, Skull, type LucideIcon } from 'lucide-react';
+import { ArrowRightLeft, CirclePlus, CloudUpload, LogOut, Pencil, Scale, Scissors, Skull, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -10,20 +10,12 @@ import { farmDate } from '@/domain/dates';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Badge, Button, Field, Input, Sheet } from './ui';
+import { Flags } from './flags';
 import { When } from './when';
 
 const ICONS: Record<string, LucideIcon> = {
   placed: CirclePlus, transfer: ArrowRightLeft, died: Skull, culled: Scissors, removed: LogOut, adjusted_up: Scale, adjusted_down: Scale,
 };
-
-export function readFlags(json: string | null): string[] {
-  try {
-    const flags: unknown = JSON.parse(json || '[]');
-    return Array.isArray(flags) ? (flags as string[]) : [];
-  } catch {
-    return [];
-  }
-}
 
 export function MovementList({ movements, showHouse = true }: { movements: MovementView[]; showHouse?: boolean }) {
   const { t } = useTranslation();
@@ -56,15 +48,14 @@ export function MovementList({ movements, showHouse = true }: { movements: Movem
                   {!!m.is_corrected && <Badge>{t('movement.corrected')}</Badge>}
                   {m.corrects_id && <Badge>{t('movement.correction')}</Badge>}
                   {!m.received_at && <Badge tone="warn"><CloudUpload aria-hidden />{t('movement.waiting')}</Badge>}
-                  {readFlags(m.review_flags).map((f) => (
-                    <Badge key={f} tone="danger"><Flag aria-hidden />{t(`movement.flags.${f}`)}</Badge>
-                  ))}
+                  <Flags id={m.id} flags={m.review_flags} />
                 </p>
                 <p className="text-sm text-soft">
                   {[
                     showHouse && m.house,
                     m.to_house && t('movement.toHouse', { house: m.to_house }),
                     m.cause && t([`record.causes.${m.cause}`, `record.destinations.${m.cause}`], { defaultValue: m.cause }),
+                    m.weight_kg && `${format.number(m.weight_kg)} kg`,
                     m.reason,
                     m.correction_reason,
                   ].filter(Boolean).join(' · ')}

@@ -7,6 +7,8 @@ export const DEFAULT_SETTINGS = {
   high_death_multiplier: 2,
   high_death_min: 3,
   history_days: 14,
+  /** Days of stock movements and farm care every phone keeps. Older months come on demand. */
+  phone_days: 30,
   low_feed_pct: 10,
   stock_adjust_pct: 5,
   stock_adjust_feed_kg: 50,

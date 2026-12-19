@@ -308,7 +308,10 @@
     "date": "Itariki",
     "dayWrong": "Hitamo umunsi uhereye ku ya {{date}} kugeza uyu munsi.",
     "highTitleOn": "Ku ya {{date}} hapfuye inkoko nyinshi bidasanzwe",
-    "highTextOn": "Ku ya {{date}} hapfuye inkoko {{count}} mu kiraro {{house}}. Shyira izirwaye ukwazo, reba amazi n'umwuka, kandi uhite ubwira umuyobozi wawe."
+    "highTextOn": "Ku ya {{date}} hapfuye inkoko {{count}} mu kiraro {{house}}. Shyira izirwaye ukwazo, reba amazi n'umwuka, kandi uhite ubwira umuyobozi wawe.",
+    "soldWeight": "Ibiro byose, kg",
+    "soldWeightHint": "Zipime zigiye, kugira ngo ugurishe ku biro.",
+    "perBird": "kg {{kg}} ku nkoko"
   },
   "movement": {
     "corrected": "Byakosowe",
@@ -650,7 +653,8 @@
     "PF027": "Uyu munsi nturagera, cyangwa urengeje iminsi 7 ishize.",
     "PF028": "Icyiciro nticyari cyagera muri iki kiraro uwo munsi.",
     "PF029": "Hano gufungura ubworozi bushya birafunze. Saba ushinzwe iyi porogaramu kwemerera imeyili yawe.",
-    "PF030": "Iyi imeyili nta butumire ifite. Saba nyir'ubworozi kuyitumira."
+    "PF030": "Iyi imeyili nta butumire ifite. Saba nyir'ubworozi kuyitumira.",
+    "PF031": "Muri iyi nzu harimo inkoko z'ibyiciro byinshi. Zivanemo mbere yo guhindura ubwoko bwayo."
   },
   "plans": {
     "title": "Gahunda",
@@ -749,7 +753,11 @@
     "laysFrom": "Amagi ya mbere mu cyumweru cya {{week}}",
     "layStart": "Amagi ya mbere mu cyumweru cya",
     "layStartHint": "Ibyumweru nyuma yo kuvuka. Igitabo cy'ubwoko kirabivuga: akenshi 16 kugeza 20. Gukusanya amagi bifungurwa ibyumweru bibiri mbere.",
-    "layStartRange": "Icyumweru kiri hagati ya 8 na 40"
+    "layStartRange": "Icyumweru kiri hagati ya 8 na 40",
+    "marketWeight": "Ibiro byo kugurisha, kg",
+    "marketWeightHint": "Ibiro inkoko zigurishwaho ari nzima.",
+    "marketWeightRange": "Hagati ya kg 0,5 na 6.",
+    "marketAt": "Zigurishwa kuri kg {{kg}}"
   },
   "batchPlan": {
     "none": "Iki cyiciro nta gahunda gifite",
@@ -952,7 +960,8 @@
       "batch": "Fungura icyiciro",
       "feed": "Fungura ibiryo",
       "health": "Fungura imiti",
-      "sync": "Fungura guhuza amakuru"
+      "sync": "Fungura guhuza amakuru",
+      "reports": "Fungura raporo"
     },
     "settings": "Amahitamo y'imburira",
     "settingsText": "Uwakira ubutumwa n'igihe abwakirira. Ubushobora gutegereza bwoherezwa mu gitondo. Iyo hapfuye inkoko nyinshi, bwoherezwa igihe icyo ari cyo cyose.",
@@ -985,7 +994,8 @@
       "approval_needed": "Hari icyifuzo gitegereje",
       "sync_refused": "Inyandiko seriveri yanze",
       "sync_stuck": "Inyandiko zaheze kuri telefoni",
-      "backup_late": "Amakuru aheruka kubikirwa kopi kera"
+      "backup_late": "Amakuru aheruka kubikirwa kopi kera",
+      "weekly_summary": "Incamake y'icyumweru, ku wa mbere mu gitondo"
     },
     "limits": {
       "vaccination_soon": "Iminsi mbere",
@@ -1103,6 +1113,11 @@
       "title": "Amakuru aheruka kubikirwa kopi kera",
       "text": "Kopi y'amakuru iheruka kubikwa neza ni iyo ku ya {{date}}.",
       "do": "Bimenyeshe ushinzwe iyi porogaramu."
+    },
+    "weekly_summary": {
+      "title": "Icyumweru gishize ku ifamu",
+      "text": "Icyumweru gitangira {{date}}: amagi {{eggs}} (icyumweru cyabanje: {{before}}), gutera {{percent}}%, inkoko zapfuye {{deaths}}, ibiryo {{feed}} kg. Inkoko ziriho ubu: {{now}}. Iminsi itanditswemo: {{missed}}. Imenyesha ritarakorwaho: {{open}}.",
+      "text_noLaying": "Icyumweru gitangira {{date}}: inkoko zapfuye {{deaths}}, ibiryo {{feed}} kg. Inkoko ziriho ubu: {{now}}. Iminsi itanditswemo: {{missed}}. Imenyesha ritarakorwaho: {{open}}."
     }
   },
   "push": {
@@ -1183,7 +1198,9 @@
       "approved": "Byemejwe",
       "rejected": "Byanzwe"
     },
-    "sent": "Byabitswe. Nyir'ubworozi ni we ufata icyemezo."
+    "sent": "Byabitswe. Nyir'ubworozi ni we ufata icyemezo.",
+    "asOf": "Nta interineti. Ububiko nk'uko seriveri yabubaze ubwa nyuma, {{when}}, hiyongereyeho ibyanditswe kuri iyi telefone nyuma yaho.",
+    "neverCounted": "Nta interineti. Iyi telefone ntirabona ububiko buvuye kuri seriveri."
   },
   "care": {
     "title": "Kwita ku bworozi",
@@ -1703,7 +1720,8 @@
       "production": "Umusaruro",
       "batches": "Ibyiciro",
       "health": "Ubuzima",
-      "work": "Imirimo"
+      "work": "Imirimo",
+      "meat": "Inyama"
     },
     "period": "Igihe",
     "periods": {
@@ -1785,7 +1803,30 @@
     "paperFrom": "Umunsi wa mbere",
     "paperMake": "Kora ifishi",
     "paperNote": "Andika ibyo wabaze mbere yo kubishyira muri porogaramu. Icyumweru kirangiye, gereranya uru rupapuro na Raporo, buri munsi na buri kiraro.",
-    "sign": "Izina"
+    "sign": "Izina",
+    "meat": "Inkoko z'inyama",
+    "noMeat": "Nta cyiciro cy'inyama muri iki gihe.",
+    "gain": "Kwiyongera, g ku munsi",
+    "soldBirds": "Inkoko zagurishijwe",
+    "soldKg": "Kg zagurishijwe",
+    "kgEach": "Kg ku nkoko",
+    "feedPerKg": "Ibiryo kuri kg y'inyama",
+    "marketDay": "Ibiro byo kugurisha ahagana",
+    "weightOf": "Ibiro bya {{code}} ukurikije imyaka",
+    "dayN": "Umunsi {{day}}",
+    "meatText": "Buri cyiciro kuva ku munsi wacyo wa mbere kugeza ku iherezo ry'igihe. Ibiryo kuri kilo bigabanywa n'ibiro by'inkoko ziriho ku gupima guheruka n'ibiro byagurishijwe, ukuyemo ibiro by'imishwi. Pima inkoko nke buri cyumweru.",
+    "eggsOut": "Amagi yavuye mu bubiko",
+    "noEggsOut": "Nta magi yavuye mu bubiko muri iki gihe.",
+    "where": "Aho yagiye",
+    "inStoreNow": "Ari mu bubiko ubu",
+    "onHoldNow": "Abitswe ku ruhande ubu",
+    "isolation": "Akato",
+    "noIsolation": "Nta nkoko zashyizwe mu kato.",
+    "isolated": "Zashyizwe mu kato",
+    "recovered": "Zavuye mu kato",
+    "lostIsolated": "Zapfiriye cyangwa zakuwe mu kato",
+    "stillIsolated": "Zikiri mu kato",
+    "removed": "Zavuye ku ifamu"
   },
   "summary": {
     "button": "Incamake ya veterineri",
@@ -1808,7 +1849,8 @@
     "weeks": "Icyumweru ku kindi",
     "week": "Icyumweru",
     "advice": "Inama",
-    "noAdvice": "Nta nama ibitse."
+    "noAdvice": "Nta nama ibitse.",
+    "results": "Ibyavuyemo"
   },
   "filters": {
     "of": "Shungura: {{list}}",
@@ -1840,7 +1882,10 @@
     "closedLoading": "Turashaka inyandiko z'ibyiciro byafunzwe…",
     "tooMany": "Harerekanwa {{count}} ziheruka gusa. Hitamo igihe kigufi kugira ngo ubone izisigaye.",
     "nothing_one": "Nta nyandiko uyu munsi.",
-    "nothing_other": "Nta nyandiko mu minsi {{count}} ishize."
+    "nothing_other": "Nta nyandiko mu minsi {{count}} ishize.",
+    "olderLoading": "Turimo kuzana ibyanditswe bya kera…",
+    "olderOffline": "Iyi telefone ibika iminsi 30 ishize. Fungura interineti urebe ibyanditswe bya kera.",
+    "getOlder": "Erekana ibyanditswe bya kera (bisaba interineti)"
   },
   "farms": {
     "title": "Ubworozi bwanjye",
@@ -1855,5 +1900,45 @@
     "invitedTo": "Injira muri {{farm}}",
     "invitedNew": "Watumiwe nka: {{role}}. Fungura konti uhite winjira.",
     "invitedKnown": "Watumiwe nka: {{role}}. Injira muri konti yawe kugira ngo wemere."
+  },
+  "review": {
+    "check": "Byagenzuwe",
+    "done": "Byashyizweho ko byagenzuwe",
+    "checkedBy": "Byagenzuwe na {{person}}, {{date}}"
+  },
+  "moves": {
+    "title": "Zigeze kwimurwa",
+    "text": "Ibyumweru {{week}}: zimurire muri {{house}} ({{type}}).",
+    "noHouse": "Ibyumweru {{week}}, ariko nta nzu isukuye irimo ubusa.",
+    "move": "Imura"
+  },
+  "broilers": {
+    "title": "Inyama",
+    "weight": "Ibiro bisanzwe",
+    "notWeighed": "Ntiziraapimwa",
+    "gain": "Ziyongera",
+    "perDay": "g {{grams}} ku munsi",
+    "market": "Ibiro byo kugurisha, {{weight}}",
+    "ready": "Zarageze",
+    "inDays_one": "Mu munsi {{count}}, ahagana {{date}}",
+    "inDays_other": "Mu minsi {{count}}, ahagana {{date}}",
+    "sold": "Zagurishijwe",
+    "soldText_one": "Inkoko {{count}}, kg {{kg}}",
+    "soldText_other": "Inkoko {{count}}, kg {{kg}}",
+    "each": "kg {{kg}} buri imwe",
+    "feedPerKg": "Ibiryo kuri kg y'inyama",
+    "hint": "Pima inkoko nke buri cyumweru kugira ngo umunsi wo kugurisha n'ibiryo kuri kilo bibe ari ukuri. Inyama zibara inkoko ziriho n'ibiro byagurishijwe."
+  },
+  "isolation": {
+    "which": "Ikihe cyiciro?",
+    "batches": "Ibyiciro {{codes}}",
+    "here": "Inkoko ziri mu kato",
+    "hereText": "Buri cyiciro gifite hano umubare wacyo n'icyandikwa cya buri munsi. Inkoko nizimara gukira, zisubize iwazo.",
+    "birds_one": "Inkoko {{birds}}",
+    "birds_other": "Inkoko {{birds}}",
+    "from": "zivuye muri {{house}}",
+    "back": "Zisubize muri {{house}}",
+    "out": "Zikuremo",
+    "send": "Shyira mu kato"
   }
 }

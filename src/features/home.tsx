@@ -1,3 +1,4 @@
+import { readFlags, useChecked } from '@/components/flags';
 import { useQuery } from '@powersync/react';
 import { ChevronRight, Flag, House, ListChecks, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +7,8 @@ import { AlertList, URGENT } from '@/components/alert-list';
 import { LanguageSwitch } from '@/components/language-switch';
 import { DeathsChart, EggsChart } from '@/components/day-charts';
 import { HouseCard } from '@/components/house-card';
-import { MovementList, readFlags } from '@/components/movement-list';
+import { MovementList } from '@/components/movement-list';
+import { MovesDue } from '@/components/moves-due';
 import { TaskList } from '@/components/task-list';
 import { Button, Card, Empty } from '@/components/ui';
 import { useAlerts } from '@/data/alerts';
@@ -40,10 +42,11 @@ export function Home() {
   const { data: me } = useQuery<{ two_step: number }>('SELECT two_step FROM farm_members WHERE farm_id = ? AND user_id = ?', [farm.id, farm.userId]);
   const cleaning = useCleaning();
   const careFlags = useCareFlags();
+  const checked = useChecked();
   const { data: feeds } = useFeeds();
   const eggStore = useEggStore();
   // Requests have their own line. The urgent ones come first.
-  const alerts = useAlerts({ open: true }).data.filter((a) => a.mine && a.metric !== 'approval_needed')
+  const alerts = useAlerts({ open: true }).data.filter((a) => a.mine && a.metric !== 'approval_needed' && a.metric !== 'weekly_summary')
     .sort((a, b) => Number(URGENT.has(b.metric)) - Number(URGENT.has(a.metric)));
 
   const occupied = houses.filter((h) => h.batch_id);
@@ -55,8 +58,8 @@ export function Home() {
   const laying = layingPercent(eggs, hens);
   // Today can still be filled in, so only yesterday counts as missing.
   const missed = checking ? [] : occupied.filter((h) =>
-    (h.placed_on ?? farm.today) <= yesterday && !checks.some((c) => c.house_id === h.id && c.check_date === yesterday));
-  const isFlagged = (r: { review_flags: string | null; is_corrected?: number }) => !r.is_corrected && readFlags(r.review_flags).length > 0;
+    h.batches.some((b) => (b.placed_on ?? farm.today) <= yesterday && !checks.some((c) => c.house_id === h.id && c.batch_id === b.batch_id && c.check_date === yesterday)));
+  const isFlagged = (r: { id: string; review_flags: string | null; is_corrected?: number }) => !r.is_corrected && readFlags(r.review_flags).length > 0 && !checked.has(r.id);
   const oddChecks = checks.filter(isFlagged);
   const oddEggs = collections.filter(isFlagged);
   const oddStore = store.length;
@@ -118,6 +121,8 @@ export function Home() {
           <TriangleAlert className="size-5 shrink-0" aria-hidden />{t('home.missed', { houses: missed.map((h) => h.name).join(', ') })}
         </p>
       )}
+
+      <MovesDue houses={houses} />
 
       {!isLoading && houses.length === 0 ? (
         farm.can('house.manage') ? (

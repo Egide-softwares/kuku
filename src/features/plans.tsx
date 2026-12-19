@@ -12,6 +12,7 @@ import { addBreed, editBreed, discardDraft, draftPlan, removeRule, saveRule, sav
 import type { RuleRow, TargetRow, TemplateRow } from '@/data/schema';
 import { useSession } from '@/data/session';
 import { farmDate } from '@/domain/dates';
+import { DEFAULT_MARKET_WEIGHT_G } from '@/domain/broilers';
 import { DEFAULT_LAY_START_WEEK } from '@/domain/laying';
 import { errorText, useFormat } from '@/lib/format';
 
@@ -27,6 +28,7 @@ function useCanEditPlan() {
 
 export function Plans() {
   const { t } = useTranslation();
+  const format = useFormat();
   const { data: breeds } = useBreeds();
   const [chosen, setBreed] = useState('');
   const [adding, setAdding] = useState<BreedView | 'new' | null>(null);
@@ -43,7 +45,8 @@ export function Plans() {
           <p className="flex flex-wrap items-center gap-2 text-soft" data-testid="breed-info">
             <span className="font-semibold text-ink">{breed.name}</span>
             <Badge>{t(`plans.purposes.${breed.purpose ?? 'eggs'}`)}</Badge>
-            {breed.purpose !== 'meat' && <span>{t('plans.laysFrom', { week: breed.lay_start_week ?? DEFAULT_LAY_START_WEEK })}</span>}
+            {breed.purpose !== 'meat' ? <span>{t('plans.laysFrom', { week: breed.lay_start_week ?? DEFAULT_LAY_START_WEEK })}</span>
+              : <span>{t('plans.marketAt', { kg: format.fixed((breed.market_weight_g ?? DEFAULT_MARKET_WEIGHT_G) / 1000, 2) })}</span>}
             {mayAddBreed && <Button variant="ghost" size="sm" onClick={() => setAdding(breed)}><Pencil aria-hidden />{t('common.edit')}</Button>}
           </p>
           <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
@@ -352,13 +355,16 @@ function BreedSheet({ breed, onClose, onAdded }: { breed?: BreedView; onClose: (
   const [supplier, setSupplier] = useState(breed?.supplier ?? '');
   const [purpose, setPurpose] = useState<'eggs' | 'meat'>(breed?.purpose === 'meat' ? 'meat' : 'eggs');
   const [week, setWeek] = useState(String(breed?.lay_start_week ?? DEFAULT_LAY_START_WEEK));
+  const [market, setMarket] = useState(String((breed?.market_weight_g ?? DEFAULT_MARKET_WEIGHT_G) / 1000));
+  const marketOk = purpose === 'eggs' || (Number(market) >= 0.5 && Number(market) <= 6);
   const weekOk = purpose === 'meat' || (Number.isInteger(Number(week)) && Number(week) >= 8 && Number(week) <= 40);
   return (
     <Sheet open onOpenChange={onClose} title={t(breed ? 'plans.editBreed' : 'plans.addBreed')}>
       <form className="grid grid-cols-1 gap-4" onSubmit={async (e) => {
         e.preventDefault();
-        if (!name.trim() || !weekOk) return;
-        const values = { name: name.trim(), supplier: supplier.trim() || null, purpose, lay_start_week: purpose === 'meat' ? null : Number(week) };
+        if (!name.trim() || !weekOk || !marketOk) return;
+        const values = { name: name.trim(), supplier: supplier.trim() || null, purpose, lay_start_week: purpose === 'meat' ? null : Number(week),
+          market_weight_g: purpose === 'meat' ? Math.round(Number(market) * 1000) : null };
         if (breed) await editBreed(db, breed.id, values);
         else onAdded(await addBreed(db, who, values));
         toast.success(t('common.saved'));
@@ -376,7 +382,12 @@ function BreedSheet({ breed, onClose, onAdded }: { breed?: BreedView; onClose: (
             {(p) => <Input {...p} type="number" inputMode="numeric" min={8} max={40} step={1} value={week} onChange={(e) => setWeek(e.target.value)} />}
           </Field>
         )}
-        <Button type="submit" size="lg" disabled={!name.trim() || !weekOk}>{t('common.save')}</Button>
+        {purpose === 'meat' && (
+          <Field label={t('plans.marketWeight')} hint={t('plans.marketWeightHint')} error={marketOk ? undefined : t('plans.marketWeightRange')}>
+            {(p) => <Input {...p} type="number" inputMode="decimal" min={0.5} max={6} step={0.05} value={market} onChange={(e) => setMarket(e.target.value)} />}
+          </Field>
+        )}
+        <Button type="submit" size="lg" disabled={!name.trim() || !weekOk || !marketOk}>{t('common.save')}</Button>
       </form>
     </Sheet>
   );

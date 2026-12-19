@@ -17,8 +17,9 @@ export function where(...conditions: ([sql: string, ...args: unknown[]] | false 
 export const during = (column: string, { since, until }: Slice) =>
   [since ? [`${column} >= ?`, since] as [string, string] : null, until ? [`${column} < ?`, until] as [string, string] : null] as const;
 
-/** Rows somebody should look at: the server or the phone flagged them. */
-export const flagged = (alias: string) => `IFNULL(${alias}.review_flags, '[]') NOT IN ('[]', '{}')`;
+/** Rows somebody should look at: the server or the phone flagged them, and nobody has marked them as checked. */
+export const flagged = (alias: string) =>
+  `IFNULL(${alias}.review_flags, '[]') NOT IN ('[]', '{}') AND NOT EXISTS (SELECT 1 FROM record_reviews v WHERE v.record_id = ${alias}.id)`;
 
 /** For stock records: a correction that waits for approval, or was refused, leaves the old one standing. */
 export const notCorrected = (table: string, alias = 'm') =>

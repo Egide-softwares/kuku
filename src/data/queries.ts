@@ -1,5 +1,5 @@
 import { useQuery, useStatus } from '@powersync/react';
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { addDays, ageOf, dayStart, farmDate, utcShift } from '@/domain/dates';
 import { LIVE_COUNTS_SQL } from '@/domain/live-count';
 import { useFarm } from './farm';
@@ -29,11 +29,36 @@ export interface HouseView extends HouseRow {
   empty_day: string | null;
   last_batch: string | null;
   live: number;
+  /** One for each batch inside. Only an isolation house holds more than one; the house itself shows the first. */
+  batches: HouseView[];
 }
 
 /** Houses with the batch now inside and its live count, all from the device. */
 export function useHouses() {
   const farm = useFarm();
+  const { data, ...rest } = useHouseSlots(farm.id);
+  return { ...rest, data: useMemo(() => byHouse(data), [data]) };
+}
+
+/** An isolation house with several batches: one house, with the birds of all of them. */
+function byHouse(slots: HouseView[]): HouseView[] {
+  const houses = new Map<string, HouseView>();
+  for (const row of slots) {
+    const slot = { ...row, batches: [] };
+    const house = houses.get(slot.id);
+    if (!house) houses.set(slot.id, { ...slot, batches: slot.batch_id ? [slot] : [] });
+    else {
+      house.batches.push(slot);
+      house.live += slot.live;
+    }
+  }
+  return [...houses.values()];
+}
+
+/** The batch chosen in a house that holds several, or its only one. */
+export const slotOf = (house: HouseView, batchId: string | null) => house.batches.find((b) => b.batch_id === batchId) ?? house.batches[0] ?? house;
+
+function useHouseSlots(farmId: string) {
   // The server's answer is for workers, whose phones hold no past placements. The placements are ahead of it offline.
   const last = (column: string) => `(SELECT ${column} FROM batch_placements x WHERE x.house_id = h.id ORDER BY end_date DESC, start_date DESC LIMIT 1)`;
   return useQuery<HouseView>(
@@ -46,13 +71,15 @@ export function useHouses() {
      LEFT JOIN batches b ON b.id = p.batch_id
      LEFT JOIN breeds br ON br.id = b.breed_id
      LEFT JOIN (${LIVE_COUNTS_SQL}) l ON l.house_id = h.id AND l.batch_id = b.id
-     WHERE h.farm_id = ? ORDER BY h.name`,
-    [farm.id],
+     WHERE h.farm_id = ? ORDER BY h.name, p.start_date, b.code`,
+    [farmId],
   );
 }
 
 export interface BatchView extends BatchRow {
   breed: string | null;
+  purpose: string | null;
+  market_weight_g: number | null;
   live: number;
   placed: number;
   died: number;
@@ -62,7 +89,7 @@ export interface BatchView extends BatchRow {
 export function useBatches() {
   const farm = useFarm();
   return useQuery<BatchView>(
-    `SELECT b.*, br.name AS breed,
+    `SELECT b.*, br.name AS breed, br.purpose, br.market_weight_g,
        IFNULL((SELECT SUM(live) FROM (${LIVE_COUNTS_SQL}) l WHERE l.batch_id = b.id), 0) AS live,
        IFNULL((SELECT SUM(quantity) FROM bird_movements m WHERE m.batch_id = b.id AND type = 'placed' AND ${EFFECTIVE}), 0) AS placed,
        IFNULL((SELECT SUM(quantity) FROM bird_movements m WHERE m.batch_id = b.id AND type = 'died' AND ${EFFECTIVE}), 0) AS died,

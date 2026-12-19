@@ -1,11 +1,11 @@
-import { useSyncStream } from '@powersync/react';
-import { ChevronDown, SearchX } from 'lucide-react';
+import { useQuery, useSyncStream } from '@powersync/react';
+import { ChevronDown, History, SearchX } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { useFarm } from '@/data/farm';
 import { useClosedBatches, useSync } from '@/data/queries';
-import { addDays, dayStart } from '@/domain/dates';
+import { addDays, dayStart, olderMonths } from '@/domain/dates';
 import { cn } from '@/lib/utils';
 import { Button, Input, Select } from './ui';
 
@@ -135,25 +135,56 @@ export function MoreButton({ onClick, busy }: { onClick: () => void; busy?: bool
   return <Button variant="outline" className="mt-4 w-full" busy={busy} onClick={onClick}><ChevronDown aria-hidden />{t('filters.more')}</Button>;
 }
 
+/** How long records fetched on demand stay on the phone after the page that asked for them closes. */
+export const ON_DEMAND_TTL = 3 * 24 * 60 * 60;
+
 /**
- * A phone keeps daily records of open batches only. When the period goes back to batches that are closed by now,
- * this gets theirs from the server, for as long as the page is open and a day after.
+ * A phone keeps the records of open batches only. When the period goes back to batches that are closed by now,
+ * this gets theirs from the server, for as long as the page is open and a few days after. For "All time" it
+ * waits until the person asks, as that may be years of records.
  */
 export function ClosedRecords({ filter, houseId }: { filter: ListFilter; houseId?: string }) {
   const farm = useFarm();
   // Workers hold two weeks of their own houses, and no more.
-  return farm.can('house.all') ? <FetchClosed filter={filter} houseId={houseId} /> : null;
+  return farm.can('house.all') ? <OnRequest filter={filter}><FetchClosed filter={filter} houseId={houseId} /></OnRequest> : null;
 }
 function FetchClosed({ filter, houseId }: { filter: ListFilter; houseId?: string }) {
   const { t } = useTranslation();
   const farm = useFarm();
   const { connected } = useSync();
   const { data: batches } = useClosedBatches({ houseId, from: filter.from ?? '2000-01-01', to: filter.to ?? farm.today });
-  return <div className="mt-3 empty:hidden [&>p+p]:hidden">{batches.map((b) => <FetchBatch key={b.id} batchId={b.id} text={t(connected ? 'filters.closedLoading' : 'filters.closedOffline')} />)}</div>;
+  return <div className="mt-3 empty:hidden [&>p+p]:hidden">{batches.map((b) => <Fetch key={b.id} stream="batch_history" parameters={{ batch_id: b.id }} text={t(connected ? 'filters.closedLoading' : 'filters.closedOffline')} />)}</div>;
 }
-function FetchBatch({ batchId, text }: { batchId: string; text: string }) {
-  const status = useSyncStream({ name: 'batch_history', parameters: { batch_id: batchId } });
+function Fetch({ stream, parameters, text }: { stream: string; parameters: Record<string, string>; text: string }) {
+  const status = useSyncStream({ name: stream, parameters, ttl: ON_DEMAND_TTL });
   return status?.subscription.hasSynced ? null : <p role="status" data-testid="closed-records" className="rounded-xl bg-sunken p-3 text-sm">{text}</p>;
+}
+
+/**
+ * Stock movements and farm care stay on a phone for 30 days. A period that reaches further back gets those
+ * months from the server, one month at a time, kept a few days after the page closes.
+ */
+export function OlderRecords({ filter }: { filter: ListFilter }) {
+  const farm = useFarm();
+  return farm.can('house.all') ? <OnRequest filter={filter}><FetchMonths filter={filter} /></OnRequest> : null;
+}
+function FetchMonths({ filter }: { filter: ListFilter }) {
+  const { t } = useTranslation();
+  const farm = useFarm();
+  const { connected } = useSync();
+  const { data } = useQuery<{ first: string | null }>('SELECT MIN(start_date) AS first FROM batch_placements WHERE farm_id = ?', [farm.id]);
+  const first = filter.from ?? data[0]?.first;
+  const months = first ? olderMonths(first, filter.to, farm.today, farm.settings.phone_days) : [];
+  return <div className="mt-3 empty:hidden [&>p+p]:hidden">{months.map((m) => <Fetch key={m} stream="older_records" parameters={{ month: m }} text={t(connected ? 'filters.olderLoading' : 'filters.olderOffline')} />)}</div>;
+}
+
+/** A bounded period fetches at once. "All time" fetches when the person asks. */
+function OnRequest({ filter, children }: { filter: ListFilter; children: ReactNode }) {
+  const { t } = useTranslation();
+  const [asked, setAsked] = useState('');
+  const key = `${filter.period}`;
+  if (filter.period !== 'all' || asked === key) return children;
+  return <Button variant="outline" className="mt-3 w-full" data-testid="older-records" onClick={() => setAsked(key)}><History aria-hidden />{t('filters.getOlder')}</Button>;
 }
 
 /** For lists that are on the page anyway and only need to be shown in parts. */

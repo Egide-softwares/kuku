@@ -9,8 +9,9 @@ import { guideOf, useGuideTargets } from '@/data/reports';
 import { useSession } from '@/data/session';
 import { ageOf } from '@/domain/dates';
 import { targetAt } from '@/domain/health';
-import { figures, mortality, weekOfLife, type BatchReport, type Cell, type ReportRow } from '@/domain/reports';
+import { feedPerDozen, figures, mortality, perHenHoused, weekOfLife, type BatchReport, type Cell, type ReportRow } from '@/domain/reports';
 import { errorText, useFormat } from '@/lib/format';
+import { meatOf } from './report-tables';
 import { fileName, saveFile } from '@/lib/save-file';
 
 /** The health of one batch on paper, for the vet. Needs internet: the phone does not hold everything. */
@@ -40,6 +41,21 @@ export function SummaryButton({ batchId }: { batchId: string }) {
       [t('batches.hatched'), `${format.date(b.hatch_date)}${b.hatch_date_estimated ? ` (${t('summary.estimated')})` : ''}`], [t('batches.age'), t('batches.weeks', { count: ageOf(b.hatch_date, r.to).weeks })],
       [t('batches.arrived'), `${format.date(b.arrival_date)}`], [t('batches.placed'), number(b.placed)], [t('home.live'), number(b.live)],
       [t('reports.mortality'), number(mortality(b.died, b.placed), 1, '%')],
+    ]);
+    // What the batch gave, and what it took. A closed batch ends here.
+    const meat = b.purpose === 'meat' ? meatOf(b, r.to) : null;
+    sheet.heading(t('summary.results'));
+    sheet.facts([
+      [t('reports.feedKg'), number(b.feed_kg)],
+      ...(meat ? [
+        [t('reports.soldBirds'), number(b.sold)], [t('reports.soldKg'), number(b.sold_kg, 1)],
+        [t('reports.weight'), meat.latest ? number(meat.latest.average_g) : '–'], [t('reports.feedPerKg'), number(meat.feedPerKg, 2)],
+      ] as [string, string][] : [
+        [t('reports.eggs'), number(b.eggs)], [t('reports.perHen'), number(perHenHoused(b.eggs, b.hens_housed), 1)],
+        [t('reports.perDozen'), number(feedPerDozen(b.lay_feed_kg, b.lay_eggs), 2)],
+      ] as [string, string][]),
+      [t('reports.culled'), number(b.culled)], [t('reports.removed'), number(b.removed)],
+      [t('reports.isolated'), number(b.isolated)], [t('reports.recovered'), number(b.recovered)], [t('reports.lostIsolated'), number(b.lost_isolated)],
     ]);
     const weeks = new Map<number, ReportRow[]>();
     for (const row of r.rows) {

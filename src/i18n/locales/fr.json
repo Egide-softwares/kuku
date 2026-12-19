@@ -308,7 +308,10 @@
     "date": "Date",
     "dayWrong": "Choisissez un jour entre le {{date}} et aujourd'hui.",
     "highTitleOn": "Mortalité inhabituelle le {{date}}",
-    "highTextOn": "{{count}} mortes dans {{house}} le {{date}}. Isolez les poules malades, vérifiez l'eau et l'aération, et prévenez votre responsable maintenant."
+    "highTextOn": "{{count}} mortes dans {{house}} le {{date}}. Isolez les poules malades, vérifiez l'eau et l'aération, et prévenez votre responsable maintenant.",
+    "soldWeight": "Poids total, kg",
+    "soldWeightHint": "Pesez-les à la sortie pour vendre au poids.",
+    "perBird": "{{kg}} kg par oiseau"
   },
   "movement": {
     "corrected": "Corrigé",
@@ -650,7 +653,8 @@
     "PF027": "Ce jour n'est pas encore passé, ou date de plus de 7 jours.",
     "PF028": "La bande n'était pas encore dans ce bâtiment ce jour-là.",
     "PF029": "La création de fermes est fermée ici. Demandez à la personne qui gère cette application d'autoriser votre adresse e-mail.",
-    "PF030": "Cette adresse e-mail n'a pas d'invitation en cours. Demandez au propriétaire de la ferme de l'inviter."
+    "PF030": "Cette adresse e-mail n'a pas d'invitation en cours. Demandez au propriétaire de la ferme de l'inviter.",
+    "PF031": "Des oiseaux de plusieurs lots sont dans ce bâtiment. Sortez-les avant de changer son type."
   },
   "plans": {
     "title": "Programmes",
@@ -749,7 +753,11 @@
     "laysFrom": "Premiers œufs en semaine {{week}}",
     "layStart": "Premiers œufs en semaine",
     "layStartHint": "Semaines après l’éclosion. Le guide de la race l’indique : souvent 16 à 20. La collecte des œufs s’ouvre deux semaines plus tôt.",
-    "layStartRange": "Une semaine entre 8 et 40"
+    "layStartRange": "Une semaine entre 8 et 40",
+    "marketWeight": "Poids de vente, kg",
+    "marketWeightHint": "Le poids vif auquel les oiseaux sont vendus.",
+    "marketWeightRange": "Entre 0,5 et 6 kg.",
+    "marketAt": "Vendus à {{kg}} kg"
   },
   "batchPlan": {
     "none": "Cette bande n'a pas de programme",
@@ -952,7 +960,8 @@
       "batch": "Ouvrir la bande",
       "feed": "Ouvrir l'aliment",
       "health": "Ouvrir les médicaments",
-      "sync": "Ouvrir la synchronisation"
+      "sync": "Ouvrir la synchronisation",
+      "reports": "Ouvrir les rapports"
     },
     "settings": "Réglages des alertes",
     "settingsText": "Qui reçoit quel message, et à partir de quel seuil. Les messages qui peuvent attendre partent le matin. Une forte mortalité est signalée à toute heure.",
@@ -985,7 +994,8 @@
       "approval_needed": "Une demande attend",
       "sync_refused": "Enregistrements refusés par le serveur",
       "sync_stuck": "Enregistrements bloqués sur un téléphone",
-      "backup_late": "Pas de sauvegarde récente"
+      "backup_late": "Pas de sauvegarde récente",
+      "weekly_summary": "Résumé de la semaine, lundi matin"
     },
     "limits": {
       "vaccination_soon": "Jours avant",
@@ -1103,6 +1113,11 @@
       "title": "Pas de sauvegarde récente",
       "text": "La dernière sauvegarde réussie date du {{date}}.",
       "do": "Prévenez la personne qui s'occupe de l'application."
+    },
+    "weekly_summary": {
+      "title": "La semaine passée à la ferme",
+      "text": "Semaine du {{date}} : {{eggs}} œufs (semaine d’avant : {{before}}), {{percent}} % de ponte, {{deaths}} morts, {{feed}} kg d’aliment. {{now}} oiseaux maintenant. Jours sans fiche du jour : {{missed}}. Alertes ouvertes : {{open}}.",
+      "text_noLaying": "Semaine du {{date}} : {{deaths}} morts, {{feed}} kg d’aliment. {{now}} oiseaux maintenant. Jours sans fiche du jour : {{missed}}. Alertes ouvertes : {{open}}."
     }
   },
   "push": {
@@ -1183,7 +1198,9 @@
       "approved": "Approuvé",
       "rejected": "Refusé"
     },
-    "sent": "Enregistré. Le propriétaire décide."
+    "sent": "Enregistré. Le propriétaire décide.",
+    "asOf": "Hors ligne. Stock tel que le serveur l'a compté la dernière fois, {{when}}, avec ce qui a été saisi sur ce téléphone depuis.",
+    "neverCounted": "Hors ligne. Ce téléphone n'a pas encore reçu le stock du serveur."
   },
   "care": {
     "title": "Entretien de la ferme",
@@ -1703,7 +1720,8 @@
       "production": "Production",
       "batches": "Bandes",
       "health": "Santé",
-      "work": "Travail"
+      "work": "Travail",
+      "meat": "Chair"
     },
     "period": "Période",
     "periods": {
@@ -1785,7 +1803,30 @@
     "paperFrom": "Premier jour",
     "paperMake": "Créer la fiche",
     "paperNote": "Notez ce que vous avez compté avant de le saisir dans l'application. À la fin de la semaine, comparez cette fiche avec Rapports, pour chaque jour et chaque bâtiment.",
-    "sign": "Nom"
+    "sign": "Nom",
+    "meat": "Poulets de chair",
+    "noMeat": "Aucun lot de chair dans cette période.",
+    "gain": "Gain, g par jour",
+    "soldBirds": "Oiseaux vendus",
+    "soldKg": "Kg vendus",
+    "kgEach": "Kg par oiseau",
+    "feedPerKg": "Aliment par kg de viande",
+    "marketDay": "Poids de vente vers le",
+    "weightOf": "Poids de {{code}} selon l’âge",
+    "dayN": "Jour {{day}}",
+    "meatText": "Chaque lot depuis son premier jour jusqu’à la fin de la période. L’aliment par kilo divise tout l’aliment par le poids vivant à la dernière pesée plus le poids vendu, moins le poids des poussins. Pesez un échantillon chaque semaine.",
+    "eggsOut": "Œufs sortis du magasin",
+    "noEggsOut": "Aucun œuf n’est sorti du magasin dans cette période.",
+    "where": "Destination",
+    "inStoreNow": "En magasin maintenant",
+    "onHoldNow": "Bloqués maintenant",
+    "isolation": "Isolement",
+    "noIsolation": "Aucun oiseau n’a été isolé.",
+    "isolated": "Mis en isolement",
+    "recovered": "Revenus de l’isolement",
+    "lostIsolated": "Morts ou réformés en isolement",
+    "stillIsolated": "Encore en isolement",
+    "removed": "Sortis de la ferme"
   },
   "summary": {
     "button": "Résumé pour le vétérinaire",
@@ -1808,7 +1849,8 @@
     "weeks": "Semaine par semaine",
     "week": "Semaine",
     "advice": "Avis",
-    "noAdvice": "Aucun avis au dossier."
+    "noAdvice": "Aucun avis au dossier.",
+    "results": "Résultats"
   },
   "filters": {
     "of": "Filtre : {{list}}",
@@ -1840,7 +1882,10 @@
     "closedLoading": "Récupération des enregistrements des bandes clôturées…",
     "tooMany": "Seuls les {{count}} plus récents sont affichés. Choisissez une période plus courte pour voir les autres.",
     "nothing_one": "Aucun enregistrement aujourd'hui.",
-    "nothing_other": "Aucun enregistrement ces {{count}} derniers jours."
+    "nothing_other": "Aucun enregistrement ces {{count}} derniers jours.",
+    "olderLoading": "Récupération des anciens enregistrements…",
+    "olderOffline": "Ce téléphone garde les 30 derniers jours. Connectez-vous à internet pour voir les enregistrements plus anciens.",
+    "getOlder": "Afficher les anciens enregistrements (internet nécessaire)"
   },
   "farms": {
     "title": "Mes fermes",
@@ -1855,5 +1900,45 @@
     "invitedTo": "Rejoindre {{farm}}",
     "invitedNew": "Votre rôle : {{role}}. Créez votre compte pour entrer dans la ferme.",
     "invitedKnown": "Votre rôle : {{role}}. Connectez-vous pour rejoindre la ferme."
+  },
+  "review": {
+    "check": "Vérifié",
+    "done": "Marqué comme vérifié",
+    "checkedBy": "Vérifié par {{person}}, {{date}}"
+  },
+  "moves": {
+    "title": "Prêts à changer de bâtiment",
+    "text": "{{week}} semaines : à mettre dans {{house}} ({{type}}).",
+    "noHouse": "{{week}} semaines, mais aucun bâtiment propre n’est libre.",
+    "move": "Déplacer"
+  },
+  "broilers": {
+    "title": "Chair",
+    "weight": "Poids moyen",
+    "notWeighed": "Pas encore pesés",
+    "gain": "Gain",
+    "perDay": "{{grams}} g par jour",
+    "market": "Poids de vente, {{weight}}",
+    "ready": "Prêts",
+    "inDays_one": "Dans {{count}} jour, vers le {{date}}",
+    "inDays_other": "Dans {{count}} jours, vers le {{date}}",
+    "sold": "Vendus",
+    "soldText_one": "{{count}} oiseau, {{kg}} kg",
+    "soldText_other": "{{count}} oiseaux, {{kg}} kg",
+    "each": "{{kg}} kg chacun",
+    "feedPerKg": "Aliment par kg de viande",
+    "hint": "Pesez un échantillon chaque semaine pour garder justes le jour de vente et l’aliment par kilo. La viande compte les oiseaux vivants et le poids vendu."
+  },
+  "isolation": {
+    "which": "Quel lot ?",
+    "batches": "Lots {{codes}}",
+    "here": "Oiseaux en isolement",
+    "hereText": "Chaque lot garde ici son effectif et sa fiche du jour. Quand les oiseaux vont mieux, renvoyez-les.",
+    "birds_one": "{{birds}} oiseau",
+    "birds_other": "{{birds}} oiseaux",
+    "from": "venus de {{house}}",
+    "back": "Retour à {{house}}",
+    "out": "Sortir",
+    "send": "Mettre en isolement"
   }
 }

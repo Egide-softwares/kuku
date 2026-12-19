@@ -246,5 +246,5 @@ select is((select count(*)::int from push_subscriptions where user_id = '{{O}}')
 select isnt((select sent_at from notifications where kind = 'test' and user_id = '{{O}}'), null, 'and the message counts as sent');
 
 -- New farms
-select is((select count(*)::int from alert_rules where farm_id = '{{F2}}'), 20, 'every farm starts with the rules');
+select is((select count(*)::int from alert_rules where farm_id = '{{F2}}'), 21, 'every farm starts with the rules');
 select * from finish();

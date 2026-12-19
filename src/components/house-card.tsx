@@ -44,7 +44,7 @@ export function HouseCard({ house }: { house: HouseView }) {
           </Badge>
         </div>
         <p className="truncate text-sm text-soft">
-          {house.batch_id ? `${house.batch_code} · ${t('batches.weeks', { count: weeks })}` : cleaning ? t('care.cleaning.empty', { count: cleaning.daysEmpty }) : t('houses.noBatch')}
+          {house.batches.length > 1 ? t('isolation.batches', { codes: house.batches.map((b) => b.batch_code).join(', ') }) : house.batch_id ? `${house.batch_code} · ${t('batches.weeks', { count: weeks })}` : cleaning ? t('care.cleaning.empty', { count: cleaning.daysEmpty }) : t('houses.noBatch')}
         </p>
       </div>
       <div className="grid gap-2">
@@ -82,8 +82,10 @@ function Today({ house }: { house: HouseView }) {
   const farm = useFarm();
   const { data: checks } = useChecks({ houseId: house.id, from: farm.today });
   const eggs = useDailyEggs(1, house.id)[0]!.value;
-  const done = checks.length > 0;
-  const lays = collectsEggs(layingOf(house, farm.today), eggs);
+  // An isolation house has a record for each batch inside: the first one missing is next.
+  const next = house.batches.find((b) => !checks.some((c) => c.batch_id === b.batch_id));
+  const done = !next;
+  const lays = house.type !== 'isolation' && collectsEggs(layingOf(house, farm.today), eggs);
   if (!farm.can('record.enter')) {
     return (
       <p className="mt-auto flex flex-wrap gap-2">
@@ -96,7 +98,7 @@ function Today({ house }: { house: HouseView }) {
   return (
     <div className="relative z-10 mt-auto grid grid-cols-[1fr_auto] gap-2">
       <Button asChild variant={done ? 'outline' : 'yolk'} className={cn(button, lays && 'col-span-2')}>
-        <Link to={`/record/${house.id}/day`}>{done ? <CircleCheck className="text-brand" aria-hidden /> : <ClipboardList aria-hidden />}{t(done ? 'daily.done' : 'daily.title')}</Link>
+        <Link to={`/record/${house.id}/day${next && house.batches.length > 1 ? `?batch=${next.batch_id}` : ''}`}>{done ? <CircleCheck className="text-brand" aria-hidden /> : <ClipboardList aria-hidden />}{t(done ? 'daily.done' : 'daily.title')}</Link>
       </Button>
       {lays && (
         <Button asChild variant="outline" className={button}>

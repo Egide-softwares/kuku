@@ -53,7 +53,7 @@ const RULES: [metric: string, people: string[]][] = [
   ['high_deaths', EVERYONE], ['deaths_doubled', EVERYONE], ['medicine_late', EVERYONE], ['window_closing', EVERYONE], ['vaccination_prep', EVERYONE], ['vaccination_soon', EVERYONE],
   ['record_missing', EVERYONE], ['task_due', ['worker']], ['laying_drop', OFFICE], ['water_drop', EVERYONE], ['low_weight', EVERYONE], ['feed_low', OFFICE], ['feed_change_soon', OFFICE],
   ['medicine_low', OFFICE], ['medicine_expiring', OFFICE], ['withdrawal_ended', OFFICE], ['approval_needed', ['owner']],
-  ['sync_refused', OFFICE], ['sync_stuck', OFFICE], ['backup_late', OFFICE],
+  ['sync_refused', OFFICE], ['sync_stuck', OFFICE], ['backup_late', OFFICE], ['weekly_summary', OFFICE],
 ];
 
 export function AlertSettings() {

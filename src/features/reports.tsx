@@ -8,7 +8,8 @@ import { TrendChart, type Point } from '@/components/trend-chart';
 import { Button, Card, Empty, Field, Input, Page, Segmented, Select, Sheet as Dialog } from '@/components/ui';
 import { useFarm } from '@/data/farm';
 import { guideOf, useFarmReport, useGuideTargets } from '@/data/reports';
-import { addDays, daysBetween } from '@/domain/dates';
+import { addDays, ageOf, daysBetween } from '@/domain/dates';
+import { targetAt } from '@/domain/health';
 import { figures, periods, stepOf, type FarmReport } from '@/domain/reports';
 import { errorText, useFormat } from '@/lib/format';
 import { fileName, saveFile } from '@/lib/save-file';
@@ -17,7 +18,7 @@ import { useReportTables } from './report-tables';
 
 const PERIODS = ['7', '30', '90', 'month', 'last_month', 'own'] as const;
 type Period = (typeof PERIODS)[number];
-const TABS = ['production', 'batches', 'health', 'work'] as const;
+const TABS = ['production', 'batches', 'meat', 'health', 'work'] as const;
 
 /** Whole days only: today is still being filled in. */
 function daysOf(period: Period, today: string): [from: string, to: string] {
@@ -95,13 +96,22 @@ function Body({ report, pick, params, set }: { report: FarmReport; pick: { batch
   const targets = useGuideTargets();
   const build = useReportTables();
   const [busy, setBusy] = useState(false);
-  const tab = TABS.find((x) => x === params.get('tab')) ?? 'production';
   const split = params.get('by') === 'house';
 
   const guide = guideOf(report.batches, targets, report.today);
   const rows = report.rows.filter((r) => (!pick.batch || r.batch_id === pick.batch) && (!pick.house || r.house_id === pick.house));
   const all = figures(rows, guide);
   const tables = build(report, rows, guide, pick, split);
+  // The meat tab is there when broilers are.
+  const tabs = TABS.filter((x) => x !== 'meat' || tables.meatBatches.length > 0);
+  const tab = tabs.find((x) => x === params.get('tab')) ?? 'production';
+  // Weight by age of one meat batch against its breed: the one chosen, or the latest.
+  const meatBatch = tables.meatBatches.at(-1);
+  const meatTargets = meatBatch ? targets.get(meatBatch.breed_id) ?? [] : [];
+  const weightChart: Point[] = (meatBatch?.weigh_ins ?? []).map((w) => {
+    const days = ageOf(meatBatch!.hatch_date, w.date).days;
+    return { label: t('reports.dayN', { day: days }), value: Math.round(w.average_g), guide: targetAt(meatTargets, 'weight_g_min', days) ?? undefined };
+  });
   const period = `${report.from}_${report.to}`;
   const points = periods(rows, report.from, report.to).map((p) => ({ label: format.shortDate(p.from), f: figures(p.rows, guide), any: p.rows.length > 0 }));
   const trend = (of: (f: (typeof points)[number]['f']) => number | null, guideOf?: (f: (typeof points)[number]['f']) => number | null): Point[] =>
@@ -135,7 +145,8 @@ function Body({ report, pick, params, set }: { report: FarmReport; pick: { batch
       sheet.facts(facts, 8);
       for (const c of charts) sheet.chart(c.title, [...c.data], c.kind, c.show, t('reports.guideLong'));
       const add = (table: ReportTableData) => sheet.table({ title: table.title, none: table.none, head: table.columns.map((c) => c.label), right: rightColumns(table), rows: table.rows.map((r) => r.map((cell, i) => show(cell, table.columns[i]!))) });
-      for (const table of [tables.production, tables.batches, tables.feed, tables.doses, tables.treatments, tables.weights]) add(table);
+      if (weightChart.length) sheet.chart(t('reports.weightOf', { code: meatBatch!.code }), weightChart, 'line', (n) => format.number(n), t('reports.guideLong'));
+      for (const table of [tables.production, tables.batches, ...(tables.meatBatches.length ? [tables.meat] : []), tables.feed, tables.eggsOut, tables.doses, tables.treatments, tables.isolation, tables.weights]) add(table);
       sheet.heading(t('reports.tasks'));
       sheet.facts(results, 8);
       for (const table of [tables.missed, tables.missing, tables.manure]) add(table);
@@ -158,7 +169,7 @@ function Body({ report, pick, params, set }: { report: FarmReport; pick: { batch
           <div key={label} className="bg-card p-4"><dt className="text-sm text-soft">{label}</dt><dd className="num font-display text-xl font-bold">{value}</dd></div>
         ))}
       </dl>
-      <Segmented label={t('reports.title')} value={tab} onChange={(v) => set({ tab: v === 'production' ? '' : v })} options={TABS.map((v) => ({ value: v, label: t(`reports.tabs.${v}`) }))} />
+      <Segmented label={t('reports.title')} value={tab} onChange={(v) => set({ tab: v === 'production' ? '' : v })} options={tabs.map((v) => ({ value: v, label: t(`reports.tabs.${v}`) }))} />
       {tab === 'production' && (
         <>
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -169,6 +180,16 @@ function Body({ report, pick, params, set }: { report: FarmReport; pick: { batch
               <option value="">{t(stepOf(report.from, report.to) === 1 ? 'reports.eachDay' : 'reports.eachWeek')}</option><option value="house">{t('reports.eachHouse')}</option>
             </Select>} />
           <ReportTable table={tables.feed} period={period} />
+          <ReportTable table={tables.eggsOut} period={period} />
+        </>
+      )}
+      {tab === 'meat' && (
+        <>
+          {meatBatch && weightChart.length > 0 && (
+            <Card><TrendChart title={t('reports.weightOf', { code: meatBatch.code })} kind="line" unit=" g" data={weightChart} show={(n: number) => format.number(n)} /></Card>
+          )}
+          <ReportTable table={tables.meat} period={period} />
+          <p className="flex gap-2 text-sm text-soft"><FileText className="size-4 shrink-0" aria-hidden />{t('reports.meatText')}</p>
         </>
       )}
       {tab === 'batches' && (
@@ -177,7 +198,7 @@ function Body({ report, pick, params, set }: { report: FarmReport; pick: { batch
           <p className="flex gap-2 text-sm text-soft"><FileText className="size-4 shrink-0" aria-hidden />{t('reports.batchesText')}</p>
         </>
       )}
-      {tab === 'health' && <><ReportTable table={tables.doses} period={period} /><ReportTable table={tables.treatments} period={period} /><ReportTable table={tables.weights} period={period} /></>}
+      {tab === 'health' && <><ReportTable table={tables.doses} period={period} /><ReportTable table={tables.treatments} period={period} /><ReportTable table={tables.isolation} period={period} /><ReportTable table={tables.weights} period={period} /></>}
       {tab === 'work' && (
         <>
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-2xl border bg-line">

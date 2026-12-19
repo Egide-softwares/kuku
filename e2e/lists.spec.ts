@@ -60,15 +60,34 @@ test('long lists open with a part, and filters by period, house and kind reach t
     await expect(owner.getByTestId('egg-movement')).toHaveCount(out);
   });
 
+  await test.step('older months of the store come from the server when the period reaches back', async () => {
+    await pick(owner, 'Store history', 'Period', 'Last 365 days');
+    const out = one<number>(`select count(*)::int from egg_movements where farm_id = '${F1}' and type = 'out' and moved_on > current_date - 365`);
+    expect(out).toBeGreaterThan(40);
+    await expect(owner.getByTestId('egg-movement')).toHaveCount(20);
+    const card = owner.locator('section, div').filter({ has: filters(owner, 'Store history') }).last();
+    // The months arrive one after another: keep asking for more until all of them are there.
+    await expect.poll(async () => {
+      const more = card.getByRole('button', { name: 'Show more' });
+      if (await more.count()) await more.click();
+      return owner.getByTestId('egg-movement').count();
+    }, { timeout: 60_000 }).toBe(out);
+    await expect(owner.getByTestId('closed-records')).toHaveCount(0);
+    // Years of records wait for a tap.
+    await pick(owner, 'Store history', 'Period', 'All time');
+    await expect(card.getByTestId('older-records')).toBeVisible();
+  });
+
   await test.step('a period that holds nothing says so, and one press brings the list back', async () => {
     await open(owner, '/care?tab=manure');
-    await expect(owner.getByTestId('manure')).toHaveCount(30);
+    const recent = one<number>(`select count(*)::int from manure_records where farm_id = '${F1}' and app.farm_date(farm_id, recorded_at) > app.farm_date(farm_id) - 30`);
+    await expect(owner.getByTestId('manure')).toHaveCount(recent);
     await pick(owner, 'History', 'Period', 'Choose dates');
     await filters(owner, 'History').getByLabel('From').fill('2020-01-01');
     await filters(owner, 'History').getByLabel('To', { exact: true }).fill('2020-01-31');
     await expect(owner.getByText('No records match this choice.')).toBeVisible();
     await owner.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(owner.getByTestId('manure')).toHaveCount(30);
+    await expect(owner.getByTestId('manure')).toHaveCount(recent);
   });
 
   await test.step('closed batches have a list of their own', async () => {

@@ -2,6 +2,7 @@ import { ChevronRight, Egg, SprayCan } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { useHouseBatch } from '@/components/batch-picker';
 import { Back } from '@/components/back';
 import { HouseCard } from '@/components/house-card';
 import { NumberPad } from '@/components/number-pad';
@@ -48,8 +49,7 @@ export function Record() {
   const format = useFormat();
   const farm = useFarm();
   const { db } = useSession();
-  const { data: houses, isLoading } = useHouses();
-  const house = houses.find((h) => h.id === houseId);
+  const { house, picker, isLoading } = useHouseBatch(houseId);
   const when = useDay(house?.placed_on);
   const deaths = useHighDeaths(house, when.day);
   const types: MovementType[] = farm.can('house.manage') ? ['died', 'culled', 'removed', 'adjusted_down', 'adjusted_up'] : ['died', 'culled'];
@@ -58,6 +58,7 @@ export function Record() {
   const [value, setValue] = useState('');
   const [cause, setCause] = useState('');
   const [reason, setReason] = useState('');
+  const [weight, setWeight] = useState('');
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<{ type: MovementType; quantity: number; high: boolean; deaths: number; day: string } | null>(null);
 
@@ -70,6 +71,9 @@ export function Record() {
   const after = house.live + (type === 'adjusted_up' ? quantity : -quantity);
   const options = type === 'removed' ? DESTINATIONS : CAUSES;
   const day = adjusting ? farm.today : when.day; // what was counted is there now
+  // Birds sold by weight: the total, from the scale.
+  const selling = type === 'removed' && cause === 'sold';
+  const kg = selling && Number(weight) > 0 ? Number(weight) : undefined;
   const ready = quantity > 0 && (adjusting || when.valid) && (!adjusting || reason.trim().length > 0);
 
   async function save() {
@@ -80,6 +84,7 @@ export function Record() {
       batch_id: house.batch_id, house_id: house.id, type, quantity,
       cause: adjusting ? undefined : cause || undefined,
       reason: adjusting ? reason.trim() : undefined,
+      weight_kg: kg,
     });
     setBusy(false);
     setSaved({ type, quantity, high, deaths: deaths.today + quantity, day });
@@ -87,6 +92,7 @@ export function Record() {
     setValue('');
     setCause('');
     setReason('');
+    setWeight('');
   }
 
   if (saved) {
@@ -107,6 +113,12 @@ export function Record() {
           value={cause} onChange={setCause}
           options={options.map((c) => ({ value: c, label: t(`record.${type === 'removed' ? 'destinations' : 'causes'}.${c}`) }))} />
   );
+  const soldWeight = selling && (
+        <Field label={`${t('record.soldWeight')} (${t('common.optional')})`}
+          hint={kg && quantity ? t('record.perBird', { kg: format.fixed(kg / quantity, 2) }) : t('record.soldWeightHint')}>
+          {(p) => <Input {...p} type="number" inputMode="decimal" min={0.1} step={0.1} value={weight} onChange={(e) => setWeight(e.target.value)} />}
+        </Field>
+  );
 
   return (
     <Page
@@ -116,6 +128,7 @@ export function Record() {
     >
       <form className="grid max-w-4xl grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-2 lg:gap-8" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <div className="grid min-w-0 grid-cols-1 content-start gap-3 sm:gap-5">
+          {picker}
           <Segmented label={t('record.type')} value={type} onChange={(v) => { setType(v); setCause(''); }}
             options={types.map((v) => ({ value: v, label: t(`record.${v}`) }))} />
           <div className="flex items-center justify-between gap-4 rounded-2xl bg-shell px-5 py-3 text-shell-ink lg:block lg:py-5 lg:text-center" aria-live="polite">
@@ -123,12 +136,12 @@ export function Record() {
             <p className="text-sm text-shell-soft lg:mt-2">{quantity ? t('record.after', { count: after }) : t('record.enter')}</p>
           </div>
           {after < 0 && <p className="rounded-xl bg-warn-tint p-3 font-medium text-warn">{t('record.exceeds', { count: house.live })}</p>}
-          <div className={cn('grid grid-cols-1 gap-5', !adjusting && 'hidden lg:grid')}>{extra}{!adjusting && <DayField value={when} />}</div>
+          <div className={cn('grid grid-cols-1 gap-5', !adjusting && 'hidden lg:grid')}>{extra}{soldWeight}{!adjusting && <DayField value={when} />}</div>
         </div>
         <div className="grid min-w-0 grid-cols-1 content-start gap-3 md:gap-5">
           <NumberPad value={value} onChange={setValue} />
           {/* Optional, so on small phones the keypad comes first. */}
-          {!adjusting && <div className="grid grid-cols-1 gap-4 lg:hidden">{extra}<DayField value={when} /></div>}
+          {!adjusting && <div className="grid grid-cols-1 gap-4 lg:hidden">{extra}{soldWeight}<DayField value={when} /></div>}
           <SaveBar busy={busy} disabled={!ready}>{quantity ? t('record.save', { count: quantity }) : t('record.enter')}{quantity > 0 && day < farm.today && ` · ${format.shortDate(day)}`}</SaveBar>
         </div>
       </form>

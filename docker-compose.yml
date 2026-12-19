@@ -16,7 +16,9 @@ services:
       PGDATABASE: postgres
       POSTGRES_DB: postgres
       JWT_EXP: 3600
-    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_min_messages=fatal"]
+    # PowerSync copies the database again when powersync/sync-streams.yaml changes, and writes that copy to this
+    # same server. The replication slot must keep enough WAL meanwhile, or the copy starts over (PSYNC_S1146).
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_min_messages=fatal", "-c", "max_slot_wal_keep_size=4GB"]
     volumes:
       - db-data:/var/lib/postgresql/data
       - db-config:/etc/postgresql-custom

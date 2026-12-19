@@ -8,11 +8,11 @@ import { where } from './where';
 
 const current = (table: string, alias: string) => `NOT EXISTS (SELECT 1 FROM ${table} c WHERE c.corrects_id = ${alias}.id)`;
 
-export interface BreedView { id: string; name: string; supplier: string | null; purpose: string | null; lay_start_week: number | null }
+export interface BreedView { id: string; name: string; supplier: string | null; purpose: string | null; lay_start_week: number | null; market_weight_g: number | null }
 
 export function useBreeds() {
   const farm = useFarm();
-  return useQuery<BreedView>('SELECT id, name, supplier, purpose, lay_start_week FROM breeds WHERE farm_id = ? ORDER BY created_at, name', [farm.id]);
+  return useQuery<BreedView>('SELECT id, name, supplier, purpose, lay_start_week, market_weight_g FROM breeds WHERE farm_id = ? ORDER BY created_at, name', [farm.id]);
 }
 
 export const useTargets = (breedId: string | null | undefined) =>
@@ -81,18 +81,24 @@ export interface LotView extends LotRow {
   unit: string;
   available: number;
 }
-/** Lots with what is left of them. Doses the server has not booked yet are already taken off. */
+/**
+ * Lots with what is left of them: the server's balance, plus what this device recorded and has not uploaded yet.
+ * Doses the server has not booked yet are already taken off.
+ */
 export function useLots(medicineId?: string) {
   const farm = useFarm();
   return useQuery<LotView>(
-    `WITH moves AS (
-       SELECT id, lot_id, type, quantity, corrects_id FROM medicine_movements WHERE ${COUNTED}
-       UNION ALL SELECT id, lot_id, 'used', quantity, NULL FROM treatment_doses d
-       WHERE d.received_at IS NULL AND d.lot_id IS NOT NULL AND d.corrects_id IS NULL)
+    `WITH moves AS MATERIALIZED (
+       SELECT id, lot_id, type, quantity, corrects_id, received_at IS NULL AS fresh FROM medicine_movements WHERE ${COUNTED}
+       UNION ALL SELECT id, lot_id, 'used', quantity, NULL, 1 FROM treatment_doses d
+       WHERE d.received_at IS NULL AND d.lot_id IS NOT NULL AND d.corrects_id IS NULL),
+     worth AS MATERIALIZED (SELECT id, lot_id, corrects_id, fresh, CASE WHEN type IN ('received', 'adjusted_up') THEN quantity ELSE -quantity END AS n FROM moves),
+     change AS (
+       SELECT lot_id, n FROM worth WHERE fresh
+       UNION ALL SELECT c.lot_id, -c.n FROM worth r JOIN worth c ON c.id = r.corrects_id WHERE r.fresh)
      SELECT l.*, m.name AS medicine, m.category, m.unit,
-       IFNULL((SELECT SUM(CASE WHEN type IN ('received', 'adjusted_up') THEN quantity ELSE -quantity END) FROM moves x
-               WHERE x.lot_id = l.id AND NOT EXISTS (SELECT 1 FROM moves c WHERE c.corrects_id = x.id)), 0) AS available
-     FROM medicine_lots l JOIN medicines m ON m.id = l.medicine_id
+       IFNULL(b.available, 0) + IFNULL((SELECT SUM(n) FROM change x WHERE x.lot_id = l.id), 0) AS available
+     FROM medicine_lots l JOIN medicines m ON m.id = l.medicine_id LEFT JOIN stock_balances b ON b.id = 'medicine:' || l.id
      WHERE l.farm_id = ? AND (? IS NULL OR l.medicine_id = ?) ORDER BY l.expiry_date`,
     [farm.id, medicineId ?? null, medicineId ?? null],
   );

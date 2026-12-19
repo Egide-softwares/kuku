@@ -61,7 +61,7 @@ export function useCareFlags() {
   const tables = ['manure_records', 'litter_records', 'visitors'] as const;
   const { data } = useQuery<{ kind: (typeof tables)[number]; n: number }>(
     tables.map((t) => `SELECT '${t}' AS kind, COUNT(*) AS n FROM ${t} r WHERE farm_id = ?1 AND recorded_at >= ?2
-      AND IFNULL(review_flags, '[]') NOT IN ('[]', '{}') AND NOT EXISTS (SELECT 1 FROM ${t} c WHERE c.corrects_id = r.id)`).join(' UNION ALL '),
+      AND ${flagged('r')} AND NOT EXISTS (SELECT 1 FROM ${t} c WHERE c.corrects_id = r.id)`).join(' UNION ALL '),
     [farm.id, `${addDays(farm.today, -6)}T00:00:00Z`]);
   return data.filter((d) => d.n > 0);
 }

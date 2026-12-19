@@ -1,9 +1,10 @@
 import { PackagePlus, Pencil, Plus, Scale, Trash2, Wheat, type LucideIcon } from 'lucide-react';
+import { StockAsOf } from '@/components/stock-as-of';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { isAmount } from '@/components/health-sheets';
-import { FilterBy, ListEnd, ListFilters, useListFilter } from '@/components/list-filters';
+import { FilterBy, ListEnd, OlderRecords, ListFilters, useListFilter } from '@/components/list-filters';
 import { CorrectSheet, RecordRow } from '@/components/record-row';
 import { AmountInput, Chips, toNumber } from '@/components/recording';
 import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Sheet } from '@/components/ui';
@@ -34,6 +35,7 @@ export function Feed() {
   const close = () => setOpen(null);
   return (
     <Page title={t('feed.title')} action={feeds.length > 0 && add}>
+      {feeds.length > 0 && <StockAsOf className="text-soft" />}
       {!isLoading && !feeds.length && <Empty icon={<Wheat />} title={t('feed.none')} action={add}>{t('feed.noneText')}</Empty>}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {feeds.map((f) => <FeedCard key={f.id} feed={f} onOpen={(what) => setOpen({ what, feed: f })} />)}
@@ -120,7 +122,7 @@ function History({ feeds }: { feeds: FeedView[] }) {
   const who = useWho();
   const { db } = useSession();
   const canCorrect = useCanCorrect();
-  const filter = useListFilter(['all', '7', '30', '90', '365', 'own']);
+  const filter = useListFilter(['30', '7', '90', '365', 'all', 'own']);
   const kind = filter.get('kind');
   const { data, isLoading } = useFeedMovements({ ...filter, feedId: feeds.find((f) => f.id === filter.get('feed'))?.id, type: kind === 'review' ? undefined : kind, flagged: kind === 'review' });
   const [editing, setEditing] = useState<FeedMovementView | null>(null);
@@ -143,6 +145,7 @@ function History({ feeds }: { feeds: FeedView[] }) {
         ))}
       </ul>
       <ListEnd filter={filter} count={data.length} waiting={isLoading} />
+      <OlderRecords filter={filter} />
       {editing && (
         <CorrectSheet key={editing.id} decimals fields={[{ key: 'kg', label: t('feed.correctKg'), value: editing.kg! }]} onClose={() => setEditing(null)}
           onSave={(v, why) => {

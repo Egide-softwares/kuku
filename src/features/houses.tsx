@@ -1,4 +1,5 @@
 import { ClipboardList, Egg, House as HouseIcon, Pencil, Plus, Scale, Skull, SprayCan } from 'lucide-react';
+import { IsolateButton, IsolationCard } from '@/components/isolation';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -115,15 +116,16 @@ export function HousePage() {
     <Page
       back={<Back to="/houses" />}
       title={house.name}
-      subtitle={house.batch_id ? <Link className="font-semibold text-link" to={`/batches/${house.batch_id}`}>{house.batch_code}</Link> : t('houses.noBatch')}
+      subtitle={house.batches.length > 1 ? t('isolation.batches', { codes: house.batches.map((b) => b.batch_code).join(', ') }) : house.batch_id ? <Link className="font-semibold text-link" to={`/batches/${house.batch_id}`}>{house.batch_code}</Link> : t('houses.noBatch')}
       action={
         <>
           {farm.can('house.manage') && <Button variant="outline" onClick={() => setEditing(true)}><Pencil aria-hidden />{t('common.edit')}</Button>}
           <Button asChild variant="outline"><Link to={`/care?house=${id}`}><SprayCan aria-hidden />{t('nav.care')}</Link></Button>
           {house.batch_id && farm.can('record.enter') && <>
             <Button asChild variant="outline"><Link to={`/record/${id}`}><Skull aria-hidden />{t('houses.deaths')}</Link></Button>
-            <Button variant="outline" onClick={() => setWeighing(true)}><Scale aria-hidden />{t('weights.weigh')}</Button>
-            {collectsEggs(layingOf(house, farm.today)) && <Button asChild variant="outline"><Link to={`/record/${id}/eggs`}><Egg aria-hidden />{t('eggs.collect')}</Link></Button>}
+            {house.batches.length === 1 && <Button variant="outline" onClick={() => setWeighing(true)}><Scale aria-hidden />{t('weights.weigh')}</Button>}
+            <IsolateButton house={house} houses={houses} />
+            {house.type !== 'isolation' && collectsEggs(layingOf(house, farm.today)) && <Button asChild variant="outline"><Link to={`/record/${id}/eggs`}><Egg aria-hidden />{t('eggs.collect')}</Link></Button>}
             <Button asChild><Link to={`/record/${id}/day`}><ClipboardList aria-hidden />{t('daily.title')}</Link></Button>
           </>}
           {!house.batch_id && farm.can('batch.open') && !(cleaning && !cleaning.complete) && <Button asChild><Link to={`/batches/new?house=${id}`}><Plus aria-hidden />{t('houses.placeBatch')}</Link></Button>}
@@ -132,6 +134,7 @@ export function HousePage() {
     >
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_22rem] lg:gap-6">
         <div className="grid gap-5 lg:order-2">
+          <IsolationCard house={house} houses={houses} />
           <Card className="grid gap-3">
             <p className="flex items-baseline gap-2">
               <span className="num font-display text-5xl font-bold tracking-tight" data-testid="live-count">{format.number(house.live)}</span>
@@ -171,7 +174,7 @@ export function HousePage() {
 type View = 'days' | 'eggs' | 'birds';
 
 /** Egg charts and lists: where birds lay now, and in laying houses for what was collected before. */
-const hasEggs = (house: HouseView, today: string) => house.type === 'laying' || (!!house.batch_id && collectsEggs(layingOf(house, today)));
+const hasEggs = (house: HouseView, today: string) => house.type === 'laying' || (!!house.batch_id && house.type !== 'isolation' && collectsEggs(layingOf(house, today)));
 
 /** What was recorded in this house. The three lists share one period. */
 function HouseHistory({ house }: { house: HouseView }) {

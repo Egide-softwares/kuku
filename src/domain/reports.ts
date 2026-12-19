@@ -56,6 +56,16 @@ export interface BatchTotals {
   lay_eggs: number;
   egg_weight: number | null;
   weight: { date: string; grams: number } | null;
+  purpose: 'eggs' | 'meat' | null;
+  market_weight_g: number | null;
+  arrival_weight_g: number | null;
+  /** Meat batches only: each day birds were weighed, every house together. */
+  weigh_ins: { date: string; birds: number; average_g: number }[] | null;
+  sold: number;
+  sold_kg: number;
+  isolated: number;
+  recovered: number;
+  lost_isolated: number;
 }
 
 export interface Dose { date: string; batch_id: string; house_id: string | null; title: string | null; medicine: string; category: string; lot: string | null; birds: number; eggs_until: string | null }
@@ -75,6 +85,8 @@ export interface FarmReport {
   tasks: { title: string; type: string; due: string; done: string | null; batch_id: string | null; house_id: string | null; reason: string | null; result: 'done' | 'late' | 'missed' | 'skipped' }[];
   manure: { date: string; house_id: string; quantity: number; unit: string; storage: string | null; destination: string | null }[];
   feed: { name: string; received: number; used: number; wasted: number; stock: number }[];
+  eggs_out: { type: 'out' | 'broken' | 'discarded' | 'adjusted_down' | 'adjusted_up'; destination: string | null; eggs: number }[];
+  egg_stock: { available: number; on_hold: number };
 }
 
 export interface BatchReport {

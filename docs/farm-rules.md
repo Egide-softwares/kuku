@@ -12,6 +12,8 @@ A rule that names both a TypeScript file and a database function exists in both 
 | --- | --- | --- |
 | High deaths in a day | over 0.5% of the birds, or over twice the 7-day average, and at least 3 | Settings (percentage), `src/domain/settings.ts` and the database trigger |
 | History on a phone | 14 days for closed batches, everything for open ones | `app.refresh_windows` |
+| Stock movements and farm care on a phone | 30 days (`phone_days`); older months on demand, kept 3 days after the page closes | `app.refresh_phone_windows`, `app.refresh_care_windows`, `ON_DEMAND_TTL` |
+| Stock on a phone | the server's balance plus what the phone has not uploaded yet | `stock_balances`, `app.refresh_stock` |
 | Oldest record accepted without a flag | 7 days | `app.check_movement` |
 | Written down on a later day | today and the 7 days before it, but not before the birds came in. Counting stock or birds is always of now, and so are medicine deliveries | `app.day_of` and `src/components/when.tsx` |
 | Daily record is complete when | deaths are entered, even as zero. Feed, water and temperature are optional | `src/features/daily.tsx` |
@@ -48,6 +50,12 @@ A rule that names both a TypeScript file and a database function exists in both 
 | Backups | every night at 2:00, one for each of the last 14 days | `BACKUP_AT` and `BACKUP_KEEP`, see [deployment.md](deployment.md) |
 | Two-step login | offered to owners and managers, the owner is reminded on Home. Not forced | `src/features/two-step.tsx` |
 | Viewer role | sees all houses and records, no phone numbers | RLS and sync streams |
+| Moves at the right age | layers leave brooding at 6 weeks and go into laying 2 weeks before their first eggs; broilers go to fattening at 3 weeks | `nextMove` in `src/domain/laying.ts` |
+| Market weight | 2 kg live weight when the breed gives none; a day-old chick counts as 40 g | breed sheet on Plans, `src/domain/broilers.ts` |
+| Feed per kilo of meat | feed given to the batch, divided by the weight alive now plus the weight sold, less the chicks' weight on arrival | `broilerFigures` in `src/domain/broilers.ts` |
+| Isolation house | the only house type that holds birds of several batches; each keeps its own count and daily record | `app.check_shared_house()` |
+| Flagged records | a manager or owner marks one as checked, once; it then leaves "Needs a look" | `record_reviews` |
+| Weekly summary | Monday at the farm's morning hour, to the owner | Alert settings |
 
 ## Known limits
 
@@ -63,5 +71,6 @@ A rule that names both a TypeScript file and a database function exists in both 
 - A phone that lost its second step needs a spare phone or somebody with access to the database.
 - Backups are not encrypted by the app. Keep them on an encrypted disk.
 - Periods for workers stop at the 14 days their phones keep, and at 30 days for alerts and 90 for visitors for everyone.
-- Flagged records cannot be marked as reviewed yet. They leave the home screen after 7 days.
+- Owners, managers and viewers see older stock and care records, and closed batches, only after their phone has been online once to fetch them. Those leave the phone again 3 days after the page closes.
+- A checked record shows who checked it and when in place of its flags. Unchecked ones leave the home screen after 7 days.
 - The tests have passed in browsers on a computer, not yet by hand on real phones. The plan's test for stage 2, a worker finishing a house in under a minute on their own phone, is still to be done.

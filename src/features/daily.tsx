@@ -1,10 +1,10 @@
-import { CloudUpload, Flag, Pencil } from 'lucide-react';
+import { Flags } from '@/components/flags';
+import { CloudUpload, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { toast } from 'sonner';
 import { Back } from '@/components/back';
-import { readFlags } from '@/components/movement-list';
 import { AmountInput, CAUSES, Chips, CountField, Photos, SaveBar, SavedScreen, toNumber, useHighDeaths, usePhotoDrafts } from '@/components/recording';
 import { Badge, Button, Card, Field, Input, Page, Select, Sheet, Textarea } from '@/components/ui';
 import { DayField, useDay, When, type Day } from '@/components/when';
@@ -12,7 +12,8 @@ import { correctDay, recordDay } from '@/data/actions';
 import { useCanCorrect, useFarm } from '@/data/farm';
 import { useFeedTypes, useLastFeed } from '@/data/feed';
 import { useTargets } from '@/data/health';
-import { useChecks, useHouses, type CheckView, type HouseView } from '@/data/queries';
+import { useChecks, type CheckView, type HouseView } from '@/data/queries';
+import { useHouseBatch } from '@/components/batch-picker';
 import { useSession } from '@/data/session';
 import { addDays, ageOf } from '@/domain/dates';
 import { feedTarget, isLittleFeed } from '@/domain/feed';
@@ -27,12 +28,13 @@ const measured = (text: string, min = 0, max = 100_000) => {
 export function DailyRecord() {
   const { t } = useTranslation();
   const { houseId = '' } = useParams();
-  const { data: houses, isLoading } = useHouses();
-  const house = houses.find((h) => h.id === houseId);
+  const { house, picker, isLoading } = useHouseBatch(houseId);
   const when = useDay(house?.placed_on);
   const { day, past } = when;
   const format = useFormat();
-  const { data: checks, isLoading: checking } = useChecks({ houseId, from: day, to: day });
+  // An isolation house has a record for each batch inside.
+  const { data: houseChecks, isLoading: checking } = useChecks({ houseId, from: day, to: day });
+  const checks = houseChecks.filter((c) => c.batch_id === house?.batch_id);
   const [saved, setSaved] = useState<{ died: number; culled: number; high: boolean } | null>(null);
   const deaths = useHighDeaths(house, day);
   // Once shown, the form stays while another day is looked up, with everything typed so far.
@@ -55,6 +57,7 @@ export function DailyRecord() {
       title={t('daily.title')}
       subtitle={<span className="num">{house.name} · {house.batch_code} · {t('batches.weeks', { count: ageOf(house.hatch_date!, day).weeks })} · {t('record.nowAlive', { count: house.live })}</span>}
     >
+      {picker && <div className="max-w-xl">{picker}</div>}
       <div className="max-w-xl"><DayField value={when} /></div>
       {checks.length > 0 && when.valid
         ? <Card className="max-w-2xl"><h2 className="mb-3 text-lg font-bold">{past ? t('daily.doneOn', { date: format.shortDate(day) }) : t('daily.doneToday')}</h2><CheckList checks={checks} /></Card>
@@ -193,7 +196,7 @@ export function CheckList({ checks, showDay, showHouse }: { checks: CheckView[];
                 <span className="num">{t('daily.losses', { died: c.died, culled: c.culled })}</span>
                 {c.corrects_id && <Badge>{t('movement.corrected')}</Badge>}
                 {!c.received_at && <Badge tone="warn"><CloudUpload aria-hidden />{t('movement.waiting')}</Badge>}
-                {readFlags(c.review_flags).map((f) => <Badge key={f} tone="danger"><Flag aria-hidden />{t(`movement.flags.${f}`)}</Badge>)}
+                <Flags id={c.id} flags={c.review_flags} />
               </p>
               <p className="num text-sm">
                 {[

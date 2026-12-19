@@ -59,3 +59,18 @@ export function utcShift(timeZone: string, now = new Date()): string {
   const minutes = Math.round(local / 60_000) - Math.floor(now.getTime() / 60_000);
   return `${minutes < 0 ? '-' : '+'}${Math.abs(minutes)} minutes`;
 }
+
+/**
+ * The months, as YYYY-MM, of a period from `from` to `to` (or today) that fall before the last `phoneDays` days,
+ * which every phone holds anyway. The month where those days start is included.
+ */
+export function olderMonths(from: string, to: string | null, today: string, phoneDays: number): string[] {
+  const last = [to ?? today, addDays(today, -phoneDays)].sort()[0]!.slice(0, 7);
+  const months: string[] = [];
+  let [year, month] = from.slice(0, 7).split('-').map(Number) as [number, number];
+  for (let m = `${year}-${String(month).padStart(2, '0')}`; m <= last; m = `${year}-${String(month).padStart(2, '0')}`) {
+    months.push(m);
+    [year, month] = month === 12 ? [year + 1, 1] : [year, month + 1];
+  }
+  return months;
+}

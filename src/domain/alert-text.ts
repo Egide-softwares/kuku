@@ -45,6 +45,11 @@ export interface AlertParams {
   type?: string;
   quantity?: number;
   corrects?: string | null;
+  eggs?: number;
+  deaths?: number;
+  feed?: number;
+  missed?: number;
+  open?: number;
 }
 
 export function readParams(json: string | null | undefined): AlertParams {
@@ -55,7 +60,8 @@ export function readParams(json: string | null | undefined): AlertParams {
 export function alertText(t: TFunction, lang: string, metric: string, params: AlertParams) {
   const number = (n: number | undefined) => (n === undefined ? '' : new Intl.NumberFormat(intlLocale(lang)).format(n));
   const variant = metric === 'approval_needed' ? (params.action === 'stock.adjust' ? '_stock' : '_close')
-    : metric === 'withdrawal_ended' ? `_${params.what}` : '';
+    : metric === 'withdrawal_ended' ? `_${params.what}`
+    : metric === 'weekly_summary' ? (params.percent === undefined ? '_noLaying' : '') : '';
   const values = {
     ...params,
     count: params.count ?? 0,
@@ -65,6 +71,11 @@ export function alertText(t: TFunction, lang: string, metric: string, params: Al
     before: number(params.before),
     now: number(params.now),
     left: number(params.left),
+    eggs: number(params.eggs),
+    deaths: number(params.deaths),
+    feed: number(params.feed),
+    missed: params.missed ?? 0,
+    open: params.open ?? 0,
     grams: number(params.grams),
     change: stockChange(t, lang, params),
   };

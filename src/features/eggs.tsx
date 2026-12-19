@@ -1,11 +1,12 @@
 import { ChevronRight, Egg, PackageCheck, PackageMinus, PackageX, Scale, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { StockAsOf } from '@/components/stock-as-of';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { Back } from '@/components/back';
 import { EggsChart } from '@/components/day-charts';
-import { ClosedRecords, FilterBy, ListEnd, ListFilters, useListFilter, type Period } from '@/components/list-filters';
+import { ClosedRecords, FilterBy, OlderRecords, ListEnd, ListFilters, useListFilter, type Period } from '@/components/list-filters';
 import { CorrectSheet, RecordRow } from '@/components/record-row';
 import { AmountInput, CountField, DESTINATIONS, SaveBar, SavedScreen, toNumber } from '@/components/recording';
 import { Button, Card, Empty, Field, Input, Page, Segmented, Sheet } from '@/components/ui';
@@ -175,7 +176,7 @@ export function Eggs() {
   const { t } = useTranslation();
   const farm = useFarm();
   const { data: houses } = useHouses();
-  const collectIn = farm.can('record.enter') ? houses.filter((h) => h.batch_id && collectsEggs(layingOf(h, farm.today))) : [];
+  const collectIn = farm.can('record.enter') ? houses.filter((h) => h.batch_id && h.type !== 'isolation' && collectsEggs(layingOf(h, farm.today))) : [];
   return (
     <Page title={t('nav.eggs')}>
       {farm.can('house.all') && <Store />}
@@ -210,7 +211,7 @@ function Collections({ houses }: { houses: HouseView[] }) {
   const farm = useFarm();
   const all = farm.can('house.all');
   const filter = useListFilter(all ? YEAR : ['7', `${farm.settings.history_days}`]);
-  const laying = houses.filter((h) => h.type === 'laying' || (h.batch_id && collectsEggs(layingOf(h, farm.today))));
+  const laying = houses.filter((h) => h.type === 'laying' || (h.batch_id && h.type !== 'isolation' && collectsEggs(layingOf(h, farm.today))));
   const houseId = laying.find((h) => h.id === filter.get('house'))?.id;
   const { data, isLoading } = useCollections({ houseId, from: filter.from ?? '2000-01-01', until: filter.until, flagged: filter.get('show') === 'review', limit: filter.limit });
   return (
@@ -241,6 +242,7 @@ function Store() {
         <h2 className="text-lg font-semibold text-shell-soft">{t('eggs.inStore')}</h2>
         <p className="num mt-2 font-display text-6xl leading-none font-bold tracking-tight sm:text-7xl" data-testid="egg-store">{format.number(store.available)}</p>
         <p className="mt-2 text-shell-soft">{trays(store.available)}</p>
+        <StockAsOf className="mt-3 text-shell-soft" />
         {store.available < 0 && <p className="mt-2 font-medium text-lime">{t(store.on_hold > 0 ? 'eggs.soldHeld' : 'eggs.belowZero')}</p>}
         {store.on_hold > 0 && (
           <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-medium text-lime">
@@ -322,7 +324,7 @@ function StoreHistory() {
   const canCorrect = useCanCorrect();
   const { db } = useSession();
   const who = { farmId: farm.id, userId: farm.userId, today: farm.today };
-  const filter = useListFilter(['all', '7', '30', '90', '365', 'own'], 'store', 20);
+  const filter = useListFilter(['30', '7', '90', '365', 'all', 'own'], 'store', 20);
   const kind = filter.get('kind');
   const { data: movements, isLoading } = useEggMovements({ ...filter, type: kind === 'review' ? undefined : kind, flagged: kind === 'review' });
   const store = useEggStore();
@@ -345,6 +347,7 @@ function StoreHistory() {
         ))}
       </ul>
       <ListEnd filter={filter} count={movements.length} waiting={isLoading} />
+      <OlderRecords filter={filter} />
       {editing && (
         <CorrectSheet key={editing.id} fields={[{ key: 'quantity', label: t('movement.right'), value: editing.quantity ?? 0 }]} onClose={() => setEditing(null)}
           onSave={(v, why) => {

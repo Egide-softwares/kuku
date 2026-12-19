@@ -22,6 +22,7 @@
     "backup": "docker compose run --rm backup node backup.ts --now",
     "backup:test": "node scripts/test-restore.mjs",
     "seed": "node scripts/seed.mjs",
+    "seed:years": "node scripts/seed-years.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 4173",

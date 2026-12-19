@@ -1,10 +1,11 @@
 import { HeartPulse, PackagePlus, Pencil, Phone, Pill, Plus, Scale, Stethoscope } from 'lucide-react';
+import { StockAsOf } from '@/components/stock-as-of';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { digits, isAmount, lotTone } from '@/components/health-sheets';
-import { FilterBy, ListEnd, ListFilters, useListFilter } from '@/components/list-filters';
+import { ClosedRecords, FilterBy, ListEnd, ListFilters, useListFilter } from '@/components/list-filters';
 import { AmountInput, Chips, Photos, toNumber, usePhotoDrafts } from '@/components/recording';
 import { Badge, Button, Card, Empty, Field, Input, Page, Segmented, Select, Sheet, Textarea } from '@/components/ui';
 import { useFarm, useWho } from '@/data/farm';
@@ -60,6 +61,7 @@ function Treatments() {
       </ListFilters>
       <TreatmentList treatments={data.slice(0, filter.size)} showBatch />
       <ListEnd filter={filter} count={data.length} waiting={isLoading} />
+      <ClosedRecords filter={filter} />
     </Card>
   );
 }
@@ -272,6 +274,7 @@ function Medicines() {
   if (!medicines.length) return <Empty icon={<Pill />} title={t('health.noMedicines')}>{t('health.noMedicinesText')}</Empty>;
   return (
     <>
+      <StockAsOf className="mb-4 text-soft" />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {medicines.map((m) => {
           const mine = lots.filter((l) => l.medicine_id === m.id && l.available !== 0);
@@ -471,6 +474,7 @@ function VetAdvice() {
             ))}
           </ul>
           <ListEnd filter={filter} count={advice.length} waiting={isLoading} />
+          <ClosedRecords filter={filter} />
         </Card>
       )}
       {editing && <VetSheet key={editing === 'new' ? 'new' : editing.id} vet={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}

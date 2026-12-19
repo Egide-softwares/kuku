@@ -308,7 +308,10 @@
     "date": "Date",
     "dayWrong": "Choose a day from {{date}} up to today.",
     "highTitleOn": "Unusually many deaths on {{date}}",
-    "highTextOn": "{{count}} deaths in {{house}} on {{date}}. Isolate sick birds, check water and ventilation, and tell your manager now."
+    "highTextOn": "{{count}} deaths in {{house}} on {{date}}. Isolate sick birds, check water and ventilation, and tell your manager now.",
+    "soldWeight": "Total weight, kg",
+    "soldWeightHint": "Weigh them when they leave, to sell by weight.",
+    "perBird": "{{kg}} kg a bird"
   },
   "movement": {
     "corrected": "Corrected",
@@ -650,7 +653,8 @@
     "PF027": "This day is still to come, or more than 7 days ago.",
     "PF028": "The batch was not in this house yet on that day.",
     "PF029": "New farms are closed here. Ask whoever runs this app to allow your email address.",
-    "PF030": "This email address has no open invitation. Ask the owner of the farm to invite it."
+    "PF030": "This email address has no open invitation. Ask the owner of the farm to invite it.",
+    "PF031": "Birds of several batches are in this house. Move them out before it changes type."
   },
   "plans": {
     "title": "Plans",
@@ -749,7 +753,11 @@
     "laysFrom": "First eggs in week {{week}}",
     "layStart": "First eggs in week",
     "layStartHint": "Weeks after hatching. The guide of the breed says when: often 16 to 20. Egg collection opens two weeks earlier.",
-    "layStartRange": "A week from 8 to 40"
+    "layStartRange": "A week from 8 to 40",
+    "marketWeight": "Market weight, kg",
+    "marketWeightHint": "The live weight at which the birds are sold.",
+    "marketWeightRange": "Between 0.5 and 6 kg.",
+    "marketAt": "Sold at {{kg}} kg"
   },
   "batchPlan": {
     "none": "This batch has no plan",
@@ -952,7 +960,8 @@
       "batch": "Open batch",
       "feed": "Open feed",
       "health": "Open medicines",
-      "sync": "Open sync"
+      "sync": "Open sync",
+      "reports": "Open reports"
     },
     "settings": "Alert settings",
     "settingsText": "Who gets which message, and from when. Messages that can wait are sent in the morning. Many deaths are sent at any hour.",
@@ -985,7 +994,8 @@
       "approval_needed": "A request waits",
       "sync_refused": "Records the server refused",
       "sync_stuck": "Records stuck on a phone",
-      "backup_late": "No recent backup"
+      "backup_late": "No recent backup",
+      "weekly_summary": "Weekly summary, Monday morning"
     },
     "limits": {
       "vaccination_soon": "Days before",
@@ -1103,6 +1113,11 @@
       "title": "No recent backup",
       "text": "The last backup that worked is from {{date}}.",
       "do": "Tell the person who looks after the app."
+    },
+    "weekly_summary": {
+      "title": "Last week on the farm",
+      "text": "Week from {{date}}: {{eggs}} eggs (week before: {{before}}), {{percent}}% laying, {{deaths}} deaths, {{feed}} kg feed. {{now}} birds now. Days without a daily record: {{missed}}. Open alerts: {{open}}.",
+      "text_noLaying": "Week from {{date}}: {{deaths}} deaths, {{feed}} kg feed. {{now}} birds now. Days without a daily record: {{missed}}. Open alerts: {{open}}."
     }
   },
   "push": {
@@ -1183,7 +1198,9 @@
       "approved": "Approved",
       "rejected": "Refused"
     },
-    "sent": "Saved. The owner decides."
+    "sent": "Saved. The owner decides.",
+    "asOf": "Offline. Stock as the server last counted it, {{when}}, with what was recorded on this phone since.",
+    "neverCounted": "Offline. This phone has not received the stock from the server yet."
   },
   "care": {
     "title": "Farm care",
@@ -1703,7 +1720,8 @@
       "production": "Production",
       "batches": "Batches",
       "health": "Health",
-      "work": "Work"
+      "work": "Work",
+      "meat": "Meat"
     },
     "period": "Period",
     "periods": {
@@ -1785,7 +1803,30 @@
     "paperFrom": "First day",
     "paperMake": "Make the sheet",
     "paperNote": "Write down what you counted before you enter it in the app. At the end of the week, compare this sheet with Reports, each day and house.",
-    "sign": "Name"
+    "sign": "Name",
+    "meat": "Broilers",
+    "noMeat": "No meat batches in this period.",
+    "gain": "Gain, g a day",
+    "soldBirds": "Birds sold",
+    "soldKg": "Kg sold",
+    "kgEach": "Kg a bird",
+    "feedPerKg": "Feed per kg of meat",
+    "marketDay": "Market weight by",
+    "weightOf": "Weight of {{code}} by age",
+    "dayN": "Day {{day}}",
+    "meatText": "Each batch from its first day to the end of the period. Feed per kilo divides all feed by the weight alive at the last weigh-in plus the weight sold, less the chicks' weight. Weigh a sample every week to keep it right.",
+    "eggsOut": "Eggs out of the store",
+    "noEggsOut": "No eggs left the store in this period.",
+    "where": "Where they went",
+    "inStoreNow": "In the store now",
+    "onHoldNow": "On hold now",
+    "isolation": "Isolation",
+    "noIsolation": "No birds went to isolation.",
+    "isolated": "Into isolation",
+    "recovered": "Back from isolation",
+    "lostIsolated": "Died or culled in isolation",
+    "stillIsolated": "Still in isolation",
+    "removed": "Left the farm"
   },
   "summary": {
     "button": "Summary for the vet",
@@ -1808,7 +1849,8 @@
     "weeks": "Week by week",
     "week": "Week",
     "advice": "Advice",
-    "noAdvice": "No advice on record."
+    "noAdvice": "No advice on record.",
+    "results": "Results"
   },
   "filters": {
     "of": "Filter: {{list}}",
@@ -1840,7 +1882,10 @@
     "closedLoading": "Getting the records of closed batches…",
     "tooMany": "Only the newest {{count}} are shown. Choose a shorter period to see the others.",
     "nothing_one": "No records today.",
-    "nothing_other": "No records in the last {{count}} days."
+    "nothing_other": "No records in the last {{count}} days.",
+    "olderLoading": "Getting older records from the server…",
+    "olderOffline": "This phone keeps the last 30 days. Connect to the internet to see older records.",
+    "getOlder": "Show older records (needs internet)"
   },
   "farms": {
     "title": "My farms",
@@ -1855,5 +1900,45 @@
     "invitedTo": "Join {{farm}}",
     "invitedNew": "You are invited as {{role}}. Create your account and you are in.",
     "invitedKnown": "You are invited as {{role}}. Sign in to join."
+  },
+  "review": {
+    "check": "Checked",
+    "done": "Marked as checked",
+    "checkedBy": "Checked by {{person}}, {{date}}"
+  },
+  "moves": {
+    "title": "Ready to move",
+    "text": "{{week}} weeks old: move them to {{house}} ({{type}}).",
+    "noHouse": "{{week}} weeks old, but no clean house is free for them.",
+    "move": "Move"
+  },
+  "broilers": {
+    "title": "Meat",
+    "weight": "Average weight",
+    "notWeighed": "Not weighed yet",
+    "gain": "Gain",
+    "perDay": "{{grams}} g a day",
+    "market": "Market weight, {{weight}}",
+    "ready": "Ready",
+    "inDays_one": "In {{count}} day, about {{date}}",
+    "inDays_other": "In {{count}} days, about {{date}}",
+    "sold": "Sold",
+    "soldText_one": "{{count}} bird, {{kg}} kg",
+    "soldText_other": "{{count}} birds, {{kg}} kg",
+    "each": "{{kg}} kg each",
+    "feedPerKg": "Feed per kg of meat",
+    "hint": "Weigh a sample of birds every week to keep the market day and the feed per kilo right. Meat counts the birds alive now and the weight sold."
+  },
+  "isolation": {
+    "which": "Which batch?",
+    "batches": "Batches {{codes}}",
+    "here": "Birds in isolation",
+    "hereText": "Each batch keeps its own count and daily record here. When the birds are well, send them back.",
+    "birds_one": "{{birds}} bird",
+    "birds_other": "{{birds}} birds",
+    "from": "from {{house}}",
+    "back": "Back to {{house}}",
+    "out": "Move out",
+    "send": "Send to isolation"
   }
 }

@@ -73,6 +73,8 @@ test('eggs go from the house to the store, and corrections follow', async ({ bro
   await manager.getByRole('link', { name: 'Done' }).click();
   await openEggs();
   await expect(stored).toHaveText('1,015');
+  // Offline, the page says the count is the server's last one plus this phone's records.
+  await expect(manager.getByTestId('stock-as-of')).toContainText('as the server last counted it');
 
   await manager.getByRole('button', { name: 'Eggs out' }).click();
   await manager.getByRole('dialog').getByLabel('Full trays').fill('3');
@@ -88,6 +90,7 @@ test('eggs go from the house to the store, and corrections follow', async ({ bro
   await online(manager);
   await state(manager, 'ok');
   await expect(stored).toHaveText('920');
+  await expect(manager.getByTestId('stock-as-of')).toHaveCount(0);
   expect(rows(`select available from egg_store where farm_id = '${run.id('F1')}'`)).toEqual([{ available: 920 }]);
 });
 

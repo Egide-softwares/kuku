@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
+import { BroilerCard } from '@/components/broiler-card';
 import { CleanFirst } from '@/components/clean-first';
 import { DeathsChart } from '@/components/day-charts';
 import { FilterBy, ListEnd, ListFilters, useListFilter } from '@/components/list-filters';
@@ -141,6 +142,7 @@ export function BatchPage() {
                 {manage && unplaced > 0 && <Button onClick={() => setSheet('place')}>{t('batches.place')}</Button>}
               </Card>
             )}
+            {batch.purpose === 'meat' && <BroilerCard batch={batch} />}
             <Card>
               <h2 className="mb-1 text-lg font-bold">{t('home.deathsChart')}</h2>
               <DeathsChart batchId={id} />
@@ -201,21 +203,24 @@ function ClosedHistory({ batchId }: { batchId: string }) {
 
 type SheetProps = { batch: BatchView; onClose: () => void };
 
-function TransferSheet({ batch, onClose }: SheetProps) {
+/** Moves birds of one batch to another house. A suggested move comes with its houses and every bird filled in. */
+export function TransferSheet({ batch, onClose, from: fromHouse, to: toHouse, all }: { batch: { id: string }; onClose: () => void; from?: string; to?: string; all?: boolean }) {
   const { t } = useTranslation();
   const who = useWho();
   const { db } = useSession();
   const { data: placements } = useOpenPlacements(batch.id);
   const { data: houses } = useHouses();
-  const [fromId, setFrom] = useState('');
-  const [toId, setTo] = useState('');
-  const [quantity, setQuantity] = useState('');
+  const [fromId, setFrom] = useState(fromHouse ?? '');
+  const [toId, setTo] = useState(toHouse ?? '');
+  // A suggested move takes every bird, once the live count has loaded.
+  const [typed, setQuantity] = useState<string | null>(all ? null : '');
   const [reason, setReason] = useState('');
   const from = placements.find((p) => p.house_id === fromId) ?? placements[0];
-  const targets = houses.filter((h) => h.id !== from?.house_id && h.status !== 'out_of_use' && (!h.batch_id || h.batch_id === batch.id));
+  const targets = houses.filter((h) => h.id !== from?.house_id && h.status !== 'out_of_use' && (!h.batch_id || h.batch_id === batch.id || h.type === 'isolation'));
   const cleaning = useCleaning();
   const dirty = (h: HouseView) => mustClean(cleaning.get(h.id), h.last_batch, batch.id);
   const to = targets.find((h) => h.id === toId && !dirty(h)) ?? targets.find((h) => !dirty(h));
+  const quantity = typed ?? (from ? String(Math.max(0, from.live)) : '');
   const n = Number(quantity);
   const after = (to?.batch_id ? to.live : 0) + n;
   const over = !!to && n > 0 && after > to.capacity!;

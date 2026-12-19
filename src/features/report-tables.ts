@@ -4,6 +4,7 @@ import { ageOf } from '@/domain/dates';
 import { belowTarget } from '@/domain/health';
 import { feedConversion, feedPerDozen, figures, mortality, perHenHoused, periods, type Cell, type Figures, type FarmReport, type Guide, type ReportRow } from '@/domain/reports';
 import { brokenPercent } from '@/domain/eggs';
+import { broilerFigures } from '@/domain/broilers';
 
 const number = (label: string, digits = 0) => ({ label, kind: 'number' as const, digits });
 const date = (label: string) => ({ label, kind: 'date' as const });
@@ -87,6 +88,43 @@ export function useReportTables() {
       rows: report.manure.filter((m) => !pick.house || m.house_id === pick.house)
         .map((m) => [m.date, house(m.house_id), m.quantity, t(`care.manure.units.${m.unit}`), m.destination ? t(`care.manure.destinations.${m.destination}`) : m.storage || t('care.manure.stored')]),
     };
-    return { production, batches, feed, doses, treatments, weights, missed, missing, manure, tasks };
+    // Broilers, each batch from its first day to the end of the period.
+    const shown = report.batches.filter((b) => b.placed > 0 && (!pick.batch || b.id === pick.batch) && (!pick.house || rows.some((r) => r.batch_id === b.id)));
+    const meatBatches = shown.filter((b) => b.purpose === 'meat');
+    const meat: ReportTableData = {
+      key: 'meat', title: t('reports.meat'), none: t('reports.noMeat'),
+      columns: [{ label: t('batches.one') }, number(t('reports.ageWeeks')), number(t('home.live')), number(t('reports.weight')), number(t('reports.gain')),
+        number(t('reports.soldBirds')), number(t('reports.soldKg'), 1), number(t('reports.kgEach'), 2), number(t('reports.feedKg')), number(t('reports.feedPerKg'), 2), date(t('reports.marketDay'))],
+      rows: meatBatches.map((b) => {
+        const f = meatOf(b, report.to);
+        return [b.code, ageOf(b.hatch_date, b.closed_date ?? report.to).weeks, b.live, f.latest ? Math.round(f.latest.average_g) : null, f.gainPerDay === null ? null : Math.round(f.gainPerDay),
+          b.sold, b.sold_kg || null, f.soldAvgKg, b.feed_kg || null, f.feedPerKg, b.closed_date || b.live <= 0 ? null : f.marketDay];
+      }),
+    };
+
+    const eggsOut: ReportTableData = {
+      key: 'eggs-out', title: t('reports.eggsOut'), none: t('reports.noEggsOut'),
+      columns: [{ label: t('reports.where') }, number(t('reports.eggs'))],
+      rows: [
+        ...report.eggs_out.map((m): Cell[] => [m.type === 'out' && m.destination ? t(`record.destinations.${m.destination}`, { defaultValue: m.destination }) : t(`eggs.moves.${m.type}`), m.eggs]),
+        [t('reports.inStoreNow'), report.egg_stock.available],
+        ...(report.egg_stock.on_hold ? [[t('reports.onHoldNow'), report.egg_stock.on_hold] as Cell[]] : []),
+      ],
+    };
+
+    const isolation: ReportTableData = {
+      key: 'isolation', title: t('reports.isolation'), none: t('reports.noIsolation'),
+      columns: [{ label: t('batches.one') }, number(t('reports.isolated')), number(t('reports.recovered')), number(t('reports.lostIsolated')), number(t('reports.stillIsolated'))],
+      rows: shown.filter((b) => b.isolated > 0).map((b) => [b.code, b.isolated, b.recovered, b.lost_isolated, Math.max(0, b.isolated - b.recovered - b.lost_isolated)]),
+    };
+    return { production, batches, feed, doses, treatments, weights, missed, missing, manure, tasks, meat, eggsOut, isolation, meatBatches };
   };
+}
+
+/** The broiler figures of one batch, as far as the report goes. */
+export function meatOf(b: FarmReport['batches'][number], to: string) {
+  return broilerFigures({
+    today: b.closed_date && b.closed_date < to ? b.closed_date : to, hatchDate: b.hatch_date, arrivalDate: b.arrival_date, arrivalWeightG: b.arrival_weight_g,
+    placed: b.placed, live: b.live, weighIns: b.weigh_ins ?? [], soldBirds: b.sold, soldKg: b.sold_kg, feedKg: b.feed_kg, marketWeightG: b.market_weight_g,
+  });
 }

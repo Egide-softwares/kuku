@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { isAmount } from '@/components/health-sheets';
-import { FilterBy, ListEnd, ListFilters, useListFilter, type ListFilter } from '@/components/list-filters';
+import { FilterBy, ListEnd, OlderRecords, ListFilters, useListFilter, type ListFilter } from '@/components/list-filters';
 import { RecordRow } from '@/components/record-row';
 import { Chips, toNumber } from '@/components/recording';
 import { Badge, Button, Card, Field, Input, Page, Segmented, Select, Sheet } from '@/components/ui';
@@ -34,7 +34,7 @@ export function Care() {
   const houseId = houses.find((h) => h.id === params.get('house'))?.id;
   // Workers' phones keep two weeks, and every phone keeps visitors for 90 days.
   const days = `${farm.settings.history_days}` as const;
-  const filter = useListFilter(tab === 'visitors' ? ['90', '7', '30', 'own'] : farm.can('house.all') ? ['all', '7', '30', '90', '365', 'own'] : [days, '7']);
+  const filter = useListFilter(tab === 'visitors' ? ['90', '7', '30', 'own'] : farm.can('house.all') ? ['30', '7', '90', '365', 'all', 'own'] : [days, '7']);
   const View = { cleaning: Cleaning, manure: Manure, litter: Litter, visitors: Visitors }[tab];
   return (
     <Page title={t('care.title')}>
@@ -48,6 +48,7 @@ export function Care() {
         )}
       </div>
       <View key={tab} houses={houses} houseId={houseId} filter={filter} />
+      {tab !== 'visitors' && <OlderRecords filter={filter} />}
     </Page>
   );
 }

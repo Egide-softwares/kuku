@@ -31,3 +31,31 @@ export function mismatch(houseType: string | null, input: LayingInput): 'too_you
   if (input.purpose === 'meat') return 'meat_in_laying';
   return layingState(input) === 'no' ? 'too_young' : null;
 }
+
+/** Age in weeks at which birds usually leave a house of this type, and the types they go to, best first. */
+export const MOVE_WEEKS = { brooding: 6, broilerBrooding: 3 } as const;
+
+export function nextMove(houseType: string | null, input: LayingInput): { week: number; to: HouseType[] } | null {
+  const meat = input.purpose === 'meat';
+  const start = input.layStartWeek ?? DEFAULT_LAY_START_WEEK;
+  const move = (week: number, to: HouseType[]) => (input.ageWeeks >= week ? { week, to } : null);
+  switch (houseType) {
+    case 'brooding':
+      return meat ? move(MOVE_WEEKS.broilerBrooding, ['fattening']) : move(MOVE_WEEKS.brooding, ['rearing', 'laying']);
+    case 'rearing':
+      // Into the laying house before the first eggs, so they are laid where they are collected.
+      return meat ? move(MOVE_WEEKS.broilerBrooding, ['fattening']) : move(start - EARLY_WEEKS, ['laying']);
+    default:
+      return null;
+  }
+}
+
+/** The free house to suggest: of the first type that has one, big enough for every bird if possible. */
+export function pickHouse<H extends { type: string | null; capacity: number | null }>(to: HouseType[], free: H[], birds: number): H | undefined {
+  for (const type of to) {
+    const fit = free.filter((h) => h.type === type).sort((a, b) => (a.capacity ?? 0) - (b.capacity ?? 0));
+    const house = fit.find((h) => (h.capacity ?? 0) >= birds) ?? fit.at(-1);
+    if (house) return house;
+  }
+  return undefined;
+}

@@ -2,13 +2,14 @@ import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { CLEANING_STEPS, cleaningState, mustClean } from '@/domain/cleaning';
 import { alertText } from '@/domain/alert-text';
-import { addDays, ageOf, dayStart, farmDate, momentOn, clockOf, utcShift } from '@/domain/dates';
+import { addDays, ageOf, dayStart, farmDate, momentOn, clockOf, olderMonths, utcShift } from '@/domain/dates';
 import { belowTarget, targetAt, withdrawalEnd } from '@/domain/health';
 import { brokenPercent, layingPercent, toTrays } from '@/domain/eggs';
 import { daysOfFeed, feedTarget, isLittleFeed } from '@/domain/feed';
 import { effective, liveCount, type Movement } from '@/domain/live-count';
 import { DEFAULT_SETTINGS, isHighDeaths, readSettings } from '@/domain/settings';
-import { collectsEggs, layingState, mismatch } from '@/domain/laying';
+import { broilerFigures, byDay } from '@/domain/broilers';
+import { collectsEggs, layingState, mismatch, nextMove, pickHouse } from '@/domain/laying';
 import { needsApproval } from '@/domain/stock';
 import en from '@/i18n/locales/en.json';
 
@@ -170,7 +171,8 @@ describe('alert texts', () => {
   void t.init({ lng: 'en', resources: { en: { translation: en } }, interpolation: { escapeValue: false } });
   it('fill in every value and never name a medicine to give', () => {
     const params = { title: 'Fowl pox', house: 'House 1', batch: 'B1', date: '2026-12-20', count: 8, before: 4, now: 80, percent: 20, points: 6, grams: 900,
-      days: 3, left: 400, unit: 'kg', lot: 'L1', what: 'eggs' as const, action: 'stock.adjust', reason: 'Counted', person: 'Jean', item: 'Layer mash', type: 'adjusted_down', quantity: 60 };
+      days: 3, left: 400, unit: 'kg', lot: 'L1', what: 'eggs' as const, action: 'stock.adjust', reason: 'Counted', person: 'Jean', item: 'Layer mash', type: 'adjusted_down', quantity: 60,
+      eggs: 5040, deaths: 3, feed: 720, missed: 1, open: 2 };
     for (const metric of Object.keys(en.alerts.rules)) {
       const { title, text } = alertText(t.t, 'en', metric, params);
       expect(`${title} ${text}`, metric).not.toMatch(/{{|alerts\.|undefined/);
@@ -178,6 +180,7 @@ describe('alert texts', () => {
     }
     expect(alertText(t.t, 'en', 'medicine_late', params).text).toBe('Fowl pox for House 1, B1 was due by Dec 20.');
     expect(alertText(t.t, 'en', 'approval_needed', params).text).toBe('Jean asks to change the stock. Layer mash: -60 kg. Counted');
+    expect(alertText(t.t, 'en', 'weekly_summary', params).text).toBe('Week from Dec 20: 5,040 eggs (week before: 4), 20% laying, 3 deaths, 720 kg feed. 80 birds now. Days without a daily record: 1. Open alerts: 2.');
     expect(alertText(t.t, 'en', 'high_deaths', params).advice).not.toMatch(/antibiotic|dose/i);
   });
 });
@@ -224,5 +227,61 @@ describe('laying age', () => {
     expect(mismatch('laying', { purpose: 'meat', layStartWeek: null, ageWeeks: 5 })).toBe('meat_in_laying');
     expect(mismatch('laying', eggs(15))).toBeNull();
     expect(mismatch('brooding', eggs(4))).toBeNull();
+  });
+});
+
+describe('moves at the right age', () => {
+  const layers = (ageWeeks: number) => ({ purpose: 'eggs', layStartWeek: 18, ageWeeks });
+  it('suggests the next house when the birds are old enough', () => {
+    expect(nextMove('brooding', layers(5))).toBeNull();
+    expect(nextMove('brooding', layers(6))).toEqual({ week: 6, to: ['rearing', 'laying'] });
+    expect(nextMove('rearing', layers(15))).toBeNull();
+    expect(nextMove('rearing', layers(16))).toEqual({ week: 16, to: ['laying'] });
+    expect(nextMove('brooding', { purpose: 'meat', layStartWeek: null, ageWeeks: 3 })).toEqual({ week: 3, to: ['fattening'] });
+    expect(nextMove('laying', layers(40))).toBeNull();
+    expect(nextMove('isolation', layers(40))).toBeNull();
+  });
+  it('picks the smallest free house that holds every bird', () => {
+    const free = [{ id: 'a', type: 'laying', capacity: 2000 }, { id: 'b', type: 'laying', capacity: 900 }, { id: 'c', type: 'laying', capacity: 500 }];
+    expect(pickHouse(['laying'], free, 800)?.id).toBe('b');
+    expect(pickHouse(['laying'], free, 5000)?.id).toBe('a');
+    expect(pickHouse(['rearing', 'laying'], free, 100)?.id).toBe('c');
+    expect(pickHouse(['fattening'], free, 100)).toBeUndefined();
+  });
+});
+
+describe('broilers', () => {
+  const base = {
+    today: '2026-12-18', hatchDate: '2026-11-20', arrivalDate: '2026-11-20', arrivalWeightG: null, placed: 1000, live: 980,
+    weighIns: [] as { date: string; birds: number; average_g: number }[], soldBirds: 0, soldKg: 0, feedKg: 0, marketWeightG: 2200,
+  };
+  it('weighs a day as one, with each house counted by the birds weighed', () => {
+    expect(byDay([{ date: 'd', birds: 10, average_g: 1000 }, { date: 'd', birds: 30, average_g: 1400 }])).toEqual([{ date: 'd', birds: 40, average_g: 1300 }]);
+  });
+  it('tells the days to market from the latest gain', () => {
+    const f = broilerFigures({ ...base, weighIns: [{ date: '2026-12-11', birds: 50, average_g: 1000 }, { date: '2026-12-18', birds: 50, average_g: 1420 }] });
+    expect(f.gainPerDay).toBe(60);
+    expect(f.daysToMarket).toBe(13);
+    expect(f.marketDay).toBe('2026-12-31');
+    expect(f.liveKg).toBeCloseTo(1391.6);
+  });
+  it('counts from the chicks when there is one weigh-in, and says nothing without any', () => {
+    expect(broilerFigures({ ...base, weighIns: [{ date: '2026-12-10', birds: 50, average_g: 1040 }] }).gainPerDay).toBe(50);
+    expect(broilerFigures(base)).toMatchObject({ latest: null, daysToMarket: null, feedPerKg: null });
+  });
+  it('is ready at market weight, and counts the meat sold in the feed per kilo', () => {
+    const f = broilerFigures({ ...base, live: 500, soldBirds: 480, soldKg: 1080, feedKg: 3700, weighIns: [{ date: '2026-12-18', birds: 50, average_g: 2300 }] });
+    expect(f.ready).toBe(true);
+    expect(f.daysToMarket).toBe(0);
+    expect(f.soldAvgKg).toBe(2.25);
+    expect(f.feedPerKg).toBeCloseTo(3700 / (1150 + 1080 - 40)); // 1.69
+  });
+});
+
+describe('older months on demand', () => {
+  it('asks only for the months before the last 30 days', () => {
+    expect(olderMonths('2026-12-01', null, '2026-12-18', 30)).toEqual([]);
+    expect(olderMonths('2026-09-10', null, '2026-12-18', 30)).toEqual(['2026-09', '2026-10', '2026-11']);
+    expect(olderMonths('2025-11-20', '2026-01-05', '2026-12-18', 30)).toEqual(['2025-11', '2025-12', '2026-01']);
   });
 });

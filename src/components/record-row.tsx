@@ -1,16 +1,16 @@
-import { CloudUpload, Flag, Pencil, type LucideIcon } from 'lucide-react';
+import { CloudUpload, Pencil, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { readFlags } from './movement-list';
+import { Flags } from './flags';
 import { When } from './when';
 import { toNumber } from './recording';
 import { Badge, Button, Field, Input, Sheet } from './ui';
 
 /** One line of a history: what happened, when, by whom, and whether it was corrected, flagged or still waits to sync. */
 export function RecordRow({ row, icon: Icon, incoming, title, detail, at, day, onEdit, testId }: {
-  row: { approval_status?: string | null; is_corrected: number; corrects_id: string | null; received_at: string | null; recorded_at: string | null; review_flags: string | null; person: string | null };
+  row: { id: string; approval_status?: string | null; is_corrected: number; corrects_id: string | null; received_at: string | null; recorded_at: string | null; review_flags: string | null; person: string | null };
   icon: LucideIcon;
   incoming: boolean;
   title: ReactNode;
@@ -32,7 +32,7 @@ export function RecordRow({ row, icon: Icon, incoming, title, detail, at, day, o
           {row.corrects_id && <Badge>{t('movement.correction')}</Badge>}
           {row.approval_status && row.approval_status !== 'none' && <Badge tone={row.approval_status === 'pending' ? 'warn' : row.approval_status === 'approved' ? 'brand' : 'danger'}>{t(`stock.statuses.${row.approval_status}`)}</Badge>}
           {!row.received_at && <Badge tone="warn"><CloudUpload aria-hidden />{t('movement.waiting')}</Badge>}
-          {readFlags(row.review_flags).map((f) => <Badge key={f} tone="danger"><Flag aria-hidden />{t(`movement.flags.${f}`)}</Badge>)}
+          <Flags id={row.id} flags={row.review_flags} />
         </p>
         <p className="text-sm break-words text-soft">{detail.filter(Boolean).join(' · ')}</p>
         <p className="text-sm text-soft"><When day={day} at={at} recordedAt={row.recorded_at!} />{row.person && ` · ${row.person}`}</p>

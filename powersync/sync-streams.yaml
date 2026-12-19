@@ -35,6 +35,7 @@ streams:
       - SELECT * FROM medicines WHERE farm_id IN my_farms
       - SELECT * FROM medicine_lots WHERE farm_id IN my_farms
       - SELECT * FROM feed_types WHERE farm_id IN my_farms
+      - SELECT * FROM record_reviews WHERE farm_id IN my_farms
 
   # Names only. Phone numbers stay on the server.
   colleagues:
@@ -60,25 +61,25 @@ streams:
       - SELECT * FROM houses WHERE farm_id IN all_farms
       - SELECT * FROM batches WHERE farm_id IN all_farms
       - SELECT * FROM batch_placements WHERE farm_id IN all_farms
-      - SELECT * FROM egg_movements WHERE farm_id IN all_farms
       - SELECT * FROM plan_templates WHERE farm_id IN all_farms
       - SELECT * FROM plan_rules WHERE farm_id IN all_farms
-      - SELECT * FROM batch_plans WHERE farm_id IN all_farms
-      - SELECT * FROM batch_plan_rules WHERE farm_id IN all_farms
-      - SELECT * FROM vet_consultations WHERE farm_id IN all_farms
-      - SELECT * FROM treatments WHERE farm_id IN all_farms
-      - SELECT * FROM treatment_doses WHERE farm_id IN all_farms
-      - SELECT * FROM medicine_movements WHERE farm_id IN all_farms
-      - SELECT * FROM prior_vaccinations WHERE farm_id IN all_farms
-      - SELECT * FROM feed_movements WHERE farm_id IN all_farms
+      # Advice about a plan belongs to no batch.
+      - SELECT * FROM vet_consultations WHERE farm_id IN all_farms AND batch_id IS NULL
+      # What the store, the feed and each medicine lot hold now. Kept by the server, so a phone needs only
+      # the last 30 days of movements (is_recent) and what it recorded itself.
+      - SELECT * FROM stock_balances WHERE farm_id IN all_farms
+      - SELECT * FROM egg_movements WHERE farm_id IN all_farms AND is_recent = true
+      - SELECT * FROM feed_movements WHERE farm_id IN all_farms AND is_recent = true
+      - SELECT * FROM medicine_movements WHERE farm_id IN all_farms AND is_recent = true
       - SELECT * FROM alert_rules WHERE farm_id IN all_farms
       - SELECT * FROM alerts WHERE farm_id IN all_farms AND is_recent = true
       - SELECT * FROM tasks WHERE farm_id IN all_farms AND is_recent = true
       - SELECT * FROM attachments WHERE farm_id IN all_farms AND is_recent = true
-      - SELECT * FROM cleaning_records WHERE farm_id IN all_farms
-      - SELECT * FROM manure_records WHERE farm_id IN all_farms
-      - SELECT * FROM litter_records WHERE farm_id IN all_farms
+      - SELECT * FROM cleaning_records WHERE farm_id IN all_farms AND is_recent = true
+      - SELECT * FROM manure_records WHERE farm_id IN all_farms AND is_recent = true
+      - SELECT * FROM litter_records WHERE farm_id IN all_farms AND is_recent = true
 
+  # Everything about a batch, for as long as it is open. A closed batch comes back with batch_history.
   farm_wide_open_batches:
     auto_subscribe: true
     with:
@@ -91,14 +92,37 @@ streams:
       - SELECT * FROM daily_checks WHERE batch_id IN open_batch_ids
       - SELECT * FROM egg_collections WHERE batch_id IN open_batch_ids
       - SELECT * FROM weight_samples WHERE batch_id IN open_batch_ids
+      - SELECT * FROM treatments WHERE batch_id IN open_batch_ids
+      - SELECT * FROM treatment_doses WHERE batch_id IN open_batch_ids
+      - SELECT * FROM prior_vaccinations WHERE batch_id IN open_batch_ids
+      - SELECT * FROM batch_plans WHERE batch_id IN open_batch_ids
+      - SELECT * FROM batch_plan_rules WHERE batch_id IN open_batch_ids
+      - SELECT * FROM vet_consultations WHERE batch_id IN open_batch_ids
 
-  # The page of a closed batch subscribes with { batch_id }.
+  # On demand. The page of a closed batch, or a list that reaches back to it, subscribes with { batch_id }.
   batch_history:
     queries:
+      - SELECT * FROM treatments WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
+      - SELECT * FROM treatment_doses WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
+      - SELECT * FROM prior_vaccinations WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
+      - SELECT * FROM batch_plans WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
+      - SELECT * FROM batch_plan_rules WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
+      - SELECT * FROM vet_consultations WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
       - SELECT * FROM bird_movements WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
       - SELECT * FROM daily_checks WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
       - SELECT * FROM egg_collections WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
       - SELECT * FROM weight_samples WHERE batch_id = subscription.parameter('batch_id') AND farm_id IN all_farms
+
+  # On demand. A list that reaches back past the last 30 days subscribes with { month: 'YYYY-MM' } for each
+  # month it shows. The server sets history_month from the record's day on the farm.
+  older_records:
+    queries:
+      - SELECT * FROM egg_movements WHERE history_month = subscription.parameter('month') AND farm_id IN all_farms
+      - SELECT * FROM feed_movements WHERE history_month = subscription.parameter('month') AND farm_id IN all_farms
+      - SELECT * FROM medicine_movements WHERE history_month = subscription.parameter('month') AND farm_id IN all_farms
+      - SELECT * FROM cleaning_records WHERE history_month = subscription.parameter('month') AND farm_id IN all_farms
+      - SELECT * FROM manure_records WHERE history_month = subscription.parameter('month') AND farm_id IN all_farms
+      - SELECT * FROM litter_records WHERE history_month = subscription.parameter('month') AND farm_id IN all_farms
 
   management:
     auto_subscribe: true

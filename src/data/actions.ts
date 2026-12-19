@@ -44,6 +44,8 @@ export interface NewMovement {
   cause?: string;
   reason?: string;
   daily_check_id?: string;
+  /** Removed birds: their total live weight. */
+  weight_kg?: number;
 }
 
 function addMovement(tx: Writer, who: Who, m: NewMovement) {
@@ -67,6 +69,8 @@ export function correctMovement(
     type: original.type,
     quantity: change.quantity,
     cause: original.cause,
+    // The weight goes with the number of birds.
+    weight_kg: original.weight_kg && original.quantity && change.quantity ? Math.round((original.weight_kg * change.quantity * 10) / original.quantity) / 10 : undefined,
     reason: change.reason ?? original.reason,
     recorded_at: new Date().toISOString(),
     event_at: original.event_at,
